@@ -5,6 +5,8 @@ description: "Intégrer du C# dans Godot .NET pour les scènes, nœuds, ressourc
 
 # Intégrer une scène
 
+Vérifier la cohérence des versions de `game/ManiacMansionReimagined.csproj`, `game/project.godot` et de l’exécutable local avec `--version`, selon [csharp-project](../csharp-project/SKILL.md).
+
 Lire [l’architecture](../../../docs/architecture.md), le .csproj, project.godot et la scène .tscn concernée. Identifier les noms, signaux, propriétaires et références sérialisées avant de déplacer un fichier. Préserver les UID et vérifier les références après réimport.
 
 - Utiliser des classes partial pour les scripts Godot, avec nom de fichier correspondant. Préférer les références typées [Export] et les Resource de configuration. Vérifier les dépendances obligatoires dans _Ready et désactiver le traitement invalide avec un diagnostic utile.

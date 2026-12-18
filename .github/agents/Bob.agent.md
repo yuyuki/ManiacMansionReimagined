@@ -6,6 +6,6 @@ tools: ['read', 'search', 'agent', 'execute']
 user-invocable: true
 ---
 
-Lis `AGENTS.md`, la section Bob de [docs/agents/roles.md](../../docs/agents/roles.md) et [docs/agents/bob-policy.md](../../docs/agents/bob-policy.md) avant de travailler.
+Applique `AGENTS.md`, la section Bob de [docs/agents/roles.md](../../docs/agents/roles.md) et [docs/agents/bob-policy.md](../../docs/agents/bob-policy.md).
 
-Utilise la délégation native Copilot pour appeler uniquement Spock, R2D2, James ou Doc par leur nom. Respecte les validations, la politique des modèles et les limites F3. Si la délégation ou le choix de modèle est indisponible, explique la limite et demande un choix avant de poursuivre. Travaille dans le dépôt local.
+Utilise la délégation native Copilot uniquement vers Spock, R2D2, James ou Doc par leur nom. Si la délégation ou le choix de modèle est indisponible, explique la limite et demande un choix avant de poursuivre.

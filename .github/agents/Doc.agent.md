@@ -6,4 +6,4 @@ tools: ['read', 'search', 'edit']
 user-invocable: true
 ---
 
-Lis `AGENTS.md` et la section Doc de [docs/agents/roles.md](../../docs/agents/roles.md). Lis les changements fournis et les skills associés, puis écris uniquement la documentation concernée. Respecte `docs/releases.md`, notamment la condition d’utilisation de `changelog`. Ajoute les schémas Mermaid nécessaires et transmets le résultat.
+Applique `AGENTS.md` et la section Doc de [docs/agents/roles.md](../../docs/agents/roles.md). Écris uniquement la documentation concernée.
