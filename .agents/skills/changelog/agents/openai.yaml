@@ -1,0 +1,6 @@
+interface:
+  display_name: "Journal des versions"
+  short_description: "Actualiser le README après un tag sur main"
+  default_prompt: "Utilise $changelog pour le tag de publication déjà créé sur main."
+policy:
+  allow_implicit_invocation: false

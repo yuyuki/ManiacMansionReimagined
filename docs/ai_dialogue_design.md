@@ -2,6 +2,33 @@
 
 L'IA conversationnelle doit enrichir les dialogues sans remplacer la logique du jeu.
 
+## Parcours cible d’une réplique
+
+Le prototype [ConsoleApp](../agent/ConsoleApp/ConsoleApp.csproj) permet des essais hors du jeu. Ce diagramme décrit l’intégration visée. Le choix du transport reste ouvert.
+
+```mermaid
+sequenceDiagram
+    participant J as Joueur
+    participant G as Jeu
+    participant M as Modèle local
+    J->>G: Écrire une réplique
+    G->>G: Sélectionner les faits et indices autorisés
+    G->>M: Contexte limité et texte libre
+    alt Réponse reçue dans les délais
+        M-->>G: Proposition de réplique
+        G->>G: Contrôler langue, contenu et état actuel
+    else Délai dépassé ou erreur
+        G->>G: Préparer le repli localisé
+    end
+    alt Conversation périmée
+        G->>G: Ignorer le résultat
+    else Réplique valide
+        G-->>J: Afficher la réplique
+    else Réponse invalide ou absente
+        G-->>J: Afficher le repli dans la langue active
+    end
+```
+
 ## Role de l'IA
 
 L'IA peut:
@@ -48,7 +75,7 @@ Avant affichage, le jeu ou le service IA doit verifier:
 - ton compatible avec le personnage;
 - reponse exploitable par l'interface.
 
-## Premiere implementation conseillee
+## Exemple de démarche pour une intégration HTTP éventuelle
 
 Commencer sans LLM:
 

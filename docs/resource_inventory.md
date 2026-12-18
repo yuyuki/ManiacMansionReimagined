@@ -2,6 +2,20 @@
 
 Inventaire cree au demarrage du projet. Il sert de point de depart, pas de catalogue definitif.
 
+## De la source à la scène
+
+Pour chaque ressource dérivée, documenter son origine et ses paramètres de conversion. Comparer le résultat à la source avant de valider la scène.
+
+```mermaid
+flowchart LR
+    A[Source préservée] --> B[Copie de travail]
+    B --> C[Conversion]
+    C --> D[game/assets]
+    D --> E[Import Godot]
+    E --> F[Contrôle dans la scène]
+    A -. Référence .-> F
+```
+
 ## Resume
 
 ```text

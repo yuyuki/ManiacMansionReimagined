@@ -1,0 +1,3379 @@
+{
+  "id": "1e221460-ae32-48b9-8bc1-4ebab522304f",
+  "revision": 0,
+  "last_node_id": 198,
+  "last_link_id": 391,
+  "nodes": [
+    {
+      "id": 92,
+      "type": "SaveVideo",
+      "pos": [
+        -375.1430231343661,
+        6993.259330251757
+      ],
+      "size": [
+        1414.875,
+        1128.75
+      ],
+      "flags": {},
+      "order": 42,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 260
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0"
+      },
+      "widgets_values": [
+        "video/MiniMax_H3",
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "video/MiniMax_H3",
+        "format": "auto",
+        "format.codec": "auto",
+        "codec": "auto"
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 115,
+      "type": "ResolutionSelector",
+      "pos": [
+        -1483.3426966540605,
+        6189.8768360089625
+      ],
+      "size": [
+        270,
+        170
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "showAdvanced": false,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "width",
+          "type": "INT",
+          "links": [
+            276
+          ]
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "links": [
+            277
+          ]
+        }
+      ],
+      "title": "Resolution Selector (Size)",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "ResolutionSelector"
+      },
+      "widgets_values": [
+        "16:9 (Widescreen)",
+        0.3,
+        32
+      ],
+      "widgets_values_named": {
+        "aspect_ratio": "16:9 (Widescreen)",
+        "megapixels": 0.3,
+        "multiple": 32
+      },
+      "color": "#322",
+      "bgcolor": "#533"
+    },
+    {
+      "id": 116,
+      "type": "MarkdownNote",
+      "pos": [
+        -2030,
+        4850
+      ],
+      "size": [
+        450,
+        890
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: MiniMax H3",
+      "properties": {},
+      "widgets_values": [
+        "## MiniMax H3\n\n[MiniMax H3](https://www.minimax.io/blog/minimax-h3) is MiniMax's general-purpose, omni-modal generation model. It jointly understands text, image, video, and audio, and generates video with **native stereo audio**: voice, sound effects, and music are modeled jointly in a single forward pass, not layered on afterward. Output is up to 2K resolution, 24fps, and up to about 15 seconds.\n\n## ComfyUI links\n- [ComfyUI#15224](https://github.com/Comfy-Org/ComfyUI/pull/15224)\n- [🤗 Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)\n\n## About this workflow\n\nThis template runs the **reference-to-video (ref2va)** task using the `MiniMaxH3ReferenceToVideo` node. It takes any mix of reference images, videos, and standalone audio, and weaves them into the generation to lock in a character's identity, a style, a motion, a camera move, or a voice.\n\n**Key inputs**\n\n- **ref_images / ref_videos / ref_video_audios / ref_audios**: up to 9 reference images, 3 reference videos (each may carry its own paired soundtrack), and 3 standalone reference audio clips\n- **prompt**: reference the inputs by tag, in the exact order they were connected, for example `<Picture 1>`, `<Video 1>`, `<Audio 1>`, then describe the target scene, motion, and audio\n- **ref_image_size**: `match` scales references down to the generation's resolution (faster); `max` keeps up to a 2048px short edge for stronger identity fidelity, at the cost of speed since reference tokens ride along every sampling step\n- **width / height**: set via Resolution Selector.\n- **duration (seconds)**: converted to a valid frame `length` by the Math Expression node\n\n**Sampling and decode**\n\n- Sampler: `res_multistep`. `beta` or `normal` scheduler tends to outperform `simple` for reference-heavy prompts like this one\n- The sampler's joint audio+video `LATENT` output feeds directly into both `VAEDecode` (video, `minimax_h3_video_vae_fp16`) and `VAEDecodeAudio` (audio, `minimax_h3_audio_vae_fp32`); each decode node automatically pulls its own half out of the packed latent. `CreateVideo` then muxes the two into a single MP4 with synced sound\n- The diffusion model here is `minimax_h3_ref2va_pruned_int8_convrot.safetensors`, a different set of weights from the `fl2va` model used by the t2v/i2v templates\n\nRef2va's output is very sensitive to prompt wording; matching the reference tags precisely and being explicit about which reference drives which part of the shot tends to work best."
+      ],
+      "widgets_values_named": {
+        "text": "## MiniMax H3\n\n[MiniMax H3](https://www.minimax.io/blog/minimax-h3) is MiniMax's general-purpose, omni-modal generation model. It jointly understands text, image, video, and audio, and generates video with **native stereo audio**: voice, sound effects, and music are modeled jointly in a single forward pass, not layered on afterward. Output is up to 2K resolution, 24fps, and up to about 15 seconds.\n\n## ComfyUI links\n- [ComfyUI#15224](https://github.com/Comfy-Org/ComfyUI/pull/15224)\n- [🤗 Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)\n\n## About this workflow\n\nThis template runs the **reference-to-video (ref2va)** task using the `MiniMaxH3ReferenceToVideo` node. It takes any mix of reference images, videos, and standalone audio, and weaves them into the generation to lock in a character's identity, a style, a motion, a camera move, or a voice.\n\n**Key inputs**\n\n- **ref_images / ref_videos / ref_video_audios / ref_audios**: up to 9 reference images, 3 reference videos (each may carry its own paired soundtrack), and 3 standalone reference audio clips\n- **prompt**: reference the inputs by tag, in the exact order they were connected, for example `<Picture 1>`, `<Video 1>`, `<Audio 1>`, then describe the target scene, motion, and audio\n- **ref_image_size**: `match` scales references down to the generation's resolution (faster); `max` keeps up to a 2048px short edge for stronger identity fidelity, at the cost of speed since reference tokens ride along every sampling step\n- **width / height**: set via Resolution Selector.\n- **duration (seconds)**: converted to a valid frame `length` by the Math Expression node\n\n**Sampling and decode**\n\n- Sampler: `res_multistep`. `beta` or `normal` scheduler tends to outperform `simple` for reference-heavy prompts like this one\n- The sampler's joint audio+video `LATENT` output feeds directly into both `VAEDecode` (video, `minimax_h3_video_vae_fp16`) and `VAEDecodeAudio` (audio, `minimax_h3_audio_vae_fp32`); each decode node automatically pulls its own half out of the packed latent. `CreateVideo` then muxes the two into a single MP4 with synced sound\n- The diffusion model here is `minimax_h3_ref2va_pruned_int8_convrot.safetensors`, a different set of weights from the `fl2va` model used by the t2v/i2v templates\n\nRef2va's output is very sensitive to prompt wording; matching the reference tags precisely and being explicit about which reference drives which part of the shot tends to work best."
+      },
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 117,
+      "type": "MarkdownNote",
+      "pos": [
+        -2500,
+        4850
+      ],
+      "size": [
+        440,
+        957.75
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Model Links",
+      "properties": {},
+      "widgets_values": [
+        "## Model Links\n[🤗 Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)\n\n**vae**\n\n- [minimax_h3_video_vae_fp16.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_fp16.safetensors)\n- [minimax_h3_audio_vae_fp32.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors)\n\n**diffusion_models**\n\n- [minimax_h3_ref2va_pruned_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors)\n\n**text_encoders**\n\n- [qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors)\n\n**loras**\n\n- 4 steps: [minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors)\n\n**embeddings**\n\n- [10 style embeddings](https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/embeddings) (`minimaxh3_*.safetensors`), for example `minimaxh3_art_is_explosion`\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 vae/\n│   │   ├── minimax_h3_video_vae_fp16.safetensors\n│   │   └── minimax_h3_audio_vae_fp32.safetensors\n│   ├── 📂 diffusion_models/\n│   │   └── minimax_h3_ref2va_pruned_int8_convrot.safetensors\n│   ├── 📂 text_encoders/\n│   │   └── qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\n│   ├── 📂 loras/\n│   │   └── minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors\n│   └── 📂 embeddings/\n│       └── minimaxh3_art_is_explosion.safetensors\n```\n\n## Using Prompt Embeddings\n\nPrompt embeddings (supported since [ComfyUI#15697](https://github.com/Comfy-Org/ComfyUI/pull/15697)) add reusable style tokens to your prompt. Download one or more embeddings from the folder above into `ComfyUI/models/embeddings/`, then reference one in the prompt text with the `embedding:` prefix and the filename without its extension, for example:\n\n`embedding:minimaxh3_art_is_explosion`\n\nUsing an embedding is optional and the template runs fine without one.\n\n## Report Issue\n\nNote: Please update ComfyUI first ([guide](https://docs.comfy.org/installation/update_comfyui)) and prepare required models. Desktop/Cloud updates follow stable releases, so some nightly-supported models may not be available yet.\n\n- Cannot run / runtime errors: [ComfyUI/issues](https://github.com/comfyanonymous/ComfyUI/issues)\n- UI / frontend issues: [ComfyUI_frontend/issues](https://github.com/Comfy-Org/ComfyUI_frontend/issues)\n- Workflow issues: [workflow_templates/issues](https://github.com/Comfy-Org/workflow_templates/issues)\n"
+      ],
+      "widgets_values_named": {
+        "text": "## Model Links\n[🤗 Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)\n\n**vae**\n\n- [minimax_h3_video_vae_fp16.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_fp16.safetensors)\n- [minimax_h3_audio_vae_fp32.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors)\n\n**diffusion_models**\n\n- [minimax_h3_ref2va_pruned_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors)\n\n**text_encoders**\n\n- [qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors)\n\n**loras**\n\n- 4 steps: [minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors)\n\n**embeddings**\n\n- [10 style embeddings](https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main/embeddings) (`minimaxh3_*.safetensors`), for example `minimaxh3_art_is_explosion`\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 vae/\n│   │   ├── minimax_h3_video_vae_fp16.safetensors\n│   │   └── minimax_h3_audio_vae_fp32.safetensors\n│   ├── 📂 diffusion_models/\n│   │   └── minimax_h3_ref2va_pruned_int8_convrot.safetensors\n│   ├── 📂 text_encoders/\n│   │   └── qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\n│   ├── 📂 loras/\n│   │   └── minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors\n│   └── 📂 embeddings/\n│       └── minimaxh3_art_is_explosion.safetensors\n```\n\n## Using Prompt Embeddings\n\nPrompt embeddings (supported since [ComfyUI#15697](https://github.com/Comfy-Org/ComfyUI/pull/15697)) add reusable style tokens to your prompt. Download one or more embeddings from the folder above into `ComfyUI/models/embeddings/`, then reference one in the prompt text with the `embedding:` prefix and the filename without its extension, for example:\n\n`embedding:minimaxh3_art_is_explosion`\n\nUsing an embedding is optional and the template runs fine without one.\n\n## Report Issue\n\nNote: Please update ComfyUI first ([guide](https://docs.comfy.org/installation/update_comfyui)) and prepare required models. Desktop/Cloud updates follow stable releases, so some nightly-supported models may not be available yet.\n\n- Cannot run / runtime errors: [ComfyUI/issues](https://github.com/comfyanonymous/ComfyUI/issues)\n- UI / frontend issues: [ComfyUI_frontend/issues](https://github.com/Comfy-Org/ComfyUI_frontend/issues)\n- Workflow issues: [workflow_templates/issues](https://github.com/Comfy-Org/workflow_templates/issues)\n"
+      },
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 119,
+      "type": "VAELoader",
+      "pos": [
+        -1490,
+        5490
+      ],
+      "size": [
+        640,
+        86
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            251,
+            273,
+            299
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "VAELoader",
+        "models": [
+          {
+            "name": "minimax_h3_video_vae_fp16.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_fp16.safetensors",
+            "directory": "vae"
+          }
+        ]
+      },
+      "widgets_values": [
+        "minimax_h3_video_vae_fp16.safetensors"
+      ],
+      "widgets_values_named": {
+        "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+      }
+    },
+    {
+      "id": 120,
+      "type": "VAELoader",
+      "pos": [
+        -1490,
+        5630
+      ],
+      "size": [
+        650,
+        86
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            250,
+            274,
+            300
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "VAELoader",
+        "models": [
+          {
+            "name": "minimax_h3_audio_vae_fp32.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors",
+            "directory": "vae"
+          }
+        ]
+      },
+      "widgets_values": [
+        "minimax_h3_audio_vae_fp32.safetensors"
+      ],
+      "widgets_values_named": {
+        "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+      }
+    },
+    {
+      "id": 121,
+      "type": "VAEDecodeAudio",
+      "pos": [
+        20,
+        5750
+      ],
+      "size": [
+        230,
+        78
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 40,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 281
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 250
+        }
+      ],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            259
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "VAEDecodeAudio"
+      }
+    },
+    {
+      "id": 122,
+      "type": "VAEDecode",
+      "pos": [
+        20,
+        5650
+      ],
+      "size": [
+        230,
+        78
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 39,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 280
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 251
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            258
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "VAEDecode"
+      }
+    },
+    {
+      "id": 123,
+      "type": "KSamplerSelect",
+      "pos": [
+        667.6626227907989,
+        5167.602593678746
+      ],
+      "size": [
+        370,
+        86
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "SAMPLER",
+          "type": "SAMPLER",
+          "links": [
+            255
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "KSamplerSelect"
+      },
+      "widgets_values": [
+        "res_multistep"
+      ],
+      "widgets_values_named": {
+        "sampler_name": "res_multistep"
+      }
+    },
+    {
+      "id": 124,
+      "type": "BasicScheduler",
+      "pos": [
+        667.6626227907989,
+        5287.602593678746
+      ],
+      "size": [
+        370,
+        142
+      ],
+      "flags": {},
+      "order": 30,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 252
+        },
+        {
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": 289
+        }
+      ],
+      "outputs": [
+        {
+          "name": "SIGMAS",
+          "type": "SIGMAS",
+          "links": [
+            256
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "BasicScheduler"
+      },
+      "widgets_values": [
+        "beta",
+        20,
+        1
+      ],
+      "widgets_values_named": {
+        "scheduler": "beta",
+        "steps": 20,
+        "denoise": 1
+      }
+    },
+    {
+      "id": 125,
+      "type": "SamplerCustomAdvanced",
+      "pos": [
+        1077.6626227907996,
+        5087.602593678746
+      ],
+      "size": [
+        230,
+        140
+      ],
+      "flags": {},
+      "order": 38,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "noise",
+          "type": "NOISE",
+          "link": 253
+        },
+        {
+          "name": "guider",
+          "type": "GUIDER",
+          "link": 254
+        },
+        {
+          "name": "sampler",
+          "type": "SAMPLER",
+          "link": 255
+        },
+        {
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": 256
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 271
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output",
+          "type": "LATENT",
+          "links": [
+            280,
+            281
+          ]
+        },
+        {
+          "name": "denoised_output",
+          "type": "LATENT",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "SamplerCustomAdvanced"
+      }
+    },
+    {
+      "id": 126,
+      "type": "BasicGuider",
+      "pos": [
+        667.6626227907989,
+        5057.602593678746
+      ],
+      "size": [
+        360,
+        78
+      ],
+      "flags": {},
+      "order": 37,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 288
+        },
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 297
+        }
+      ],
+      "outputs": [
+        {
+          "name": "GUIDER",
+          "type": "GUIDER",
+          "links": [
+            254
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "BasicGuider"
+      }
+    },
+    {
+      "id": 127,
+      "type": "UNETLoader",
+      "pos": [
+        -1490,
+        4980
+      ],
+      "size": [
+        640,
+        110
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            285,
+            287
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "UNETLoader",
+        "models": [
+          {
+            "name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+            "directory": "diffusion_models"
+          }
+        ]
+      },
+      "widgets_values": [
+        "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "default"
+      ],
+      "widgets_values_named": {
+        "unet_name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    {
+      "id": 128,
+      "type": "CLIPLoader",
+      "pos": [
+        -1490,
+        5300
+      ],
+      "size": [
+        640,
+        138
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            272
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "CLIPLoader",
+        "models": [
+          {
+            "name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+            "directory": "text_encoders"
+          }
+        ]
+      },
+      "widgets_values": [
+        "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "minimax",
+        "default"
+      ],
+      "widgets_values_named": {
+        "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "type": "minimax",
+        "device": "default"
+      }
+    },
+    {
+      "id": 129,
+      "type": "RandomNoise",
+      "pos": [
+        667.6626227907989,
+        4917.602593678746
+      ],
+      "size": [
+        360,
+        90
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "NOISE",
+          "type": "NOISE",
+          "links": [
+            253
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "RandomNoise"
+      },
+      "widgets_values": [
+        392282021466318,
+        "randomize"
+      ],
+      "widgets_values_named": {
+        "noise_seed": 392282021466318,
+        "control_after_generate": "randomize"
+      }
+    },
+    {
+      "id": 130,
+      "type": "CreateVideo",
+      "pos": [
+        330,
+        5650
+      ],
+      "size": [
+        270,
+        162
+      ],
+      "flags": {},
+      "order": 41,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 258
+        },
+        {
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": 259
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            260
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "CreateVideo"
+      },
+      "widgets_values": [
+        24,
+        8,
+        "sRGB",
+        "none"
+      ],
+      "widgets_values_named": {
+        "fps": 24,
+        "bit_depth": 8,
+        "color_space": "sRGB",
+        "codec": "none"
+      }
+    },
+    {
+      "id": 131,
+      "type": "ComfyMathExpression",
+      "pos": [
+        -1483.3426966540605,
+        6569.8768360089625
+      ],
+      "size": [
+        225,
+        74
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 24,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "a",
+          "name": "values.a",
+          "type": "FLOAT,INT,BOOLEAN",
+          "link": 261
+        },
+        {
+          "name": "values.b",
+          "shape": 7,
+          "type": "FLOAT,INT,BOOLEAN",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "FLOAT",
+          "type": "FLOAT",
+          "links": []
+        },
+        {
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            275
+          ]
+        },
+        {
+          "name": "BOOL",
+          "type": "BOOLEAN",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "ComfyMathExpression"
+      },
+      "widgets_values": [
+        "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      ],
+      "widgets_values_named": {
+        "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      }
+    },
+    {
+      "id": 132,
+      "type": "PrimitiveFloat",
+      "pos": [
+        -1483.3426966540605,
+        6429.8768360089625
+      ],
+      "size": [
+        270,
+        86
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "FLOAT",
+          "type": "FLOAT",
+          "links": [
+            261
+          ]
+        }
+      ],
+      "title": "Float (Duration)",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "PrimitiveFloat"
+      },
+      "widgets_values": [
+        15
+      ],
+      "widgets_values_named": {
+        "value": 15
+      },
+      "color": "#322",
+      "bgcolor": "#533"
+    },
+    {
+      "id": 136,
+      "type": "MiniMaxH3ReferenceToVideo",
+      "pos": [
+        -633.6910846890831,
+        5449.093486416042
+      ],
+      "size": [
+        400,
+        544
+      ],
+      "flags": {},
+      "order": 34,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 272
+        },
+        {
+          "name": "vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": 273
+        },
+        {
+          "name": "audio_vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": 274
+        },
+        {
+          "label": "ref_image_0",
+          "name": "ref_images.ref_image_0",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 278
+        },
+        {
+          "name": "ref_images.ref_image_1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 282
+        },
+        {
+          "name": "ref_images.ref_image_2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 292
+        },
+        {
+          "name": "ref_images.ref_image_3",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 293
+        },
+        {
+          "name": "ref_images.ref_image_4",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 294
+        },
+        {
+          "label": "ref_video_0",
+          "name": "ref_videos.ref_video_0",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 391
+        },
+        {
+          "name": "ref_videos.ref_video_1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "ref_videos.ref_video_2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "ref_video_audio_0",
+          "name": "ref_video_audios.ref_video_audio_0",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "name": "ref_video_audios.ref_video_audio_1",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "name": "ref_video_audios.ref_video_audio_2",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "label": "ref_audio_0",
+          "name": "ref_audios.ref_audio_0",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": 295
+        },
+        {
+          "name": "ref_audios.ref_audio_1",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "name": "ref_audios.ref_audio_2",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": 385
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 276
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 277
+        },
+        {
+          "name": "length",
+          "type": "INT",
+          "widget": {
+            "name": "length"
+          },
+          "link": 275
+        },
+        {
+          "name": "ref_images.ref_image_5",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "links": [
+            296
+          ]
+        },
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            271,
+            298
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "MiniMaxH3ReferenceToVideo"
+      },
+      "widgets_values": [
+        "",
+        1344,
+        768,
+        124,
+        "match"
+      ],
+      "widgets_values_named": {
+        "prompt": "",
+        "width": 1344,
+        "height": 768,
+        "length": 124,
+        "ref_image_size": "match"
+      }
+    },
+    {
+      "id": 137,
+      "type": "LoadImage",
+      "pos": [
+        -1159.500947512835,
+        6089.8768360089625
+      ],
+      "size": [
+        406.125,
+        354.3125
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            278,
+            372
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "room_01.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "room_01.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 139,
+      "type": "LoadImage",
+      "pos": [
+        -740.180678208585,
+        6089.8768360089625
+      ],
+      "size": [
+        390,
+        370
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            282,
+            373
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "pic_loc_001_secondary_angle.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "pic_loc_001_secondary_angle.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 140,
+      "type": "MarkdownNote",
+      "pos": [
+        -1880,
+        6070
+      ],
+      "size": [
+        300,
+        520
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Size Settings Reference",
+      "properties": {},
+      "widgets_values": [
+        "| megapixels | Aspect | Output (multiple=32) |\n|---|---|---|\n| 0.2 | 16:9 | 608 x 352 |\n| 0.3 | 16:9 | 736 x 416 |\n| 0.4 | 16:9 | 864 x 480 |\n| 0.5 | 16:9 | 960 x 544 |\n| 0.6 | 16:9 | 1056 x 608 |\n| 0.7 | 16:9 | 1152 x 640 |\n| 0.8 | 16:9 | 1216 x 672 |\n| 0.9 | 16:9 | 1280 x 736 |\n| 0.98 | 16:9 | 1344 x 768 (official 768p) |"
+      ],
+      "widgets_values_named": {
+        "text": "| megapixels | Aspect | Output (multiple=32) |\n|---|---|---|\n| 0.2 | 16:9 | 608 x 352 |\n| 0.3 | 16:9 | 736 x 416 |\n| 0.4 | 16:9 | 864 x 480 |\n| 0.5 | 16:9 | 960 x 544 |\n| 0.6 | 16:9 | 1056 x 608 |\n| 0.7 | 16:9 | 1152 x 640 |\n| 0.8 | 16:9 | 1216 x 672 |\n| 0.9 | 16:9 | 1280 x 736 |\n| 0.98 | 16:9 | 1344 x 768 (official 768p) |"
+      },
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 141,
+      "type": "ComfySwitchNode",
+      "pos": [
+        -730,
+        4940
+      ],
+      "size": [
+        270,
+        110
+      ],
+      "flags": {},
+      "order": 29,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "on_false",
+          "shape": 7,
+          "type": "MODEL",
+          "link": 287
+        },
+        {
+          "name": "on_true",
+          "shape": 7,
+          "type": "MODEL",
+          "link": 286
+        },
+        {
+          "name": "switch",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "switch"
+          },
+          "link": 290
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output",
+          "type": "MODEL",
+          "links": [
+            288,
+            252
+          ]
+        }
+      ],
+      "title": "If/Else Switch (model)",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "ComfySwitchNode"
+      },
+      "widgets_values": [
+        false
+      ],
+      "widgets_values_named": {
+        "switch": false
+      }
+    },
+    {
+      "id": 142,
+      "type": "ComfySwitchNode",
+      "pos": [
+        -390,
+        5110
+      ],
+      "size": [
+        270,
+        110
+      ],
+      "flags": {},
+      "order": 25,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "on_false",
+          "shape": 7,
+          "type": "INT",
+          "link": 284
+        },
+        {
+          "name": "on_true",
+          "shape": 7,
+          "type": "INT",
+          "link": 283
+        },
+        {
+          "name": "switch",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "switch"
+          },
+          "link": 291
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output",
+          "type": "INT",
+          "links": [
+            289
+          ]
+        }
+      ],
+      "title": "If/Else Switch (Steps)",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "ComfySwitchNode"
+      },
+      "widgets_values": [
+        false
+      ],
+      "widgets_values_named": {
+        "switch": false
+      }
+    },
+    {
+      "id": 143,
+      "type": "PrimitiveInt",
+      "pos": [
+        -730,
+        5090
+      ],
+      "size": [
+        270,
+        90
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            284
+          ]
+        }
+      ],
+      "title": "Int (Full)",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "PrimitiveInt"
+      },
+      "widgets_values": [
+        20,
+        "fixed"
+      ],
+      "widgets_values_named": {
+        "value": 20,
+        "fixed": "fixed"
+      }
+    },
+    {
+      "id": 144,
+      "type": "PrimitiveInt",
+      "pos": [
+        -730,
+        5220
+      ],
+      "size": [
+        270,
+        90
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            283
+          ]
+        }
+      ],
+      "title": "Int (Lightning LoRA)",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "PrimitiveInt"
+      },
+      "widgets_values": [
+        4,
+        "fixed"
+      ],
+      "widgets_values_named": {
+        "value": 4,
+        "fixed": "fixed"
+      }
+    },
+    {
+      "id": 145,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+        -1490,
+        5140
+      ],
+      "size": [
+        640,
+        114
+      ],
+      "flags": {},
+      "order": 23,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 285
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            286
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "LoraLoaderModelOnly",
+        "models": [
+          {
+            "name": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+            "directory": "loras"
+          }
+        ]
+      },
+      "widgets_values": [
+        "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+        1
+      ],
+      "widgets_values_named": {
+        "lora_name": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+        "strength_model": 1
+      }
+    },
+    {
+      "id": 146,
+      "type": "PrimitiveBoolean",
+      "pos": [
+        -1483.3426966540605,
+        6069.8768360089625
+      ],
+      "size": [
+        270,
+        86
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            290,
+            291
+          ]
+        }
+      ],
+      "title": "Boolean (Enable Lightning LoRA)",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "PrimitiveBoolean"
+      },
+      "widgets_values": [
+        false
+      ],
+      "widgets_values_named": {
+        "value": false
+      },
+      "color": "#322",
+      "bgcolor": "#533"
+    },
+    {
+      "id": 147,
+      "type": "LoadImage",
+      "pos": [
+        -333.68969390149823,
+        6095.594537789561
+      ],
+      "size": [
+        337.75,
+        363.6875
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            292,
+            386
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "pic_loc_001_key_detail.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "pic_loc_001_key_detail.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 148,
+      "type": "LoadImage",
+      "pos": [
+        10.172120446797948,
+        6102.923606491219
+      ],
+      "size": [
+        329.3125,
+        349.625
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            293,
+            387
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "pic_char_001_00_prologue_face_front.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "pic_char_001_00_prologue_face_front.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 149,
+      "type": "LoadImage",
+      "pos": [
+        359.1728047595508,
+        6102.923606491218
+      ],
+      "size": [
+        330.25,
+        348.6875
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            294,
+            389
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "pic_char_002_full_body_front.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "pic_char_002_full_body_front.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 150,
+      "type": "LoadAudio",
+      "pos": [
+        11.088130184207976,
+        6509.200113853082
+      ],
+      "size": [
+        385.6875,
+        162
+      ],
+      "flags": {},
+      "order": 19,
+      "mode": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            295,
+            388
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.34.0",
+        "Node name for S&R": "LoadAudio"
+      },
+      "widgets_values": [
+        "Indy (Donald Reignoux).mp3",
+        null
+      ],
+      "widgets_values_named": {
+        "audio": "Indy (Donald Reignoux).mp3",
+        "upload": null
+      }
+    },
+    {
+      "id": 151,
+      "type": "MiniMaxH3AddGuide",
+      "pos": [
+        1738.2587606743937,
+        6167.843932024135
+      ],
+      "size": [
+        274.625,
+        186
+      ],
+      "flags": {},
+      "order": 36,
+      "mode": 4,
+      "inputs": [
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 296
+        },
+        {
+          "name": "latent",
+          "type": "LATENT",
+          "link": 298
+        },
+        {
+          "name": "vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": 299
+        },
+        {
+          "name": "audio_vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": 300
+        },
+        {
+          "name": "image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 319
+        },
+        {
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "links": [
+            297
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.34.0",
+        "Node name for S&R": "MiniMaxH3AddGuide"
+      },
+      "widgets_values": [
+        0
+      ],
+      "widgets_values_named": {
+        "frame_idx": 0
+      }
+    },
+    {
+      "id": 170,
+      "type": "1f824d00-6ec5-41fd-81c0-b05a83d37823",
+      "pos": [
+        755.4757263779605,
+        6333.266034950945
+      ],
+      "size": [
+        340.375,
+        413.75
+      ],
+      "flags": {},
+      "order": 20,
+      "mode": 4,
+      "inputs": [
+        {
+          "label": "Select from end",
+          "name": "value",
+          "type": "INT",
+          "widget": {
+            "name": "value"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            323
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.34.0",
+        "previewExposures": [
+          {
+            "name": "$$canvas-image-preview",
+            "sourceNodeId": "158",
+            "sourcePreviewName": "$$canvas-image-preview"
+          },
+          {
+            "name": "video-preview",
+            "sourceNodeId": "163",
+            "sourcePreviewName": "video-preview"
+          }
+        ]
+      },
+      "widgets_values": [
+        "scene_001_Indy_Suspended_in_Darkness_prompt.mp4",
+        4
+      ],
+      "widgets_values_named": {
+        "file": "scene_001_Indy_Suspended_in_Darkness_prompt.mp4",
+        "value": 4
+      },
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 171,
+      "type": "PreviewImage",
+      "pos": [
+        1434.404629922768,
+        6358.830678654564
+      ],
+      "size": [
+        225,
+        266
+      ],
+      "flags": {},
+      "order": 32,
+      "mode": 4,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 324
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            319
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.34.0",
+        "Node name for S&R": "PreviewImage"
+      }
+    },
+    {
+      "id": 174,
+      "type": "ImageScaleBy",
+      "pos": [
+        1107.3936414277705,
+        6333.97781536879
+      ],
+      "size": [
+        270,
+        114
+      ],
+      "flags": {},
+      "order": 27,
+      "mode": 4,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 323
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            324
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.34.0",
+        "Node name for S&R": "ImageScaleBy"
+      },
+      "widgets_values": [
+        "nearest-exact",
+        1
+      ],
+      "widgets_values_named": {
+        "upscale_method": "nearest-exact",
+        "scale_by": 1
+      }
+    },
+    {
+      "id": 180,
+      "type": "MiniMaxH3PromptEnhancer",
+      "pos": [
+        -3505.6284511110653,
+        6603.956595445538
+      ],
+      "size": [
+        560,
+        759
+      ],
+      "flags": {},
+      "order": 33,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "basic_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "basic_prompt"
+          },
+          "link": 374
+        }
+      ],
+      "outputs": [
+        {
+          "name": "enhanced_prompt",
+          "type": "STRING",
+          "links": [
+            383
+          ]
+        },
+        {
+          "name": "validation_report",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "name": "enhancement_manifest",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "name": "duration_seconds",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "name": "aspect_ratio",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "treatment_warnings",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "aux_id": "yuyuki/ComfyUI-MiniMax-H3-Prompt-Enhancer",
+        "ver": "66858ebd55a52924d4b113fcd518726b2038a77c",
+        "Node name for S&R": "MiniMaxH3PromptEnhancer",
+        "cnr_id": "minimax-h3-prompt-enhancer",
+        "minimaxH3AccordionState": {
+          "advancedSettings": false,
+          "modelSetup": false,
+          "audioSettings": true
+        }
+      },
+      "widgets_values": [
+        "Create one 8-second Ref2VA generation with exactly three sequential shots.\n\nREFERENCE ROLES:\n<Picture 1> is the environment reference for The Crevasse.\n<Picture 2> is the identity reference for <Subject 1>, Indy.\nUse only the connected reference roles above. Do not introduce any additional reference labels.\nThere is no dialogue, voiceover, narration, or intelligible speech. Indy remains silent.\n\nVISUAL STYLE:\nLive-action cinematic adventure. Preserve believable physical scale, rough stratified granite, atmospheric depth, a narrow opening high above, natural low-key cave illumination, a single continuous hemp climbing rope, weathered exploration equipment, restrained filmic contrast, and controlled depth of field. Camera movement must be deliberate, smooth, physically plausible, and easy to read.\n\nDETAILED_DESCRIPTION FORMAT:\nBefore [Shot 1], write one or two English sentences establishing the live-action cinematic adventure style, physical scale, granite materiality, atmospheric depth, and restrained filmic lighting. Then use exactly the three shot headers below. Do not add extra shots.\n\nTIMELINE:\n[Shot 1] Three-second establishing shot. Start wide on the interior of The Crevasse. The single rope is visible but small in the right third of frame. Perform a smooth optical zoom-in toward the rope. Do not pan, search laterally, or reveal Indy. End with the rope dominant in frame.\n\n[Shot 2] At 00:03.000, Four-second continuous downward travelling movement along the same rope. Begin with the rope already framed. Follow it vertically down the rock wall with a smooth pedestal-down move. Keep the rope visually stable and readable, preferably in the right third of frame. Do not reveal Indy during this shot.\n\n[Shot 3] At 00:07.000, One-second final reveal and hold on <Subject 1>, Indy, at the end of the same rope. Indy is already stationary and suspended; he is not descending. Hold a clear medium framing on him for the full final second. He shows controlled physical effort and focused attention toward something offscreen. Do not show the object, inscription, tablet, or discovery he is looking at.\n\nAUDIO:\nUse only environmental ambience, physical foley, and non-diegetic instrumental music. Use a large reverberant cavern acoustic space with distant water drips, subtle rope-fiber tension, faint equipment and clothing movement, and deep mineral room tone. The orchestral adventure score should build progressively through the zoom and rope descent, then reach its strongest accent exactly on the final Indy reveal. No speech of any kind.\n\nOUTPUT TIMING RULE:\nIn detailed_description, numeric clock times may appear only in the Shot 2 and Shot 3 headers shown above. Do not place numeric event times inside shot bodies.",
+        "ref2va",
+        8,
+        "Authoritative connected-reference roles:\n<Picture 1> is The Crevasse environment overview. Preserve the granite fissure, vertical walls, geological texture, depth, scale, lighting direction, and the single continuous hemp rope along the right wall.\n<Picture 2> is the identity reference for <Subject 1>, Indy. Preserve his face, body identity, field clothing, backpack, and exploration gear.\nOnly these connected picture roles and <Subject 1> are authoritative. No audio or video reference is active. Indy has no dialogue.",
+        "http://127.0.0.1:1234/v1",
+        "",
+        "",
+        0.2,
+        4096,
+        300,
+        2,
+        true,
+        false,
+        true,
+        "conservative_grounded",
+        "auto",
+        "add_instrumental",
+        "Cinematic orchestral adventure score with restrained low strings, sparse percussion and subtle brass. Build steadily through the zoom and rope descent, then deliver the strongest accent on the final Indy reveal.",
+        "none",
+        "(no GGUF models found)",
+        "(llama-server not found)",
+        "auto",
+        32768,
+        0,
+        180,
+        true,
+        "16:9",
+        "{\"schemaVersion\":2,\"mode\":\"ref2va\",\"assets\":[{\"id\":\"asset.1\",\"type\":\"picture\",\"name\":\"The Crevasse environment overview\",\"available\":true,\"description\":\"Environment-only reference for The Crevasse: deep natural granite fissure, vertical stratified walls, atmospheric depth, light from above, and one single continuous hemp climbing rope running down the right wall.\"},{\"id\":\"asset.2\",\"type\":\"picture\",\"name\":\"Indy identity\",\"available\":true,\"description\":\"Identity-only reference for Indy: preserve face, body identity, field clothing, backpack, and exploration gear.\"}],\"subjects\":[{\"id\":\"subject.1\",\"h3Index\":1,\"name\":\"Indy\",\"description\":\"Indy is the only character subject. Preserve his identity from asset.2. He is already suspended and stationary at the rope end when revealed, and remains silent.\",\"identityAssetIds\":[\"asset.2\"],\"baseAppearanceStateId\":\"base\",\"appearanceStates\":[{\"id\":\"base\",\"name\":\"Base\",\"controls\":[],\"attributes\":{}}]}],\"environments\":[{\"id\":\"environment.1\",\"name\":\"The Crevasse\",\"permanent\":{\"geography\":\"A deep natural granite crevasse with steep vertical rock walls, a narrow opening above, and a darker chamber below. Rough stratified granite establishes strong vertical depth.\",\"fixedElements\":[\"One single continuous hemp climbing rope running vertically down the right wall\"],\"scale\":\"Large, deep, physically traversable crevasse with strong vertical scale.\"},\"views\":[{\"id\":\"view.1\",\"name\":\"Crevasse overview\",\"role\":\"overview\",\"assetId\":\"asset.1\",\"description\":\"Wide environment view used to preserve the crevasse geometry, wall texture, depth, lighting direction, and right-wall rope placement.\"}],\"defaultStateId\":\"base\",\"states\":[{\"id\":\"base\",\"name\":\"Base\",\"temporary\":{\"lighting\":\"Dim natural cave light, strongest from the narrow opening above.\",\"atmosphere\":\"Deep shadow, subtle airborne haze, and strong atmospheric depth.\"}}]}],\"generations\":[{\"id\":\"g1\",\"order\":1,\"activation\":{\"mode\":\"auto\"},\"bindings\":[{\"assetId\":\"asset.1\",\"slotIndex\":1},{\"assetId\":\"asset.2\",\"slotIndex\":2}],\"subjectStates\":[{\"subjectId\":\"subject.1\",\"policy\":\"explicit\",\"stateId\":\"base\"}],\"environmentStates\":[{\"environmentId\":\"environment.1\",\"policy\":\"explicit\",\"stateId\":\"base\",\"viewIds\":[\"view.1\"]}]}]}",
+        0,
+        0,
+        "",
+        "",
+        "",
+        false,
+        "{\"schemaVersion\":2,\"contentFormat\":\"none\",\"genre\":\"adventure\",\"visualLanguage\":\"live_action_cinematic\",\"worldAesthetic\":\"analog_1980s\",\"tone\":\"tense\",\"titleScreenStyle\":\"none\"}",
+        "{\"schemaVersion\":2,\"timingMode\":\"exact\",\"shots\":[{\"id\":\"s1\",\"generationId\":\"g1\",\"action\":\"Hold the crevasse scale clearly, then perform a smooth optical zoom toward the same rope until it becomes the dominant visual element. Do not pan or search laterally. Do not reveal Indy. No speech or narration.\",\"openingState\":\"A wide establishing view inside The Crevasse shows steep stratified granite walls, deep darkness below, faint natural light from the narrow opening above, and the single rope small but already visible in the right third of frame. Indy is completely off-screen.\",\"durationSeconds\":3,\"subjects\":[],\"environment\":{\"environmentId\":\"environment.1\",\"viewIds\":[\"view.1\"]},\"referenceUses\":[{\"assetId\":\"asset.1\",\"role\":\"environment_view\",\"targetIds\":[\"environment.1\",\"asset.1\"]}],\"cameraStart\":{\"framing\":\"extreme_wide\",\"composition\":\"rule_of_thirds\",\"compositionNote\":\"The rope begins small in the right third while the crevasse scale remains readable.\",\"primaryTarget\":{\"kind\":\"environment\",\"id\":\"environment.1\"},\"secondaryTarget\":{\"kind\":\"text\",\"text\":\"the single continuous hemp rope on the right wall\"},\"focus\":{\"mode\":\"deep_focus\",\"primaryTarget\":{\"kind\":\"environment\",\"id\":\"environment.1\"},\"secondaryTarget\":{\"kind\":\"text\",\"text\":\"the single continuous hemp rope on the right wall\"}}},\"cameraEnd\":{\"framing\":\"close_up\",\"composition\":\"rule_of_thirds\",\"compositionNote\":\"Finish with the rope dominant and clearly readable, still associated with the right wall.\",\"primaryTarget\":{\"kind\":\"text\",\"text\":\"the single continuous hemp rope on the right wall\"}},\"cameraPath\":{\"motionType\":\"zoom_in\",\"amplitude\":\"medium\",\"speed\":\"slow\",\"easing\":\"ease_in_out\",\"timing\":\"throughout\"},\"actionBeats\":[{\"id\":\"s1_focus_rope\",\"at\":0.72,\"action\":\"The rope becomes the dominant visual guide while Indy remains off-screen.\"}]},{\"id\":\"s2\",\"generationId\":\"g1\",\"action\":\"Follow the same rope vertically downward for the entire shot with a smooth pedestal-down travelling move. Keep the rope stable and readable, favoring the right third of frame, while the granite wall slides upward relative to the camera. Do not reveal Indy in this shot. No speech or narration.\",\"openingState\":\"The same rope is already clearly framed against the right wall at the end scale of the previous zoom. Indy is not visible.\",\"durationSeconds\":4,\"transitionIn\":\"cut\",\"cutContext\":{\"timeRelation\":\"continuous\",\"purpose\":\"space\"},\"subjects\":[],\"environment\":{\"environmentId\":\"environment.1\",\"viewIds\":[\"view.1\"]},\"referenceUses\":[{\"assetId\":\"asset.1\",\"role\":\"environment_view\",\"targetIds\":[\"environment.1\",\"asset.1\"]}],\"cameraStart\":{\"framing\":\"close_up\",\"composition\":\"rule_of_thirds\",\"compositionNote\":\"Keep the rope in the right third of frame.\",\"primaryTarget\":{\"kind\":\"text\",\"text\":\"the single continuous hemp rope on the right wall\"},\"secondaryTarget\":{\"kind\":\"environment\",\"id\":\"environment.1\"}},\"cameraEnd\":{\"framing\":\"medium_close_up\",\"composition\":\"rule_of_thirds\",\"compositionNote\":\"Maintain the same rope placement while arriving near its lower end, without showing Indy yet.\",\"primaryTarget\":{\"kind\":\"text\",\"text\":\"the single continuous hemp rope on the right wall\"},\"secondaryTarget\":{\"kind\":\"environment\",\"id\":\"environment.1\"}},\"cameraPath\":{\"motionType\":\"pedestal_down\",\"amplitude\":\"large\",\"speed\":\"normal\",\"easing\":\"ease_in_out\",\"timing\":\"throughout\"},\"actionBeats\":[{\"id\":\"s2_follow_rope\",\"at\":0.5,\"action\":\"Continue descending along the same rope; the wall texture and depth reinforce the vertical travel.\"}]},{\"id\":\"s3\",\"generationId\":\"g1\",\"action\":\"Hold a clear final reveal on Indy for the full shot. He remains stationary at the rope end, showing controlled physical effort and focused attention toward something offscreen. No descent, no dialogue, no narration, and do not reveal the discovery.\",\"openingState\":\"At the lower end of the same rope, Indy is now clearly visible, already stationary and suspended. The object or discovery he is looking toward remains outside the frame.\",\"durationSeconds\":1,\"transitionIn\":\"hold\",\"cutContext\":{\"timeRelation\":\"continuous\",\"purpose\":\"subject\"},\"subjectPresenceComplete\":true,\"subjects\":[{\"subjectId\":\"subject.1\",\"presence\":\"present\",\"blocking\":\"Stationary at the end of the rope, body supported by the climbing setup, gaze directed offscreen.\"}],\"environment\":{\"environmentId\":\"environment.1\",\"viewIds\":[\"view.1\"]},\"referenceUses\":[{\"assetId\":\"asset.1\",\"role\":\"environment_view\",\"targetIds\":[\"environment.1\",\"asset.1\"]},{\"assetId\":\"asset.2\",\"role\":\"identity_reinforcement\",\"targetIds\":[\"subject.1\",\"asset.2\"]}],\"cameraStart\":{\"framing\":\"medium\",\"angle\":\"eye_level\",\"composition\":\"rule_of_thirds\",\"compositionNote\":\"Indy is clearly readable with the rope still visually connected to him.\",\"primaryTarget\":{\"kind\":\"subject\",\"id\":\"subject.1\"},\"secondaryTarget\":{\"kind\":\"text\",\"text\":\"the single continuous hemp rope on the right wall\"},\"focus\":{\"mode\":\"single_target\",\"primaryTarget\":{\"kind\":\"subject\",\"id\":\"subject.1\"}}},\"cameraPath\":{\"motionType\":\"static\"}}]}",
+        "{\"schemaVersion\":2,\"colorPalette\":\"natural\",\"exposureContrast\":\"none\",\"shotScale\":\"none\",\"cameraAngle\":\"none\",\"cameraViewpoint\":\"none\",\"cameraMotion\":\"none\",\"cameraAmplitude\":\"auto\",\"cameraSpeed\":\"auto\",\"optics\":\"none\",\"depthOfField\":\"none\",\"imageTexture\":\"none\",\"lensEffects\":\"none\",\"motionRendering\":\"none\"}",
+        "cinematic_orchestral",
+        "large_reverberant_interior",
+        "off",
+        true,
+        "local",
+        "auto",
+        "none",
+        0,
+        "none",
+        "",
+        "none",
+        "balanced",
+        "",
+        "",
+        "after credits"
+      ],
+      "widgets_values_named": {
+        "basic_prompt": "Create one 8-second Ref2VA generation with exactly three sequential shots.\n\nREFERENCE ROLES:\n<Picture 1> is the environment reference for The Crevasse.\n<Picture 2> is the identity reference for <Subject 1>, Indy.\nUse only the connected reference roles above. Do not introduce any additional reference labels.\nThere is no dialogue, voiceover, narration, or intelligible speech. Indy remains silent.\n\nVISUAL STYLE:\nLive-action cinematic adventure. Preserve believable physical scale, rough stratified granite, atmospheric depth, a narrow opening high above, natural low-key cave illumination, a single continuous hemp climbing rope, weathered exploration equipment, restrained filmic contrast, and controlled depth of field. Camera movement must be deliberate, smooth, physically plausible, and easy to read.\n\nDETAILED_DESCRIPTION FORMAT:\nBefore [Shot 1], write one or two English sentences establishing the live-action cinematic adventure style, physical scale, granite materiality, atmospheric depth, and restrained filmic lighting. Then use exactly the three shot headers below. Do not add extra shots.\n\nTIMELINE:\n[Shot 1] Three-second establishing shot. Start wide on the interior of The Crevasse. The single rope is visible but small in the right third of frame. Perform a smooth optical zoom-in toward the rope. Do not pan, search laterally, or reveal Indy. End with the rope dominant in frame.\n\n[Shot 2] At 00:03.000, Four-second continuous downward travelling movement along the same rope. Begin with the rope already framed. Follow it vertically down the rock wall with a smooth pedestal-down move. Keep the rope visually stable and readable, preferably in the right third of frame. Do not reveal Indy during this shot.\n\n[Shot 3] At 00:07.000, One-second final reveal and hold on <Subject 1>, Indy, at the end of the same rope. Indy is already stationary and suspended; he is not descending. Hold a clear medium framing on him for the full final second. He shows controlled physical effort and focused attention toward something offscreen. Do not show the object, inscription, tablet, or discovery he is looking at.\n\nAUDIO:\nUse only environmental ambience, physical foley, and non-diegetic instrumental music. Use a large reverberant cavern acoustic space with distant water drips, subtle rope-fiber tension, faint equipment and clothing movement, and deep mineral room tone. The orchestral adventure score should build progressively through the zoom and rope descent, then reach its strongest accent exactly on the final Indy reveal. No speech of any kind.\n\nOUTPUT TIMING RULE:\nIn detailed_description, numeric clock times may appear only in the Shot 2 and Shot 3 headers shown above. Do not place numeric event times inside shot bodies.",
+        "mode": "ref2va",
+        "duration_seconds": 8,
+        "reference_context": "Authoritative connected-reference roles:\n<Picture 1> is The Crevasse environment overview. Preserve the granite fissure, vertical walls, geological texture, depth, scale, lighting direction, and the single continuous hemp rope along the right wall.\n<Picture 2> is the identity reference for <Subject 1>, Indy. Preserve his face, body identity, field clothing, backpack, and exploration gear.\nOnly these connected picture roles and <Subject 1> are authoritative. No audio or video reference is active. Indy has no dialogue.",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "model": "",
+        "api_key": "",
+        "temperature": 0.2,
+        "max_tokens": 4096,
+        "timeout_seconds": 300,
+        "repair_attempts": 2,
+        "disable_thinking": true,
+        "allow_remote_endpoint": false,
+        "use_remote_model": true,
+        "creative_latitude": "conservative_grounded",
+        "ambience_foley_policy": "auto",
+        "background_score_policy": "add_instrumental",
+        "instrumental_description": "Cinematic orchestral adventure score with restrained low strings, sparse percussion and subtle brass. Build steadily through the zoom and rope descent, then deliver the strongest accent on the final Indy reveal.",
+        "voice_performance": "none",
+        "local_model": "(no GGUF models found)",
+        "llama_server_path": "(llama-server not found)",
+        "gpu_layers": "auto",
+        "context_size": 32768,
+        "threads": 0,
+        "startup_timeout": 180,
+        "keep_server_loaded": true,
+        "aspect_ratio": "16:9",
+        "media_manifest": "{\"schemaVersion\":2,\"mode\":\"ref2va\",\"assets\":[{\"id\":\"asset.1\",\"type\":\"picture\",\"name\":\"The Crevasse environment overview\",\"available\":true,\"description\":\"Environment-only reference for The Crevasse: deep natural granite fissure, vertical stratified walls, atmospheric depth, light from above, and one single continuous hemp climbing rope running down the right wall.\"},{\"id\":\"asset.2\",\"type\":\"picture\",\"name\":\"Indy identity\",\"available\":true,\"description\":\"Identity-only reference for Indy: preserve face, body identity, field clothing, backpack, and exploration gear.\"}],\"subjects\":[{\"id\":\"subject.1\",\"h3Index\":1,\"name\":\"Indy\",\"description\":\"Indy is the only character subject. Preserve his identity from asset.2. He is already suspended and stationary at the rope end when revealed, and remains silent.\",\"identityAssetIds\":[\"asset.2\"],\"baseAppearanceStateId\":\"base\",\"appearanceStates\":[{\"id\":\"base\",\"name\":\"Base\",\"controls\":[],\"attributes\":{}}]}],\"environments\":[{\"id\":\"environment.1\",\"name\":\"The Crevasse\",\"permanent\":{\"geography\":\"A deep natural granite crevasse with steep vertical rock walls, a narrow opening above, and a darker chamber below. Rough stratified granite establishes strong vertical depth.\",\"fixedElements\":[\"One single continuous hemp climbing rope running vertically down the right wall\"],\"scale\":\"Large, deep, physically traversable crevasse with strong vertical scale.\"},\"views\":[{\"id\":\"view.1\",\"name\":\"Crevasse overview\",\"role\":\"overview\",\"assetId\":\"asset.1\",\"description\":\"Wide environment view used to preserve the crevasse geometry, wall texture, depth, lighting direction, and right-wall rope placement.\"}],\"defaultStateId\":\"base\",\"states\":[{\"id\":\"base\",\"name\":\"Base\",\"temporary\":{\"lighting\":\"Dim natural cave light, strongest from the narrow opening above.\",\"atmosphere\":\"Deep shadow, subtle airborne haze, and strong atmospheric depth.\"}}]}],\"generations\":[{\"id\":\"g1\",\"order\":1,\"activation\":{\"mode\":\"auto\"},\"bindings\":[{\"assetId\":\"asset.1\",\"slotIndex\":1},{\"assetId\":\"asset.2\",\"slotIndex\":2}],\"subjectStates\":[{\"subjectId\":\"subject.1\",\"policy\":\"explicit\",\"stateId\":\"base\"}],\"environmentStates\":[{\"environmentId\":\"environment.1\",\"policy\":\"explicit\",\"stateId\":\"base\",\"viewIds\":[\"view.1\"]}]}]}",
+        "multishot_shot_count": 0,
+        "frame_count": 0,
+        "multishot_identity_lock": "",
+        "multishot_voice_lock": "",
+        "multishot_setting_lock": "",
+        "show_advanced_controls": false,
+        "creative_treatment_json": "{\"schemaVersion\":2,\"contentFormat\":\"none\",\"genre\":\"adventure\",\"visualLanguage\":\"live_action_cinematic\",\"worldAesthetic\":\"analog_1980s\",\"tone\":\"tense\",\"titleScreenStyle\":\"none\"}",
+        "shot_plan_json": "{\"schemaVersion\":2,\"timingMode\":\"exact\",\"shots\":[{\"id\":\"s1\",\"generationId\":\"g1\",\"action\":\"Hold the crevasse scale clearly, then perform a smooth optical zoom toward the same rope until it becomes the dominant visual element. Do not pan or search laterally. Do not reveal Indy. No speech or narration.\",\"openingState\":\"A wide establishing view inside The Crevasse shows steep stratified granite walls, deep darkness below, faint natural light from the narrow opening above, and the single rope small but already visible in the right third of frame. Indy is completely off-screen.\",\"durationSeconds\":3,\"subjects\":[],\"environment\":{\"environmentId\":\"environment.1\",\"viewIds\":[\"view.1\"]},\"referenceUses\":[{\"assetId\":\"asset.1\",\"role\":\"environment_view\",\"targetIds\":[\"environment.1\",\"asset.1\"]}],\"cameraStart\":{\"framing\":\"extreme_wide\",\"composition\":\"rule_of_thirds\",\"compositionNote\":\"The rope begins small in the right third while the crevasse scale remains readable.\",\"primaryTarget\":{\"kind\":\"environment\",\"id\":\"environment.1\"},\"secondaryTarget\":{\"kind\":\"text\",\"text\":\"the single continuous hemp rope on the right wall\"},\"focus\":{\"mode\":\"deep_focus\",\"primaryTarget\":{\"kind\":\"environment\",\"id\":\"environment.1\"},\"secondaryTarget\":{\"kind\":\"text\",\"text\":\"the single continuous hemp rope on the right wall\"}}},\"cameraEnd\":{\"framing\":\"close_up\",\"composition\":\"rule_of_thirds\",\"compositionNote\":\"Finish with the rope dominant and clearly readable, still associated with the right wall.\",\"primaryTarget\":{\"kind\":\"text\",\"text\":\"the single continuous hemp rope on the right wall\"}},\"cameraPath\":{\"motionType\":\"zoom_in\",\"amplitude\":\"medium\",\"speed\":\"slow\",\"easing\":\"ease_in_out\",\"timing\":\"throughout\"},\"actionBeats\":[{\"id\":\"s1_focus_rope\",\"at\":0.72,\"action\":\"The rope becomes the dominant visual guide while Indy remains off-screen.\"}]},{\"id\":\"s2\",\"generationId\":\"g1\",\"action\":\"Follow the same rope vertically downward for the entire shot with a smooth pedestal-down travelling move. Keep the rope stable and readable, favoring the right third of frame, while the granite wall slides upward relative to the camera. Do not reveal Indy in this shot. No speech or narration.\",\"openingState\":\"The same rope is already clearly framed against the right wall at the end scale of the previous zoom. Indy is not visible.\",\"durationSeconds\":4,\"transitionIn\":\"cut\",\"cutContext\":{\"timeRelation\":\"continuous\",\"purpose\":\"space\"},\"subjects\":[],\"environment\":{\"environmentId\":\"environment.1\",\"viewIds\":[\"view.1\"]},\"referenceUses\":[{\"assetId\":\"asset.1\",\"role\":\"environment_view\",\"targetIds\":[\"environment.1\",\"asset.1\"]}],\"cameraStart\":{\"framing\":\"close_up\",\"composition\":\"rule_of_thirds\",\"compositionNote\":\"Keep the rope in the right third of frame.\",\"primaryTarget\":{\"kind\":\"text\",\"text\":\"the single continuous hemp rope on the right wall\"},\"secondaryTarget\":{\"kind\":\"environment\",\"id\":\"environment.1\"}},\"cameraEnd\":{\"framing\":\"medium_close_up\",\"composition\":\"rule_of_thirds\",\"compositionNote\":\"Maintain the same rope placement while arriving near its lower end, without showing Indy yet.\",\"primaryTarget\":{\"kind\":\"text\",\"text\":\"the single continuous hemp rope on the right wall\"},\"secondaryTarget\":{\"kind\":\"environment\",\"id\":\"environment.1\"}},\"cameraPath\":{\"motionType\":\"pedestal_down\",\"amplitude\":\"large\",\"speed\":\"normal\",\"easing\":\"ease_in_out\",\"timing\":\"throughout\"},\"actionBeats\":[{\"id\":\"s2_follow_rope\",\"at\":0.5,\"action\":\"Continue descending along the same rope; the wall texture and depth reinforce the vertical travel.\"}]},{\"id\":\"s3\",\"generationId\":\"g1\",\"action\":\"Hold a clear final reveal on Indy for the full shot. He remains stationary at the rope end, showing controlled physical effort and focused attention toward something offscreen. No descent, no dialogue, no narration, and do not reveal the discovery.\",\"openingState\":\"At the lower end of the same rope, Indy is now clearly visible, already stationary and suspended. The object or discovery he is looking toward remains outside the frame.\",\"durationSeconds\":1,\"transitionIn\":\"hold\",\"cutContext\":{\"timeRelation\":\"continuous\",\"purpose\":\"subject\"},\"subjectPresenceComplete\":true,\"subjects\":[{\"subjectId\":\"subject.1\",\"presence\":\"present\",\"blocking\":\"Stationary at the end of the rope, body supported by the climbing setup, gaze directed offscreen.\"}],\"environment\":{\"environmentId\":\"environment.1\",\"viewIds\":[\"view.1\"]},\"referenceUses\":[{\"assetId\":\"asset.1\",\"role\":\"environment_view\",\"targetIds\":[\"environment.1\",\"asset.1\"]},{\"assetId\":\"asset.2\",\"role\":\"identity_reinforcement\",\"targetIds\":[\"subject.1\",\"asset.2\"]}],\"cameraStart\":{\"framing\":\"medium\",\"angle\":\"eye_level\",\"composition\":\"rule_of_thirds\",\"compositionNote\":\"Indy is clearly readable with the rope still visually connected to him.\",\"primaryTarget\":{\"kind\":\"subject\",\"id\":\"subject.1\"},\"secondaryTarget\":{\"kind\":\"text\",\"text\":\"the single continuous hemp rope on the right wall\"},\"focus\":{\"mode\":\"single_target\",\"primaryTarget\":{\"kind\":\"subject\",\"id\":\"subject.1\"}}},\"cameraPath\":{\"motionType\":\"static\"}}]}",
+        "cinematography_json": "{\"schemaVersion\":2,\"colorPalette\":\"natural\",\"exposureContrast\":\"none\",\"shotScale\":\"none\",\"cameraAngle\":\"none\",\"cameraViewpoint\":\"none\",\"cameraMotion\":\"none\",\"cameraAmplitude\":\"auto\",\"cameraSpeed\":\"auto\",\"optics\":\"none\",\"depthOfField\":\"none\",\"imageTexture\":\"none\",\"lensEffects\":\"none\",\"motionRendering\":\"none\"}",
+        "instrumental_style": "cinematic_orchestral",
+        "acoustic_space": "large_reverberant_interior",
+        "dialogue_coverage": "off",
+        "always_re_enhance": true,
+        "delivery_target": "local",
+        "dialogue_language": "auto",
+        "visual_style_preset": "none",
+        "target_megapixels": 0,
+        "editing_intent": "none",
+        "lora_trigger_words": "",
+        "title_sequence_recipe": "none",
+        "title_sequence_energy": "balanced",
+        "title_text": "",
+        "credit_lines": "",
+        "title_placement": "after credits"
+      }
+    },
+    {
+      "id": 185,
+      "type": "PreviewAny",
+      "pos": [
+        -3503.699521654069,
+        7442.715331002953
+      ],
+      "size": [
+        1786.5625,
+        1125.625
+      ],
+      "flags": {},
+      "order": 35,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 383
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.34.0",
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 192,
+      "type": "H3PromptIDE",
+      "pos": [
+        -1571.6162414213961,
+        6992.669845708742
+      ],
+      "size": [
+        1007.3292143363187,
+        4810.150142492447
+      ],
+      "flags": {},
+      "order": 31,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "references",
+          "shape": 7,
+          "type": "H3_PROMPT_REFERENCES",
+          "link": 369
+        }
+      ],
+      "outputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            374,
+            385
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-prompt-ide",
+        "ver": "0.8.25",
+        "Node name for S&R": "H3PromptIDE",
+        "h3_prompt_ide_structure_open": false,
+        "h3_prompt_ide_mode": "ref2va",
+        "h3_prompt_ide_references_open": false,
+        "h3_prompt_ide_font_size": 17,
+        "h3_prompt_ide_rich_text": true
+      },
+      "widgets_values": [
+        "## MiniMax H3 Ref2V — Maniac Mansion Remaster\r\n\r\n**References:**\r\n- `ref_image_1` (`room_01.png`): definitive reference for the graphic style of the entire video.\r\n- `ref_video_1` (`Maniac Mansion Intro 2.mp4`): definitive reference for content, animations, staging, and camera movements.\r\n\r\n### Objective\r\n\r\nFaithfully remaster `ref_video_1` by applying the exact graphic style of `ref_image_1` to the **entire video**.\r\n\r\nThis is an artistic transformation, not a reinterpretation.\r\n\r\n### Graphic Style\r\n\r\nAll frames must adopt the style of `room_01.png`: modernized 2D cartoon style, crisp outlines, vibrant colors, soft gradients, polished shading, detailed point-and-click adventure game backgrounds, and cinematic night-time lighting.\r\n\r\nMaintain this style consistently across all elements and throughout the entire video. Avoid pixel art, photorealism, and 3D rendering.\r\n\r\n### Staging and Camera\r\n\r\nReproduce as faithfully as possible:\r\n- The sequence and timing of events.\r\n- The positions and movements of elements.\r\n- Viewing angles and framing.\r\n- Tracking shots, pans, and zooms.\r\n- The direction, speed, and rhythm of camera movements.\r\n- Transitions and shot durations. **Do not invent new shots, camera movements, actions, or events.**\r\n\r\n### Key Priorities\r\n\r\n1. **`ref_video_1` defines WHAT HAPPENS, WHEN, and HOW the camera moves.**\r\n2. **`ref_image_1` defines HOW EVERYTHING SHOULD BE DRAWN.**\r\n3. The entire video must be remastered in a consistent graphic style similar to `ref_image_1`.\r\n\r\n**Expected result:** a faithful reproduction of the original *Maniac Mansion* intro, as if it had been entirely redrawn by the artists who created `room_01.png`, without altering the staging or animations."
+      ],
+      "widgets_values_named": {
+        "prompt": "## MiniMax H3 Ref2V — Maniac Mansion Remaster\r\n\r\n**References:**\r\n- `ref_image_1` (`room_01.png`): definitive reference for the graphic style of the entire video.\r\n- `ref_video_1` (`Maniac Mansion Intro 2.mp4`): definitive reference for content, animations, staging, and camera movements.\r\n\r\n### Objective\r\n\r\nFaithfully remaster `ref_video_1` by applying the exact graphic style of `ref_image_1` to the **entire video**.\r\n\r\nThis is an artistic transformation, not a reinterpretation.\r\n\r\n### Graphic Style\r\n\r\nAll frames must adopt the style of `room_01.png`: modernized 2D cartoon style, crisp outlines, vibrant colors, soft gradients, polished shading, detailed point-and-click adventure game backgrounds, and cinematic night-time lighting.\r\n\r\nMaintain this style consistently across all elements and throughout the entire video. Avoid pixel art, photorealism, and 3D rendering.\r\n\r\n### Staging and Camera\r\n\r\nReproduce as faithfully as possible:\r\n- The sequence and timing of events.\r\n- The positions and movements of elements.\r\n- Viewing angles and framing.\r\n- Tracking shots, pans, and zooms.\r\n- The direction, speed, and rhythm of camera movements.\r\n- Transitions and shot durations. **Do not invent new shots, camera movements, actions, or events.**\r\n\r\n### Key Priorities\r\n\r\n1. **`ref_video_1` defines WHAT HAPPENS, WHEN, and HOW the camera moves.**\r\n2. **`ref_image_1` defines HOW EVERYTHING SHOULD BE DRAWN.**\r\n3. The entire video must be remastered in a consistent graphic style similar to `ref_image_1`.\r\n\r\n**Expected result:** a faithful reproduction of the original *Maniac Mansion* intro, as if it had been entirely redrawn by the artists who created `room_01.png`, without altering the staging or animations."
+      },
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 193,
+      "type": "H3PromptReferenceInputs",
+      "pos": [
+        -1111.9723072461304,
+        6600.677565570365
+      ],
+      "size": [
+        225,
+        326
+      ],
+      "flags": {},
+      "order": 26,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "<Picture 1>",
+          "name": "pictures.<Picture 1>",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 372
+        },
+        {
+          "label": "<Picture 2>",
+          "name": "pictures.<Picture 2>",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 373
+        },
+        {
+          "label": "<Picture 3>",
+          "name": "pictures.<Picture 3>",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 386
+        },
+        {
+          "label": "<Video 1>",
+          "name": "videos.<Video 1>",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "<Video 2>",
+          "name": "videos.<Video 2>",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "<Video 3>",
+          "name": "videos.<Video 3>",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "label": "<Audio 1>",
+          "name": "audios.<Audio 1>",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": 388
+        },
+        {
+          "label": "<Audio 2>",
+          "name": "audios.<Audio 2>",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "label": "<Audio 3>",
+          "name": "audios.<Audio 3>",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "label": "<Audio 4>",
+          "name": "audios.<Audio 4>",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "label": "<Audio 5>",
+          "name": "audios.<Audio 5>",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "label": "<Audio 6>",
+          "name": "audios.<Audio 6>",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "label": "<Picture 4>",
+          "name": "pictures.<Picture 4>",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 387
+        },
+        {
+          "label": "<Picture 5>",
+          "name": "pictures.<Picture 5>",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 389
+        },
+        {
+          "label": "<Picture 6>",
+          "name": "pictures.<Picture 6>",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "references",
+          "type": "H3_PROMPT_REFERENCES",
+          "links": [
+            369
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "h3-prompt-ide",
+        "ver": "0.8.25",
+        "Node name for S&R": "H3PromptReferenceInputs"
+      }
+    },
+    {
+      "id": 195,
+      "type": "PrimitiveStringMultiline",
+      "pos": [
+        -2785.547727455289,
+        6877.706720595576
+      ],
+      "size": [
+        400,
+        200
+      ],
+      "flags": {},
+      "order": 21,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.34.0",
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
+      "widgets_values": [
+        "subject_definitions:\n<Subject 1> Indy (character) — defined by <Picture 2>, a young adventurer wearing his exploration gear: backpack with side pocket, mallet, and pickaxe. He is already suspended at the end of the rope, stationary or almost so, in the crevasse, as if he just stopped in front of something.\n\nsummary:\nThe target video is an edited version of <Video 1>. It is a live-action cinematic adventure sequence showing Indy's arrival at a hidden discovery inside a deep granite crevasse. The edit uses three sequential shots to move from wide environment to close reveal, with no dialogue or voiceover.\n\nretention_analysis:\n<Picture 1>: fully_preserved — the deep natural granite fissure, vertical stratified walls, atmospheric depth, light from above, and one single continuous hemp climbing rope running down the right wall carry over unchanged; it supplies only environment geometry and lighting direction with no camera motion or unrelated scene styling.\n<Picture 2>: fully_preserved — Indy's face, body identity, field clothing, backpack, mallet, and pickaxe carry over unchanged; it supplies only character appearance and gear details with no added props or actions beyond what is already visible in the reference.\n\ndetailed_description:\nThe scene opens inside a deep natural granite crevasse where steep stratified walls rise into darkness below, illuminated by faint natural light filtering through a narrow opening high above. A single continuous hemp climbing rope runs vertically down the right wall, its fibers weathered and taut against the rough rock surface. The atmosphere is heavy with deep shadow and subtle airborne haze that softens distant details while keeping foreground elements sharp.\n\n[Shot 1] At 00:00.000, a wide establishing view inside The Crevasse shows steep stratified granite walls, deep darkness below, faint natural light from the narrow opening above, and the single rope small but already visible in the right third of frame. Indy is completely off-screen at this moment. The camera begins extreme wide, rule of thirds composition centered on The Crevasse with the single continuous hemp rope positioned along the right wall, deep focus keeping both the crevasse scale and the rope clearly readable from start to finish. The camera performs a smooth optical zoom-in toward the rope with moderate range at slow speed, easing smoothly in and out throughout the shot without any lateral pan or search movement. By 00:02.700, the rope becomes the dominant visual guide while Indy remains off-screen, and by 00:03.000 the zoom completes with the rope filling most of the right third of frame, its texture and tension clearly visible against the granite wall.\n\n[Shot 2] At 00:03.000, the same rope is already clearly framed against the right wall at the end scale of the previous zoom, with Indy still not visible. The camera begins a smooth pedestal-down travelling move following the rope vertically downward along the rock wall for four seconds. The granite wall texture and stratified layers slide upward relative to the camera as it descends, maintaining the rope's visual stability in the right third of frame throughout the movement. At 00:05.000, the descent continues with the wall texture and depth reinforcing the vertical travel, and by 00:07.000 the camera arrives near the lower end of the visible rope section without yet revealing Indy's position at its terminus.\n\n[Shot 3] At 00:07.000, the shot cuts to a clear medium framing on <Subject 1>, Indy, already stationary and suspended at the end of the same rope. He is not descending; his body is supported by the climbing setup with controlled physical effort visible in his posture — shoulders engaged, arms braced against the rope, legs slightly bent as he holds position. His gaze is directed intently toward something offscreen to the left, showing focused attention without revealing what he sees. The object, inscription, tablet, or discovery remains outside the frame entirely. The camera holds this medium framing static for the full one-second duration with single-target focus on Indy, keeping the rope visually connected behind him in the right third of frame. No descent occurs; no dialogue is spoken; no narration accompanies the reveal.\n\noverall_soundscape:\nA large reverberant cavern acoustic space carries distant water drips echoing off the granite walls with long decay tails, subtle rope-fiber tension sounds as the hemp fibers shift under load, faint equipment and clothing movement from Indy's stationary suspension, and deep mineral room tone that fills the silence between ambient events. No intelligible speech, vocalization, whispering, or voice is audible.\n\nnon_diegetic_music:\nA cinematic orchestral adventure score built from restrained low strings, sparse percussion, and subtle brass begins quietly at 00:00.000 with bowed cellos establishing a slow pulse in 4/4 time at approximately 68 BPM. The strings swell gradually through the zoom of Shot 1, adding a second cello line that harmonizes an octave below the first. At 00:03.000 as the rope descent begins, sparse percussion enters with soft mallet strikes on tuned wood blocks spaced irregularly to match the camera's downward travel speed; The brass remains held in the background — a single muted trumpet playing long sustained notes that rise slowly in pitch over the four-second descent; At 00:07.000 exactly when Indy appears, the strings reach their strongest dynamic peak with full ensemble entry, the percussion adds a measured rhythmic pulse for two beats, and the muted trumpet delivers its highest note of the piece before all instruments fade back to the quiet string texture within one second as the shot holds on Indy's revealed expression.\n\n"
+      ],
+      "widgets_values_named": {
+        "value": "subject_definitions:\n<Subject 1> Indy (character) — defined by <Picture 2>, a young adventurer wearing his exploration gear: backpack with side pocket, mallet, and pickaxe. He is already suspended at the end of the rope, stationary or almost so, in the crevasse, as if he just stopped in front of something.\n\nsummary:\nThe target video is an edited version of <Video 1>. It is a live-action cinematic adventure sequence showing Indy's arrival at a hidden discovery inside a deep granite crevasse. The edit uses three sequential shots to move from wide environment to close reveal, with no dialogue or voiceover.\n\nretention_analysis:\n<Picture 1>: fully_preserved — the deep natural granite fissure, vertical stratified walls, atmospheric depth, light from above, and one single continuous hemp climbing rope running down the right wall carry over unchanged; it supplies only environment geometry and lighting direction with no camera motion or unrelated scene styling.\n<Picture 2>: fully_preserved — Indy's face, body identity, field clothing, backpack, mallet, and pickaxe carry over unchanged; it supplies only character appearance and gear details with no added props or actions beyond what is already visible in the reference.\n\ndetailed_description:\nThe scene opens inside a deep natural granite crevasse where steep stratified walls rise into darkness below, illuminated by faint natural light filtering through a narrow opening high above. A single continuous hemp climbing rope runs vertically down the right wall, its fibers weathered and taut against the rough rock surface. The atmosphere is heavy with deep shadow and subtle airborne haze that softens distant details while keeping foreground elements sharp.\n\n[Shot 1] At 00:00.000, a wide establishing view inside The Crevasse shows steep stratified granite walls, deep darkness below, faint natural light from the narrow opening above, and the single rope small but already visible in the right third of frame. Indy is completely off-screen at this moment. The camera begins extreme wide, rule of thirds composition centered on The Crevasse with the single continuous hemp rope positioned along the right wall, deep focus keeping both the crevasse scale and the rope clearly readable from start to finish. The camera performs a smooth optical zoom-in toward the rope with moderate range at slow speed, easing smoothly in and out throughout the shot without any lateral pan or search movement. By 00:02.700, the rope becomes the dominant visual guide while Indy remains off-screen, and by 00:03.000 the zoom completes with the rope filling most of the right third of frame, its texture and tension clearly visible against the granite wall.\n\n[Shot 2] At 00:03.000, the same rope is already clearly framed against the right wall at the end scale of the previous zoom, with Indy still not visible. The camera begins a smooth pedestal-down travelling move following the rope vertically downward along the rock wall for four seconds. The granite wall texture and stratified layers slide upward relative to the camera as it descends, maintaining the rope's visual stability in the right third of frame throughout the movement. At 00:05.000, the descent continues with the wall texture and depth reinforcing the vertical travel, and by 00:07.000 the camera arrives near the lower end of the visible rope section without yet revealing Indy's position at its terminus.\n\n[Shot 3] At 00:07.000, the shot cuts to a clear medium framing on <Subject 1>, Indy, already stationary and suspended at the end of the same rope. He is not descending; his body is supported by the climbing setup with controlled physical effort visible in his posture — shoulders engaged, arms braced against the rope, legs slightly bent as he holds position. His gaze is directed intently toward something offscreen to the left, showing focused attention without revealing what he sees. The object, inscription, tablet, or discovery remains outside the frame entirely. The camera holds this medium framing static for the full one-second duration with single-target focus on Indy, keeping the rope visually connected behind him in the right third of frame. No descent occurs; no dialogue is spoken; no narration accompanies the reveal.\n\noverall_soundscape:\nA large reverberant cavern acoustic space carries distant water drips echoing off the granite walls with long decay tails, subtle rope-fiber tension sounds as the hemp fibers shift under load, faint equipment and clothing movement from Indy's stationary suspension, and deep mineral room tone that fills the silence between ambient events. No intelligible speech, vocalization, whispering, or voice is audible.\n\nnon_diegetic_music:\nA cinematic orchestral adventure score built from restrained low strings, sparse percussion, and subtle brass begins quietly at 00:00.000 with bowed cellos establishing a slow pulse in 4/4 time at approximately 68 BPM. The strings swell gradually through the zoom of Shot 1, adding a second cello line that harmonizes an octave below the first. At 00:03.000 as the rope descent begins, sparse percussion enters with soft mallet strikes on tuned wood blocks spaced irregularly to match the camera's downward travel speed; The brass remains held in the background — a single muted trumpet playing long sustained notes that rise slowly in pitch over the four-second descent; At 00:07.000 exactly when Indy appears, the strings reach their strongest dynamic peak with full ensemble entry, the percussion adds a measured rhythmic pulse for two beats, and the muted trumpet delivers its highest note of the piece before all instruments fade back to the quiet string texture within one second as the shot holds on Indy's revealed expression.\n\n"
+      }
+    },
+    {
+      "id": 197,
+      "type": "LoadVideo",
+      "pos": [
+        -348.7607990185605,
+        6538.959582900233
+      ],
+      "size": [
+        282.798828125,
+        82
+      ],
+      "flags": {},
+      "order": 22,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            390
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.38.2",
+        "Node name for S&R": "LoadVideo"
+      },
+      "widgets_values": [
+        "Maniac Mansion Intro 2.mp4",
+        "image"
+      ],
+      "widgets_values_named": {
+        "file": "Maniac Mansion Intro 2.mp4",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 198,
+      "type": "GetVideoComponents",
+      "pos": [
+        -36.95697253268703,
+        6563.137322844899
+      ],
+      "size": [
+        193.530859375,
+        106
+      ],
+      "flags": {},
+      "order": 28,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 390
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            391
+          ]
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": null
+        },
+        {
+          "name": "fps",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "name": "bit_depth",
+          "type": "COMBO",
+          "links": null
+        },
+        {
+          "name": "color_space",
+          "type": "COMBO",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.38.2",
+        "Node name for S&R": "GetVideoComponents"
+      }
+    }
+  ],
+  "links": [
+    [
+      250,
+      120,
+      0,
+      121,
+      1,
+      "VAE"
+    ],
+    [
+      251,
+      119,
+      0,
+      122,
+      1,
+      "VAE"
+    ],
+    [
+      252,
+      141,
+      0,
+      124,
+      0,
+      "MODEL"
+    ],
+    [
+      253,
+      129,
+      0,
+      125,
+      0,
+      "NOISE"
+    ],
+    [
+      254,
+      126,
+      0,
+      125,
+      1,
+      "GUIDER"
+    ],
+    [
+      255,
+      123,
+      0,
+      125,
+      2,
+      "SAMPLER"
+    ],
+    [
+      256,
+      124,
+      0,
+      125,
+      3,
+      "SIGMAS"
+    ],
+    [
+      258,
+      122,
+      0,
+      130,
+      0,
+      "IMAGE"
+    ],
+    [
+      259,
+      121,
+      0,
+      130,
+      1,
+      "AUDIO"
+    ],
+    [
+      271,
+      136,
+      1,
+      125,
+      4,
+      "LATENT"
+    ],
+    [
+      280,
+      125,
+      0,
+      122,
+      0,
+      "LATENT"
+    ],
+    [
+      281,
+      125,
+      0,
+      121,
+      0,
+      "LATENT"
+    ],
+    [
+      283,
+      144,
+      0,
+      142,
+      1,
+      "INT"
+    ],
+    [
+      284,
+      143,
+      0,
+      142,
+      0,
+      "INT"
+    ],
+    [
+      285,
+      127,
+      0,
+      145,
+      0,
+      "MODEL"
+    ],
+    [
+      286,
+      145,
+      0,
+      141,
+      1,
+      "MODEL"
+    ],
+    [
+      287,
+      127,
+      0,
+      141,
+      0,
+      "MODEL"
+    ],
+    [
+      288,
+      141,
+      0,
+      126,
+      0,
+      "MODEL"
+    ],
+    [
+      289,
+      142,
+      0,
+      124,
+      1,
+      "INT"
+    ],
+    [
+      290,
+      146,
+      0,
+      141,
+      2,
+      "BOOLEAN"
+    ],
+    [
+      291,
+      146,
+      0,
+      142,
+      2,
+      "BOOLEAN"
+    ],
+    [
+      296,
+      136,
+      0,
+      151,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      297,
+      151,
+      0,
+      126,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      298,
+      136,
+      1,
+      151,
+      1,
+      "LATENT"
+    ],
+    [
+      299,
+      119,
+      0,
+      151,
+      2,
+      "VAE"
+    ],
+    [
+      300,
+      120,
+      0,
+      151,
+      3,
+      "VAE"
+    ],
+    [
+      319,
+      171,
+      0,
+      151,
+      4,
+      "IMAGE"
+    ],
+    [
+      323,
+      170,
+      0,
+      174,
+      0,
+      "IMAGE"
+    ],
+    [
+      324,
+      174,
+      0,
+      171,
+      0,
+      "IMAGE"
+    ],
+    [
+      369,
+      193,
+      0,
+      192,
+      0,
+      "H3_PROMPT_REFERENCES"
+    ],
+    [
+      374,
+      192,
+      0,
+      180,
+      0,
+      "STRING"
+    ],
+    [
+      383,
+      180,
+      0,
+      185,
+      0,
+      "STRING"
+    ],
+    [
+      390,
+      197,
+      0,
+      198,
+      0,
+      "VIDEO"
+    ],
+    [
+      260,
+      130,
+      0,
+      92,
+      0,
+      "VIDEO"
+    ],
+    [
+      261,
+      132,
+      0,
+      131,
+      0,
+      "FLOAT"
+    ],
+    [
+      272,
+      128,
+      0,
+      136,
+      0,
+      "CLIP"
+    ],
+    [
+      273,
+      119,
+      0,
+      136,
+      1,
+      "VAE"
+    ],
+    [
+      274,
+      120,
+      0,
+      136,
+      2,
+      "VAE"
+    ],
+    [
+      278,
+      137,
+      0,
+      136,
+      3,
+      "IMAGE"
+    ],
+    [
+      282,
+      139,
+      0,
+      136,
+      4,
+      "IMAGE"
+    ],
+    [
+      292,
+      147,
+      0,
+      136,
+      5,
+      "IMAGE"
+    ],
+    [
+      293,
+      148,
+      0,
+      136,
+      6,
+      "IMAGE"
+    ],
+    [
+      294,
+      149,
+      0,
+      136,
+      7,
+      "IMAGE"
+    ],
+    [
+      391,
+      198,
+      0,
+      136,
+      8,
+      "IMAGE"
+    ],
+    [
+      295,
+      150,
+      0,
+      136,
+      14,
+      "AUDIO"
+    ],
+    [
+      385,
+      192,
+      0,
+      136,
+      17,
+      "STRING"
+    ],
+    [
+      276,
+      115,
+      0,
+      136,
+      18,
+      "INT"
+    ],
+    [
+      277,
+      115,
+      1,
+      136,
+      19,
+      "INT"
+    ],
+    [
+      275,
+      131,
+      1,
+      136,
+      20,
+      "INT"
+    ],
+    [
+      372,
+      137,
+      0,
+      193,
+      0,
+      "IMAGE"
+    ],
+    [
+      373,
+      139,
+      0,
+      193,
+      1,
+      "IMAGE"
+    ],
+    [
+      386,
+      147,
+      0,
+      193,
+      2,
+      "IMAGE"
+    ],
+    [
+      388,
+      150,
+      0,
+      193,
+      6,
+      "AUDIO"
+    ],
+    [
+      387,
+      148,
+      0,
+      193,
+      12,
+      "IMAGE"
+    ],
+    [
+      389,
+      149,
+      0,
+      193,
+      13,
+      "IMAGE"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "Models",
+      "bounding": [
+        -1520,
+        4840,
+        714.143734031365,
+        1110.8640048752186
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "Sampling",
+      "bounding": [
+        637.6626227907989,
+        4807.602593678746,
+        690,
+        700
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "Switch Model and Settings",
+      "bounding": [
+        -790,
+        4840,
+        730,
+        490
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "Decoding and create video",
+      "bounding": [
+        -30,
+        5570,
+        717.0015242378563,
+        384.72124776332384
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 5,
+      "title": "User Inputs",
+      "bounding": [
+        -1513.3426966540605,
+        5989.8768360089625,
+        2231.6627887907043,
+        906.9594956464807
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 6,
+      "title": "Conditioning",
+      "bounding": [
+        -790,
+        5350,
+        754.429872022715,
+        609.8644344763015
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 8,
+      "title": "Group",
+      "bounding": [
+        735.2105400882812,
+        5985.534860665858,
+        1508.3811183548944,
+        1131.9518278691876
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    }
+  ],
+  "definitions": {
+    "subgraphs": [
+      {
+        "id": "1f824d00-6ec5-41fd-81c0-b05a83d37823",
+        "version": 1,
+        "state": {
+          "lastGroupId": 10,
+          "lastNodeId": 198,
+          "lastLinkId": 391,
+          "lastRerouteId": 0
+        },
+        "revision": 0,
+        "config": {},
+        "name": "Get Frame",
+        "inputNode": {
+          "id": -10,
+          "bounding": [
+            618.766743551615,
+            12865.008376829284,
+            138.029296875,
+            88
+          ]
+        },
+        "outputNode": {
+          "id": -20,
+          "bounding": [
+            3357.577290426615,
+            12875.008376829284,
+            128,
+            68
+          ]
+        },
+        "inputs": [
+          {
+            "id": "8f7c83e7-8c59-48b4-af03-fdbfb784a1ca",
+            "name": "file",
+            "type": "COMBO",
+            "linkIds": [
+              325
+            ],
+            "pos": [
+              732.796040426615,
+              12889.008376829284
+            ]
+          },
+          {
+            "id": "9b452a02-0d5d-4c40-83d2-1988fb47a17f",
+            "name": "value",
+            "type": "INT",
+            "linkIds": [
+              316
+            ],
+            "label": "Select from end",
+            "pos": [
+              732.796040426615,
+              12909.008376829284
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "id": "8c6f6667-0892-4503-af02-0ae68d90a697",
+            "name": "images",
+            "type": "IMAGE",
+            "linkIds": [
+              317
+            ],
+            "localized_name": "images",
+            "pos": [
+              3381.577290426615,
+              12899.008376829284
+            ]
+          }
+        ],
+        "widgets": [],
+        "nodes": [
+          {
+            "id": 163,
+            "type": "LoadVideo",
+            "pos": [
+              1256.796040426615,
+              12773.008376829284
+            ],
+            "size": [
+              282.75,
+              305.96875
+            ],
+            "flags": {},
+            "order": 0,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "file",
+                "name": "file",
+                "type": "COMBO",
+                "widget": {
+                  "name": "file"
+                },
+                "link": 325
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "VIDEO",
+                "name": "VIDEO",
+                "type": "VIDEO",
+                "links": [
+                  307
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "comfy-core",
+              "ver": "0.34.0",
+              "Node name for S&R": "LoadVideo"
+            },
+            "widgets_values": [
+              "MiniMax_H3_00001_.mp4",
+              "image"
+            ],
+            "widgets_values_named": {
+              "file": "MiniMax_H3_00001_.mp4",
+              "upload": "image"
+            }
+          },
+          {
+            "id": 164,
+            "type": "GetVideoComponents",
+            "pos": [
+              1621.577290426615,
+              12773.008376829284
+            ],
+            "size": [
+              225,
+              114
+            ],
+            "flags": {
+              "collapsed": false
+            },
+            "order": 1,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "video",
+                "name": "video",
+                "type": "VIDEO",
+                "link": 307
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "images",
+                "name": "images",
+                "type": "IMAGE",
+                "links": [
+                  308,
+                  309
+                ]
+              },
+              {
+                "localized_name": "audio",
+                "name": "audio",
+                "type": "AUDIO",
+                "links": null
+              },
+              {
+                "localized_name": "fps",
+                "name": "fps",
+                "type": "FLOAT",
+                "links": null
+              },
+              {
+                "localized_name": "bit_depth",
+                "name": "bit_depth",
+                "type": "COMBO",
+                "links": null
+              },
+              {
+                "localized_name": "color_space",
+                "name": "color_space",
+                "type": "COMBO",
+                "links": null
+              }
+            ],
+            "properties": {
+              "cnr_id": "comfy-core",
+              "ver": "0.34.0",
+              "Node name for S&R": "GetVideoComponents"
+            }
+          },
+          {
+            "id": 167,
+            "type": "GetImageSize",
+            "pos": [
+              1951.077290426615,
+              12824.508376829284
+            ],
+            "size": [
+              225,
+              74
+            ],
+            "flags": {
+              "collapsed": false
+            },
+            "order": 3,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "image",
+                "name": "image",
+                "type": "IMAGE",
+                "link": 309
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "width",
+                "name": "width",
+                "type": "INT",
+                "links": null
+              },
+              {
+                "localized_name": "height",
+                "name": "height",
+                "type": "INT",
+                "links": null
+              },
+              {
+                "localized_name": "batch_size",
+                "name": "batch_size",
+                "type": "INT",
+                "links": [
+                  310
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "comfy-core",
+              "ver": "0.34.0",
+              "Node name for S&R": "GetImageSize"
+            }
+          },
+          {
+            "id": 168,
+            "type": "ComfyMathExpression",
+            "pos": [
+              2280.577290426615,
+              12864.508376829284
+            ],
+            "size": [
+              225,
+              148
+            ],
+            "flags": {
+              "collapsed": false
+            },
+            "order": 4,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "a",
+                "name": "values.a",
+                "type": "FLOAT,INT,BOOLEAN",
+                "link": 310
+              },
+              {
+                "localized_name": "b",
+                "name": "values.b",
+                "shape": 7,
+                "type": "FLOAT,INT,BOOLEAN",
+                "link": 312
+              },
+              {
+                "localized_name": "c",
+                "name": "values.c",
+                "shape": 7,
+                "type": "FLOAT,INT,BOOLEAN",
+                "link": null
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "FLOAT",
+                "name": "FLOAT",
+                "type": "FLOAT",
+                "links": null
+              },
+              {
+                "localized_name": "INT",
+                "name": "INT",
+                "type": "INT",
+                "links": [
+                  311
+                ]
+              },
+              {
+                "localized_name": "BOOL",
+                "name": "BOOL",
+                "type": "BOOLEAN",
+                "links": null
+              }
+            ],
+            "properties": {
+              "cnr_id": "comfy-core",
+              "ver": "0.34.0",
+              "Node name for S&R": "ComfyMathExpression"
+            },
+            "widgets_values": [
+              "a - b"
+            ],
+            "widgets_values_named": {
+              "expression": "a - b"
+            }
+          },
+          {
+            "id": 166,
+            "type": "ImageFromBatch",
+            "pos": [
+              2587.577290426615,
+              12773.008376829284
+            ],
+            "size": [
+              270,
+              90
+            ],
+            "flags": {
+              "collapsed": false
+            },
+            "order": 2,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "image",
+                "name": "image",
+                "type": "IMAGE",
+                "link": 308
+              },
+              {
+                "localized_name": "batch_index",
+                "name": "batch_index",
+                "type": "INT",
+                "widget": {
+                  "name": "batch_index"
+                },
+                "link": 311
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "IMAGE",
+                "name": "IMAGE",
+                "type": "IMAGE",
+                "links": [
+                  317
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "comfy-core",
+              "ver": "0.34.0",
+              "Node name for S&R": "ImageFromBatch"
+            },
+            "widgets_values": [
+              0,
+              1
+            ],
+            "widgets_values_named": {
+              "batch_index": 0,
+              "length": 1
+            }
+          },
+          {
+            "id": 169,
+            "type": "PrimitiveInt",
+            "pos": [
+              1928.577290426615,
+              12978.508376829284
+            ],
+            "size": [
+              270,
+              82
+            ],
+            "flags": {
+              "collapsed": false
+            },
+            "order": 5,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "value",
+                "name": "value",
+                "type": "INT",
+                "widget": {
+                  "name": "value"
+                },
+                "link": 316
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "INT",
+                "name": "INT",
+                "type": "INT",
+                "links": [
+                  312
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "comfy-core",
+              "ver": "0.34.0",
+              "Node name for S&R": "PrimitiveInt"
+            },
+            "widgets_values": [
+              1,
+              "fixed"
+            ],
+            "widgets_values_named": {
+              "value": 1,
+              "fixed": "fixed"
+            }
+          }
+        ],
+        "groups": [],
+        "links": [
+          {
+            "id": 307,
+            "origin_id": 163,
+            "origin_slot": 0,
+            "target_id": 164,
+            "target_slot": 0,
+            "type": "VIDEO"
+          },
+          {
+            "id": 309,
+            "origin_id": 164,
+            "origin_slot": 0,
+            "target_id": 167,
+            "target_slot": 0,
+            "type": "IMAGE"
+          },
+          {
+            "id": 308,
+            "origin_id": 164,
+            "origin_slot": 0,
+            "target_id": 166,
+            "target_slot": 0,
+            "type": "IMAGE"
+          },
+          {
+            "id": 311,
+            "origin_id": 168,
+            "origin_slot": 1,
+            "target_id": 166,
+            "target_slot": 1,
+            "type": "INT"
+          },
+          {
+            "id": 316,
+            "origin_id": -10,
+            "origin_slot": 1,
+            "target_id": 169,
+            "target_slot": 0,
+            "type": "INT"
+          },
+          {
+            "id": 317,
+            "origin_id": 166,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 0,
+            "type": "IMAGE"
+          },
+          {
+            "id": 325,
+            "origin_id": -10,
+            "origin_slot": 0,
+            "target_id": 163,
+            "target_slot": 0,
+            "type": "COMBO"
+          },
+          {
+            "id": 310,
+            "origin_id": 167,
+            "origin_slot": 2,
+            "target_id": 168,
+            "target_slot": 0,
+            "type": "INT"
+          },
+          {
+            "id": 312,
+            "origin_id": 169,
+            "origin_slot": 0,
+            "target_id": 168,
+            "target_slot": 1,
+            "type": "INT"
+          }
+        ],
+        "extra": {}
+      }
+    ]
+  },
+  "config": {},
+  "extra": {
+    "frontendVersion": "1.53.6",
+    "VHS_latentpreview": false,
+    "VHS_latentpreviewrate": 0,
+    "VHS_MetadataImage": true,
+    "VHS_KeepIntermediate": true,
+    "ds": {
+      "scale": 0.6494253421012125,
+      "offset": [
+        1242.923194810193,
+        -5943.2348059667265
+      ]
+    }
+  },
+  "version": 0.4
+}
