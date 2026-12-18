@@ -35,7 +35,7 @@ La livraison et la publication sont deux étapes distinctes. Seul le tag de publ
 
 ```mermaid
 flowchart TD
-    A[Changements intégrés sur main] --> B[Le responsable pousse un tag stable vX.Y.Z]
+    A[Changements intégrés sur main] --> B[Le responsable pousse un tag stable X.Y.Z]
     B --> C[GitHub Actions récupère main et les tags]
     C --> D{Commit sur la chaîne des premiers parents de main ?}
     D -->|Non| E[Échec du contrôle]

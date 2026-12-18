@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 
-VERSION = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 START = "<!-- changelog:start -->"
 END = "<!-- changelog:end -->"
 
@@ -15,14 +15,14 @@ def git(*args):
 
 def releases(tag, main):
     if main not in ("main", "origin/main") or not VERSION.fullmatch(tag):
-        raise SystemExit("Expected vX.Y.Z and main or origin/main")
+        raise SystemExit("Expected X.Y.Z and main or origin/main")
     if git("rev-parse", "--is-shallow-repository") != "false":
         raise SystemExit("Full history required")
     ref = "refs/heads/main" if main == "main" else "refs/remotes/origin/main"
     chain = git("rev-list", "--first-parent", "--reverse", ref).splitlines()
     positions = {sha: i for i, sha in enumerate(chain)}
     found = []
-    for name in git("tag", "--list", "v*").splitlines():
+    for name in git("tag", "--list", "[0-9]*.[0-9]*.[0-9]*").splitlines():
         match = VERSION.fullmatch(name)
         if match:
             sha = git("rev-parse", f"refs/tags/{name}^{{}}")

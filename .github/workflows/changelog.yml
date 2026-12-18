@@ -1,7 +1,7 @@
 name: Changelog
 on:
   push:
-    tags: ['v*.*.*']
+    tags: ['*.*.*']
 
 permissions:
   contents: write
@@ -26,7 +26,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
+          [[ "$TAG" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 0
           test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$(git rev-parse "$GITHUB_SHA^{commit}")"
           python3 .agents/skills/changelog/scripts/generate.py "$TAG" origin/main
       - name: Propose README update

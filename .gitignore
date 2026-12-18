@@ -21,4 +21,7 @@ obj
 *.gguf
 
 # Exclude Godot
-Godot/*
+Godot/
+
+# Exclude Codegraph
+.codegraph/

@@ -1,6 +1,6 @@
 # Contrat des cinq agents
 
-Ce contrat est commun aux définitions Copilot et Codex. À chaque mission, lire aussi [AGENTS.md](../../AGENTS.md) et les instructions locales applicables. Les droits décrits ici correspondent au périmètre approuvé dans la [spécification](../specs/2026-12-18-orchestration-bob.md).
+Ce contrat est la référence commune aux définitions Copilot et Codex. À chaque mission, appliquer [AGENTS.md](../../AGENTS.md), les instructions locales et la section du rôle concerné. Une invocation directe respecte les mêmes limites. Les droits correspondent au périmètre approuvé dans la [spécification](../specs/2026-12-18-orchestration-bob.md).
 
 ## Bob
 

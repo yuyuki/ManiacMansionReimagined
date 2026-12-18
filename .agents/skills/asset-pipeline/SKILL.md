@@ -5,6 +5,8 @@ description: "Préparer, convertir, inventorier et importer des images, sons et 
 
 # Gérer les ressources
 
+Les sources du dépôt se trouvent notamment dans `Resources/` (images de pièces, sprites, sons, scripts et références). ComfyUI est adapté à la génération, transformation et amélioration des images, Python aux conversions et traitements. Préserver la composition, la lisibilité et l’intention des décors tout en améliorant leur qualité visuelle.
+
 1. Relever le chemin et la casse réels, la provenance, le format, la licence connue et les scènes consommatrices. L’[inventaire initial](../../../docs/resource_inventory.md) est un repère historique. Vérifier le disque avant de décider.
 2. Conserver la source intacte. Séparer fichier de travail, sortie dérivée et ressource livrée dans game/assets/. Éviter les doublons lourds et les fichiers temporaires dans le projet. Résoudre les collisions de noms avant génération.
 3. Documenter les versions des outils, les paramètres, la commande ou les étapes, l’entrée et la sortie. Si génération IA, conserver le prompt pertinent, les références autorisées et la graine si disponible. Signaler les étapes non déterministes.

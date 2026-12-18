@@ -21,7 +21,7 @@ class ReleaseTests(unittest.TestCase):
         self.git("config", "commit.gpgsign", "false")
         self.git("config", "tag.gpgsign", "false")
         self.git("commit", "--allow-empty", "-m", "Initial")
-        self.git("tag", "v1.2.0")
+        self.git("tag", "1.2.0")
 
     def git(self, *args):
         subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
@@ -34,28 +34,28 @@ class ReleaseTests(unittest.TestCase):
 
     def test_release(self):
         self.git("commit", "--allow-empty", "-m", "Fix <assets>")
-        self.git("tag", "-a", "v1.10.0", "-m", "Release")
-        content = self.generate("v1.10.0")
+        self.git("tag", "-a", "1.10.0", "-m", "Release")
+        content = self.generate("1.10.0")
         self.assertTrue(content.startswith(b"# Game\r\n\r\n"))
-        self.assertLess(content.index(b"v1.10.0"), content.index(b"v1.2.0"))
+        self.assertLess(content.index(b"1.10.0"), content.index(b"1.2.0"))
         self.assertEqual(content.count(b"Initial"), 1)
         self.assertIn(br"Fix \<assets\>", content)
-        self.assertEqual(content, self.generate("v1.10.0"))
+        self.assertEqual(content, self.generate("1.10.0"))
 
     def test_branch(self):
         self.git("checkout", "-b", "side")
         self.git("commit", "--allow-empty", "-m", "Side")
-        self.git("tag", "v2.0.0")
+        self.git("tag", "2.0.0")
         self.git("checkout", "main")
         self.git("merge", "--no-ff", "side", "-m", "Merge side")
-        for tag in ("v2.0.0", "v1.2.0-rc1", "v9.9.9"):
+        for tag in ("2.0.0", "1.2.0-rc1", "9.9.9", "v1.2.0"):
             self.assertEqual(self.generate(tag, False), b"# Game\r\n")
-        self.assertNotIn(b"v2.0.0", self.generate("v1.2.0"))
+        self.assertNotIn(b"2.0.0", self.generate("1.2.0"))
 
     def test_invalid_markers(self):
         broken = b"<!-- changelog:start -->"
         self.readme.write_bytes(broken)
-        self.assertEqual(self.generate("v1.2.0", False), broken)
+        self.assertEqual(self.generate("1.2.0", False), broken)
 
 
 if __name__ == "__main__":
