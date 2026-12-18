@@ -3,8 +3,8 @@
 | Champ | Valeur |
 | --- | --- |
 | Source | Demande directe du propriétaire, 18 décembre 2026 |
-| Statut | Brouillon à valider avant installation |
-| Accord humain et date | En attente |
+| Statut | Approuvée le 18 décembre 2026 |
+| Accord humain et date | Accord explicite du propriétaire du dépôt le 18 décembre 2026 sur la spécification, F3 et les limites d’isolation |
 
 ## Contexte
 
@@ -36,7 +36,8 @@ Conserver le diff utilisateur, les skills, les sources et l’approbation humain
 - C1, D2 — Profil équilibré par défaut, sélection automatique et accord avant tout modèle coûteux.
 - E1, G2 — Compilation autorisée, tests exécutés par l’utilisateur. James propose les modifications des instructions et skills par diff soumis à accord.
 - F3 — Pour les futures missions, après validation de la spec, Bob crée les branches localement via gh, coordonne les commits puis publie les PR. Le développement reste local.
-- Proposition à valider avec la spec — PR en brouillon après revue et documentation, sans fusion automatique. Le réglage GitHub de suppression après fusion reste indépendant.
+- PR en brouillon après revue et documentation, sans fusion automatique. Le réglage GitHub de suppression après fusion reste indépendant.
+- Limites d’isolation acceptées — appliquer les restrictions natives disponibles, les consignes de rôle et la revue des diffs. Les permissions héritées de Codex et les restrictions d’écriture par chemin de Copilot demeurent notamment des limites à documenter.
 
 ## Organisation locale
 

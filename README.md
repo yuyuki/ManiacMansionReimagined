@@ -13,6 +13,8 @@ flowchart LR
 
 See the [game setup](game/README.md), [architecture and agent workflows](docs/architecture.md), [dialogue design](docs/ai_dialogue_design.md) and [release guide](docs/releases.md).
 
+Use the [named agent workflow](docs/agent-workflow.md) to work with Bob, Spock, R2D2, James and Doc in GitHub Copilot or Codex.
+
 # LLM
 Usage of Qwen3.5-2B-Q4_K_M.gguf (https://huggingface.co/lmstudio-community/Qwen3.5-2B-GGUF/blob/main/Qwen3.5-2B-Q4_K_M.gguf)
 

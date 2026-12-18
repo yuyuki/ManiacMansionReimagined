@@ -6,6 +6,8 @@ Dans ASP.NET Core, le point de démarrage assemble les dépendances et un contr�
 
 La revue humaine sert à comparer le besoin initial avec ce que le modèle a compris. Relire le résultat attendu, les exclusions et au moins un exemple concret. Si une reformulation change le comportement demandé, actualiser la spécification avant de poursuivre. Le [catalogue](../AGENTS.md) donne les liens vers les skills. Chaque tâche mobilise uniquement les compétences utiles.
 
+Le diagramme suivant illustre le processus général du dépôt. Le [workflow des agents nommés](agent-workflow.md) précise son orchestration par Bob, les transmissions entre spécialistes, les modalités d’exécution des tests et la livraison en PR brouillon.
+
 ```mermaid
 flowchart TD
     A[Demande] --> B[spec · besoin et critères vérifiables]
