@@ -24,3 +24,25 @@ aria2c.exe `
   --out=Qwen3.5-2B-Q4_K_M.gguf `
   --continue=true
 ```
+
+<!-- changelog:start -->
+
+## Changelog
+
+### 0.1.0
+
+- Merge pull request \#8 from yuyuki\:fix\/optimize_agents (97e60a7)
+- Merge pull request \#7 from yuyuki\:features\/add_agents (ece5cd1)
+- Merge pull request \#6 from yuyuki\:feat\/add\-godot (b0ccaf2)
+- feat\/add\-godot (8c171b7)
+- addj_godot (bdaf93a)
+- feat\/1\-create\-first\-scene (ca01e78)
+- Add Bernard\'s walk cycle sprite and animation frames (7c4ee18)
+- add images (8ba09d3)
+- Update project configuration and add localization files for English and French (fcaa93f)
+- Add initial structure and resources for \"Maniac Mansion Reimagined\" (1bbb189)
+- Add project instructions and guidelines for AI integration (7c95ef3)
+- Add Maniac Mansion Resources (2e568ba)
+- Initial commit (5976a58)
+
+<!-- changelog:end -->
