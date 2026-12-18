@@ -29,6 +29,10 @@ aria2c.exe `
 
 ## Changelog
 
+### 0.2.0
+
+- Merge pull request \#10 from yuyuki\:features\/refonte (ce1918e)
+
 ### 0.1.0
 
 - Merge pull request \#8 from yuyuki\:fix\/optimize_agents (97e60a7)
