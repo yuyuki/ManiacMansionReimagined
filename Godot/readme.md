@@ -1,0 +1,1 @@
+Ce répertoire doit contenir l'executable de Godot C#
