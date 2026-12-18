@@ -41,7 +41,7 @@ Regle importante: ne pas supprimer ni ecraser les fichiers de `Resources/`. Les 
 
 ## Decisions proposees
 
-- Moteur: Godot_v4.6.2-stable_mono_win64.
+- Moteur: Godot 4.8 stable .NET, installé dans `Godot/`.
 - Variante moteur: Godot .NET / Mono.
 - Code jeu principal: C#.
 - GDScript: possible seulement pour de petits prototypes ou scripts ponctuels si cela reste utile.
@@ -53,7 +53,6 @@ Regle importante: ne pas supprimer ni ecraser les fichiers de `Resources/`. Les 
 
 ## Ce dont Codex a besoin pour avancer
 
-- La version de Godot installee, si elle est deja choisie.
 - La premiere piece a utiliser pour le prototype.
 - Le style graphique cible pour les assets modernises.
 - Le niveau d'autonomie souhaite: validation frequente ou avancee par petites etapes.

@@ -1,5 +1,46 @@
 # Instructions Projet
 
+## Workflow des agents
+
+1. Lire [spec](.agents/skills/spec/SKILL.md) pour consolider chaque demande. Pour une simple question sans changement, répondre directement. Avant une recherche ou lecture de code, utiliser CodeGraph si `.codegraph/` existe à la racine. Sinon, inspecter les fichiers directement. Vérifier le diff initial.
+2. Pour une évolution, rédiger la spécification dans `docs/specs/` avec le [modèle](.agents/skills/spec/spec-template.md). Relier le besoin à des comportements observables, aux exclusions et aux critères de validation. Distinguer les décisions des hypothèses et des questions ouvertes.
+3. **Soumettre la spécification à une personne pour revue et attendre son accord explicite avant mise en œuvre.** Présenter ce que le modèle a compris, les cas concrets et les compromis. En cas de correction, réviser la spec et la représenter. Consigner l’accord et sa date. Un accord déjà reçu pour le même périmètre reste valable. Si le besoin ou les critères changent, faire valider les changements concernés.
+4. Après validation, lire les skills utiles dans le tableau et les combiner selon le besoin. Travailler localement sauf demande contraire. Créer des agents, des branches ou des PR seulement dans le cadre autorisé.
+5. Livrer par étapes vérifiables. Pour un correctif, reproduire le défaut lorsque possible. Relire le diff et rendre compte de chaque critère avec les résultats, hypothèses et limites. Préserver les modifications existantes.
+6. Pour la [publication](docs/releases.md), laisser le responsable créer le tag. Le workflow propose ensuite une PR du README à relire.
+
+```mermaid
+flowchart LR
+    A[Demande] --> B[Spécification]
+    B --> C{Accord humain ?}
+    C -->|À revoir| B
+    C -->|Oui| D[Skills adaptés]
+    D --> E[Travail et vérification]
+```
+
+## Choix des skills après validation
+
+| Skill | Usage |
+| --- | --- |
+| [godot-csharp](.agents/skills/godot-csharp/SKILL.md) | Scènes, entrées et cycle de vie Godot |
+| [csharp-code](.agents/skills/csharp-code/SKILL.md) | Règles métier, conception et refactorisation C# |
+| [csharp-project](.agents/skills/csharp-project/SKILL.md) | SDK, dépendances et compilation du projet unique |
+| [game-animation](.agents/skills/game-animation/SKILL.md) | Création, import et lecture des animations |
+| [code-review](.agents/skills/code-review/SKILL.md) | Revue de diff et risques de régression |
+| [testing](.agents/skills/testing/SKILL.md) | Scénarios et vérification des critères |
+| [git-workflow](.agents/skills/git-workflow/SKILL.md) | Branches, commits et préparation des PR |
+| [game-design](.agents/skills/game-design/SKILL.md) | Interactions, progression et indices |
+| [asset-pipeline](.agents/skills/asset-pipeline/SKILL.md) | Sources, conversions et import des médias |
+| [localization](.agents/skills/localization/SKILL.md) | Textes, clés et interface FR/EN |
+| [architecture-decision](.agents/skills/architecture-decision/SKILL.md) | Décision durable et compromis d’architecture |
+| [performance](.agents/skills/performance/SKILL.md) | Mesure et diagnostic des ralentissements |
+| [npc-ai](.agents/skills/npc-ai/SKILL.md) | Dialogue libre et validation des réponses du modèle |
+| [changelog](.agents/skills/changelog/SKILL.md) | Uniquement après création d’un tag stable sur la ligne principale de main |
+
+## Documentation visuelle
+
+Inclure un schéma Mermaid dans les guides Markdown qui expliquent un flux, une architecture ou des transitions. Nommer les étapes avec le vocabulaire du projet, distinguer l’existant de la cible et accompagner le diagramme d’un résumé textuel. Vérifier la concordance avec le code et actualiser les schémas liés lors d’un changement. Voir les [exemples d’architecture](docs/architecture.md).
+
 ## Vision
 
 Ce projet est un remake moderne de Maniac Mansion. L'objectif est de conserver l'esprit du jeu original: humour, ton absurde, logique d'aventure point-and-click, personnages memorables, progression par enigmes, indices donnes au bon moment, et interactions coherentes avec l'univers de base.
@@ -16,7 +57,7 @@ Raisons:
 - Il permet d'organiser proprement les scenes, personnages, dialogues, inventaires, scripts d'evenements et ressources.
 - Il s'integre correctement avec des services externes locaux, par exemple un serveur Python ou une API locale pour les LLM.
 
-Sauf indication contraire, les nouvelles implementations de gameplay doivent donc viser Godot, idealement avec GDScript pour le code de jeu principal. Les outils IA peuvent rester separes en Python ou via des workflows ComfyUI / LM Studio.
+Utiliser Godot .NET et C# pour le gameplay. Le moteur Windows est installé localement dans `Godot/` à la racine du dépôt. Vérifier les versions dans `game/ManiacMansionReimagined.csproj` et `game/project.godot`, ainsi que celle de l'exécutable local avec `--version`. Suivre [l'architecture du jeu](docs/architecture.md). Les outils IA peuvent rester séparés en Python ou via ComfyUI et LM Studio.
 
 ## Ressources Existantes
 

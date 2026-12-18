@@ -56,6 +56,17 @@ This file contains only the model pieces. There are no pose pivots, no armature,
 and no helper labels. The character is separated into readable mesh parts so a
 future rig can be created by hand.
 
+## Export workflow
+
+```mermaid
+flowchart LR
+    A[Editable Blender source] --> B[GLB export]
+    B --> C[Godot import]
+    C --> D{Scale and materials correct?}
+    D -->|No| A
+    D -->|Yes| E[Scene validation]
+```
+
 ## Godot Import
 
 After generation, import `assets/models/bernard/bernard_model.glb` into the

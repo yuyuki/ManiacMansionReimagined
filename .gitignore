@@ -19,3 +19,6 @@ resources/godot
 bin
 obj
 *.gguf
+
+# Exclude Godot
+Godot/*

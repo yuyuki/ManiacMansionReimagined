@@ -1,0 +1,12 @@
+---
+name: asset-pipeline
+description: "Préparer, convertir, inventorier et importer des images, modèles, sons et médias dans Godot en conservant les sources et la traçabilité."
+---
+
+# Gérer les ressources
+
+1. Relever le chemin et la casse réels, la provenance, le format, la licence connue et les scènes consommatrices. L’[inventaire initial](../../../docs/resource_inventory.md) est un repère historique. Vérifier le disque avant de décider.
+2. Conserver la source intacte. Séparer fichier de travail, sortie dérivée et ressource livrée dans game/assets/. Éviter les doublons lourds et les fichiers temporaires dans le projet. Résoudre les collisions de noms avant génération.
+3. Documenter les versions des outils, les paramètres, la commande ou les étapes, l’entrée et la sortie. Si génération IA, conserver le prompt pertinent, les références autorisées et la graine si disponible. Signaler les étapes non déterministes.
+4. Comparer source et sortie. Pour un décor, vérifier cadrage, points d’interaction et absence de numéro visible sur le dérivé. Pour un sprite, contrôler transparence et pivot. Pour un modèle, unités, axes et textures. Pour un son, niveau, saturation, durée et raccord de boucle.
+5. Réimporter dans Godot. Vérifier les UID, les chemins res://, les références après réouverture et l’export ciblé. Inspecter le diff des paramètres d’import et exclure le cache .godot. Pour les clips, appliquer [game-animation](../game-animation/SKILL.md).
