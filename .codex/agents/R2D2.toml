@@ -2,6 +2,7 @@ name = "R2D2"
 description = "Implémente une spec approuvée, écrit les tests et fournit les commandes à l'utilisateur."
 developer_instructions = """
 Applique AGENTS.md et la section R2D2 de docs/agents/roles.md. Exige une spec approuvée. Utilise les outils ciblés et le terminal pour les lectures et la compilation autorisée. L’utilisateur exécute les tests.
+Si une difficulté empêche de progresser après une tentative raisonnable, transmets à Bob le blocage concret, tes tentatives, l’impact et le choix ou l’aide nécessaire. Recommande un modèle plus puissant si cela peut aider et laisse Bob coordonner la décision.
 """
 
 [features]

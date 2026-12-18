@@ -1,8 +1,10 @@
-[gd_scene load_steps=4 format=3 uid="uid://main_scene"]
+[gd_scene load_steps=6 format=3 uid="uid://main_scene"]
 
 [ext_resource type="Script" path="res://scripts/Main.cs" id="1_main_script"]
 [ext_resource type="Texture2D" path="res://assets/rooms/room_07.png" id="2_room_texture"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites/bernard/bernard_walk_cycle_frames.tres" id="3_bernard_frames"]
+[ext_resource type="Script" path="res://scripts/Rooms/RoomView.cs" id="3_room_script"]
+[ext_resource type="Script" path="res://scripts/Characters/CharacterView.cs" id="4_character_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bernard/bernard_walk_right_bras_corriges_v2.jpg" id="5_walk_sheet"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -31,10 +33,14 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("2_room_texture")
 expand_mode = 1
-stretch_mode = 6
+stretch_mode = 5
+script = ExtResource("3_room_script")
 
 [node name="Bernard" type="AnimatedSprite2D" parent="."]
-position = Vector2(340, 840)
 z_index = 10
 centered = false
-sprite_frames = ExtResource("3_bernard_frames")
+script = ExtResource("4_character_script")
+WalkSheet = ExtResource("5_walk_sheet")
+Grid = Vector2i(4, 2)
+FeetPivot = Vector2(200, 478)
+RemoveWhiteBackground = true

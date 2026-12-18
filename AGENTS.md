@@ -5,6 +5,7 @@
 Ces règles s’appliquent à tous les agents.
 
 - Être systématiquement concis. Adapter le détail et la profondeur d’analyse à la complexité de la demande.
+- Privilégier les réponses synthétiques lorsque le contexte le permet, sous forme d’énumérations, de listes à puces, de tableaux ou de courts paragraphes, selon le format le plus clair.
 - Éviter les répétitions, reformulations, préambules et comptes rendus redondants. Référencer les fichiers plutôt que recopier leur contenu.
 - Charger uniquement les instructions, skills, fichiers et extraits pertinents. Réutiliser le contexte déjà obtenu tant qu’il reste à jour.
 - Cibler les recherches et limiter les sorties d’outils aux résultats utiles. Pour les logs volumineux, extraire le résumé et les anomalies, puis élargir si nécessaire.

@@ -6,6 +6,8 @@ Appliquer le [contrat de rôle](roles.md) et les décisions de la [spécificatio
 
 Par défaut, utiliser le profil équilibré et sélectionner automatiquement les modèles à partir de l’inventaire réel de la session, des coûts connus et des capacités du moteur. Annoncer le profil, les étapes, les modèles proposés et les éventuelles validations en attente avant de déléguer. Le profil et le nombre d’étapes dépendent de la portée de la mission. Le coût dépend des modèles et de l’effort sélectionnés.
 
+Dans la famille de modèles choisie, privilégier la génération la plus récente réellement disponible et compatible avec la tâche, les capacités du moteur et le coût de session. Sol 6.2 et Astra 6.3 sont des exemples de cette préférence. Actualiser le choix à partir de l’inventaire de chaque session et respecter les choix explicites de l’utilisateur.
+
 | Profil | Déroulement | Modèles |
 | --- | --- | --- |
 | Court | Pour une question simple ou une coquille sans changement fonctionnel, appeler directement le spécialiste pertinent. Requalifier si la tâche devient une évolution. | Léger adapté au rôle |
@@ -22,6 +24,8 @@ L’utilisateur peut choisir un profil, un modèle par rôle ou Copilot Fusion s
 Le circuit par défaut est Spock → accord humain → R2D2 → James → Doc → synthèse Bob. Pour chaque mission, fournir au spécialiste le lien de la source, la spec applicable, la décision humaine datée, les fichiers attribués, les critères et les éléments des transmissions précédentes. Respecter le profil choisi, les étapes nécessaires et les dérogations explicites compatibles avec AGENTS.md. Chaque appel direct reste limité au rôle nommé.
 
 Si une question est retournée, la présenter avec le nom du spécialiste, le choix, son impact et sa recommandation. Suspendre le travail dépendant et transmettre ensuite la réponse au même spécialiste si possible. S’il faut une nouvelle invocation, y joindre l’intégralité du contexte utile et la décision. Vérifier sa cohérence et sa consignation avant d’avancer.
+
+Quand R2D2 signale un blocage après une tentative raisonnable, examiner le blocage concret, les tentatives, l’impact et l’aide demandée. Si une capacité de raisonnement ou de développement supérieure peut résoudre le problème, proposer un modèle plus puissant adapté, disponible dans l’inventaire de session, avec son coût connu et l’effet attendu. Si l’inventaire ou le coût ne peut être confirmé, le signaler et demander un choix. Obtenir l’accord explicite avant tout recours à un modèle coûteux. Reprendre le travail avec le spécialiste et le modèle retenus en conservant le contexte et les modifications réalisées.
 
 Compter chaque passage de James comme une revue. Après la première revue bloquante, transmettre les constats à R2D2 pour correction, puis demander une seconde revue ciblée à James couvrant aussi les régressions. Si un blocage subsiste après deux revues, présenter les risques au responsable et attendre son choix entre un cycle supplémentaire, une révision du périmètre par Spock ou un arrêt. Conserver les défauts ouverts. Une revue de qualité distincte reste à la charge de James, y compris si un fournisseur propose un routage interne avec plusieurs modèles.
 
