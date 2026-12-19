@@ -77,6 +77,6 @@ Remake moderne de Maniac Mansion, fidèle à son humour absurde, ses personnages
 
 ## Structure et validation
 
-`game/` (Godot), `Resources/` (sources et références), `assets/` (dérivés), `ai/` (données et services), `docs/` (documentation), `tools/` (conversion et génération). Adapter la structure en conservant les responsabilités.
+`game/` (Godot, y compris les ressources livrées dans `game/assets/`), `Resources/` (sources et références), `ai/` (données et services), `docs/` (documentation), `tools/` (conversion et génération). Adapter la structure en conservant les responsabilités.
 
 Vérifier selon le périmètre le lancement Windows, les chemins portables, les textes FR/EN, la cohérence des dialogues, la fidélité des ressources dérivées et la reproductibilité des workflows IA. Utiliser les skills spécialisés pour les contrôles détaillés.
