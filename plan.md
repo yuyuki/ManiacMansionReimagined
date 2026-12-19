@@ -18,7 +18,7 @@ Construire une premiere vertical slice:
 ```text
 game/                  Projet Godot
 Resources/             Ressources originales et references
-assets/                Ressources modernisees pretes a integrer
+game/assets/           Ressources modernisees pretes a integrer
 ai/                    Scripts, prompts, donnees et services IA
 docs/                  Documentation technique et workflows
 tools/                 Outils de conversion, nettoyage et generation
