@@ -21,6 +21,8 @@ Ces règles s’appliquent à tous les agents.
 5. Livrer par étapes vérifiables. Pour un correctif, reproduire le défaut lorsque possible. Relire le diff et rendre compte de chaque critère avec les résultats, hypothèses et limites. Préserver les modifications existantes.
 6. Pour la [publication](docs/releases.md), laisser le responsable créer le tag. Le workflow propose ensuite une PR du README à relire.
 
+Lorsqu’aucun agent nommé n’a été sélectionné pour une mission, proposer à la personne de démarrer le workflow avec Bob. Attendre son choix avant de lancer ce workflow. Si elle choisit de ne pas le démarrer, ne pas invoquer Bob ni les spécialistes nommés pour cette mission : poursuivre directement avec le modèle IA sélectionné dans la conversation, en respectant les autres consignes du dépôt.
+
 ```mermaid
 flowchart LR
     A[Demande] --> B[Spécification]
