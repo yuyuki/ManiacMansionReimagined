@@ -44,6 +44,7 @@ Dupliquer uniquement [bernard.json](profiles/bernard.json) ou [jeff.json](profil
 | `hipProfile`, `waist` | Rangées de texture, poids du buste et largeur relative. Décalage XY à soustraire en fonction du poids du buste. Les rangées doivent précéder le genou moins 80 px. |
 | `ankleRows`, `hemLift` | Chaque rangée indique Y, poids du pied, décalage X, largeur, pente avant et trois luminosités facultatives. Monter l’ourlet côté lacets. Pour une jambe continue, monter le poids du pied jusqu’à 1 à hauteur de cheville et garder ce poids jusqu’aux orteils. |
 | `feet`, `leftScale`, `soles`, `footDepth` | Pivots des pieds, échelle de la variante arrière, points de contact XY autour de chaque cheville après mise à l’échelle et profondeur au repos. Supprimer `feet` et `leftScale` si le pied est intégré. |
+| `toe` | Option de flexion commune aux deux pieds. `pivot` en pixels XY depuis la cheville après mise à l’échelle. `roll` donne les quatre angles du pied aux phases 10 à 13 en radians. Les orteils compensent cette rotation jusqu’à `flexLimit` si présent. `release` donne les trois flexions résiduelles en vol aux phases 14 à 16. |
 | `integratedFeet` | Pour Jeff, chaque PNG et chaque maillage de jambe vont de la taille aux orteils. Les os Foot restent actifs. Ne pas fournir `shoe` ou `shoe_left`. Les rangées doivent couvrir toute la hauteur du PNG. |
 | `oppositeLeg` | Active la variante extérieure `leg_reverse` dans le sens gauche. La dessiner orientée vers la droite avant le miroir Godot. La jambe éloignée reste la face intérieure. |
 | `scale`, `stride`, `cycle`, `rest` | Échelle, longueur de deux pas en pixels de dessin, secondes par cycle de marche et de repos. Dans CharacterView, régler Stride à `stride × scale`. |
@@ -52,6 +53,8 @@ Dupliquer uniquement [bernard.json](profiles/bernard.json) ou [jeff.json](profil
 Le modèle commun reste celui d’un bipède de profil en 24 poses, avec 16 poses de repos. Pour un costume ou des membres de structure différente, étendre les maillages et la cinématique avant de réutiliser le générateur.
 
 ## Contrôles visuels
+
+Avec `toe`, les os ToeR et ToeL déforment la chaussure de Dave et Bernard ou le pied intégré de Jeff. Pendant la poussée, le talon se lève et le pivot de l’avant-pied reste en place dans le décor. Le contrôle mesure son déplacement horizontal entre les phases 9 et 13 (tolérance 1,1 px), vérifie la flexion aux phases 12 et 13 puis le retour à plat dès la phase 17. Examiner aussi la courbure de la semelle sur la vidéo.
 
 Les 40 poses sont rendues dans chaque sens sur fond transparent. Contrôler le cadre, la présence de matière à 3 px des pivots, la continuité de la silhouette et la hauteur au sol. Isoler ensuite les deux pieds du profil source. Tolérance de 1 px pour les 60 appuis, de 1,1 px de glissement horizontal pendant l’appui à plat. Le contrôle de la face opposée compare les limites visibles à 2 px près et sept sections à 4 px près, puis vérifie que la cuisse change après réflexion.
 

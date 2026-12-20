@@ -11,6 +11,7 @@
   "stance": 18,
   "breath": 5,
   "footDepth": 65,
+  "toe": {"pivot": [151,59], "roll": [0.03,0.11,0.26,0.45], "flexLimit": 0.18, "release": [0.06,0.03,0.01]},
   "atlas": [2172,724],
   "crops": {
     "head": [82,101,500,583],

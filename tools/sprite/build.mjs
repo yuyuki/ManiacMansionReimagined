@@ -54,12 +54,45 @@ position = ${vec(-x*scale[0],-y*scale[1])}
 `;
 }
 
+// Blend across the ball of the foot, keeping the toe box rigid.
+const toe = cfg.toe;
+const toeWeight = x => Math.max(0,Math.min(1,0.5+(x-toe.pivot[0])/88));
+const toeColumns = () => [-44,-22,0,22,44].map(d=>toe.pivot[0]+d);
+const bind=(name,ws)=>`NodePath("${paths[name].slice(9)}"), PackedFloat32Array(${ws.map(fmt)})`;
+function shoeMesh(s,part,z) {
+  const [x,y]=origins["Foot"+s], [px,py]=cfg.feet[s];
+  const [sx,sy]=s==="R"?[1,1]:leftScale;
+  const [l,t,r,b]=cfg.crops[part] ?? [0,0,...cfg.variants[part].size];
+  const points=[],uv=[],strips=[],weights=[];
+  for(const u of [-px*sx,...toeColumns(),(r-l-px)*sx]) {
+    const i=weights.length;
+    for(const v of [0,b-t]) {
+      points.push(fmt(x+u),fmt(y+(v-py)*sy));
+      uv.push(fmt(px+u/sx),v);
+      weights.push(toeWeight(u));
+    }
+    if(i) strips.push(`PackedInt32Array(${i-2},${i},${i+1},${i-1})`);
+  }
+  nodes+=`
+[node name="${part}" type="Polygon2D" parent="Skeleton"]
+z_index = ${z+4}
+texture = ExtResource("${part}")
+skeleton = NodePath("..")
+polygon = PackedVector2Array(${points})
+uv = PackedVector2Array(${uv})
+polygons = [${strips}]
+bones = [${bind("Foot"+s,weights.map(w=>1-w))}, ${bind("Toe"+s,weights)}]
+`;
+}
+
 // Horizontal strips, blended across the joint. Rest vertices in skeleton space.
 function skin(upper,lower,part,w,h,px,py,z,foot=null) {
   const [x,y] = origins[upper], joint = origins[lower][1]-y+py;
   const points=[], uv=[], strips=[], weights=[], footWeights=[], colors=[], waistWeights=[];
   const front=foot==="FootR";
   const columns=foot?[0,px-52,px,px+52,w]:[0,w];
+  const bareToes=foot && cfg.integratedFeet && toe;
+  if(bareToes) columns.splice(-1,0,...toeColumns().map(u=>px+u-cfg.ankleRows.at(-1)[2]));
   const rows=[0,joint-80,joint-40,joint,joint+40,joint+80].map(dy=>[dy]);
   // The top of the visible thigh follows the belt, then blends into the swinging leg.
   // Texture row -> belt weight and width relative to the original thigh.
@@ -92,10 +125,12 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
   }
   if(weights.some((v,i)=>v<footWeights[i] || v+waistWeights[i]>1))
     throw Error("Overlapping joint weights: "+part);
-  const bind=(name,ws)=>`NodePath("${paths[name].slice(9)}"), PackedFloat32Array(${ws.map(fmt)})`;
   const bindings=[bind(upper,weights.map((v,i)=>1-v-waistWeights[i])),bind(lower,weights.map((v,i)=>v-footWeights[i]))];
   if(front) bindings.push(bind("Chest",waistWeights));
-  if(foot) bindings.push(bind(foot,footWeights));
+  if(bareToes) {
+    const toes=footWeights.map((v,i)=>v*toeWeight(points[2*i]-x));
+    bindings.push(bind(foot,footWeights.map((v,i)=>v-toes[i])),bind("Toe"+foot.at(-1),toes));
+  } else if(foot) bindings.push(bind(foot,footWeights));
   nodes += `
 [node name="${part}" type="Polygon2D" parent="Skeleton"]
 z_index = ${z+4}
@@ -125,8 +160,10 @@ for(const near of [false,true]) {
   bone("Thigh"+s,"Hip",0,0,segment);
   bone("Shin"+s,"Thigh"+s,0,segment,segment);
   bone("Foot"+s,"Shin"+s,0,segment,footDepth);
+  if(toe) bone("Toe"+s,"Foot"+s,...toe.pivot,48);
   if(!cfg.integratedFeet) {
-    if(near) sprite("FootR","shoe",...cfg.feet.R,1);
+    if(toe) shoeMesh(s,near?"shoe":"shoe_left",near?1:-3);
+    else if(near) sprite("FootR","shoe",...cfg.feet.R,1);
     else sprite("FootL","shoe_left",...cfg.feet.L,-3,leftScale);
   }
   skin("Thigh"+s,"Shin"+s,near?"leg":"leg_left",...cfg.leg,near?2:-2,"Foot"+s);
@@ -148,10 +185,21 @@ const recovery=[
 function step(frame,s) {
   let [x,lift,pitch]=recovery[frame-contact.length] ?? [stride*(.25-frame/24),0,contact[frame]];
   if(frame>=contact.length) x*=stride/816;
-  const depth=Math.max(...soles[s].map(([u,v])=>u*sin(pitch)+v*cos(pitch)));
+  if(toe && frame>=10 && frame<14) pitch=toe.roll[frame-10];
+  const flex=toe && frame>=10 ? (frame<14 ? Math.min(pitch,toe.flexLimit??pitch) : toe.release[frame-14]??0) : 0;
+  const depth=Math.max(...soles[s].map(([u,v])=>{
+    const rigid=u*sin(pitch)+v*cos(pitch);
+    if(!flex) return rigid;
+    const [a,b]=toe.pivot;
+    const bent=a*sin(pitch)+b*cos(pitch)+(u-a)*sin(pitch-flex)+(v-b)*cos(pitch-flex);
+    return rigid+toeWeight(u)*(bent-rigid);
+  }));
   // Integrate the rolling radius while the sole is planted.
-  if(frame<contact.length) x+=pitch*(footDepth+Math.abs(pitch)*(pitch<0?30:82));
-  return [x,-depth-lift,pitch];
+  if(flex && frame<contact.length) {
+    const [a,b]=toe.pivot;
+    x+=a*(1-cos(pitch))+b*sin(pitch);
+  } else if(frame<contact.length) x+=pitch*(footDepth+Math.abs(pitch)*(pitch<0?30:82));
+  return [x,-depth-lift,pitch,flex];
 }
 
 function pose(t,walk) {
@@ -164,7 +212,8 @@ function pose(t,walk) {
   for(const s of ["R","L"]) {
     const side=s==="R"?1:-1;
     const phase=(frame+(side<0?12:0))%24;
-    const [x,y,pitch]=walk?step(phase,s):[-side*cfg.stance,-footDepth,0];
+    const [x,y,pitch,flex=0]=walk?step(phase,s):[-side*cfg.stance,-footDepth,0];
+    if(toe) p["Toe"+s+":rotation"]=-flex;
     if(hypot(x,y-hip)>2*segment) throw Error(`Unreachable ankle: ${s} frame ${phase}`);
     const dy=y-hip, bend=acos(Math.min(1,hypot(x,dy)/(2*segment)));
     const thigh=-atan2(x,dy)-bend;
@@ -188,7 +237,9 @@ loop_mode = 1
     const [bone,prop]=key.split(":");
     const tr="tracks/"+i;
     const times=frames.map((_,j)=>fmt(j*duration/count));
-    const values=frames.map(f=>typeof f[key]==="string"?f[key]:fmt(f[key]));
+    // An integer zero would quantize the toe rotation to whole radians in Godot.
+    const values=frames.map(f=>bone.startsWith("Toe") ? f[key].toFixed(5) :
+      typeof f[key]==="string"?f[key]:fmt(f[key]));
     scene+=`${tr}/type = "value"
 ${tr}/path = NodePath("${paths[bone]}:${prop}")
 ${tr}/interp = 1

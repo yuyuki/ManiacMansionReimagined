@@ -23,7 +23,8 @@ func capture():
     player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     var skeleton = actor.get_node("Skeleton")
     var art = actor.find_children("*", "Sprite2D") + actor.find_children("*", "Polygon2D")
-    var joined = not skeleton.has_node("Hip/ThighR/ShinR/FootR/Art")
+    var shoes = skeleton.has_node("shoe")
+    var joined = not shoes and not skeleton.has_node("Hip/ThighR/ShinR/FootR/Art")
     var points = {}
     for clip in ["idle", "walk"]:
         player.play(clip, 0.0)
@@ -37,6 +38,8 @@ func capture():
                 var bone = skeleton.get_bone(n)
                 var p = bone.global_position
                 joints[bone.name] = [p.x, p.y]
+                if bone.name.begins_with("Toe"):
+                    joints[bone.name + "_flex"] = -bone.rotation
             points[key] = joints
             if view.get_texture().get_image().save_png(folder + "/" + key + ".png") != OK:
                 quit(1)
@@ -44,7 +47,9 @@ func capture():
             # Isolate each foot, even when occluded by the other leg.
             for side in ["R", "L"]:
                 for item in art:
-                    if joined:
+                    if shoes:
+                        item.visible = item.name == ("shoe" if side == "R" else "shoe_left")
+                    elif joined:
                         item.visible = item.name == ("leg" if side == "R" else "leg_left")
                     else:
                         item.visible = item.get_parent().name == "Foot" + side
