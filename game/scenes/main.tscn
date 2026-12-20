@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/rooms/room_07.png" id="2_room_texture"]
 [ext_resource type="Script" path="res://scripts/Rooms/RoomView.cs" id="3_room_script"]
 [ext_resource type="Script" path="res://scripts/Characters/CharacterView.cs" id="4_character_script"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bernard/bernard_walk_right_bras_corriges_v2.jpg" id="5_walk_sheet"]
+[ext_resource type="PackedScene" path="res://assets/sprites/bernard/bernard.tscn" id="5_rig"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -36,11 +36,10 @@ expand_mode = 1
 stretch_mode = 5
 script = ExtResource("3_room_script")
 
-[node name="Bernard" type="AnimatedSprite2D" parent="."]
+[node name="Bernard" type="Node2D" parent="." node_paths=PackedStringArray("Rig")]
 z_index = 10
-centered = false
 script = ExtResource("4_character_script")
-WalkSheet = ExtResource("5_walk_sheet")
-Grid = Vector2i(4, 2)
-FeetPivot = Vector2(200, 478)
-RemoveWhiteBackground = true
+Rig = NodePath("Rig")
+Stride = 261.12
+
+[node name="Rig" parent="Bernard" instance=ExtResource("5_rig")]

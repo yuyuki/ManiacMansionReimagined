@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://47fdieoo5v3k"
-path="res://.godot/imported/bernard_turnaround_concept_v1.png-c1ebd2fe2602ad21c0f6010c82204702.ctex"
+uid="uid://bxifvt1sn8w8b"
+path="res://.godot/imported/parts.png-2b58aee60a6e3b27a680577ddc43cac1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/bernard/bernard_turnaround_concept_v1.png"
-dest_files=["res://.godot/imported/bernard_turnaround_concept_v1.png-c1ebd2fe2602ad21c0f6010c82204702.ctex"]
+source_file="res://assets/sprites/references/bernard_sources/parts.png"
+dest_files=["res://.godot/imported/parts.png-2b58aee60a6e3b27a680577ddc43cac1.ctex"]
 
 [params]
 

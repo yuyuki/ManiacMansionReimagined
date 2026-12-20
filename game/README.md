@@ -46,10 +46,12 @@ flowchart LR
     A[project.godot] --> B[scenes/main.tscn]
     B --> C[scripts/Main.cs]
     C --> D[RoomView · décor et clics]
-    C --> E[AnimatedSprite2D · personnage]
+    C --> E[CharacterView · position et orientation]
+    D --> E
+    E --> F[bernard.tscn · idle et walk]
 ```
 
-Cette scène décrit le prototype actuel. Voir [l’architecture cible](../docs/architecture.md) pour la séparation progressive des responsabilités.
+La [scène de Bernard](assets/sprites/bernard/bernard.tscn) est partagée avec la [démo](assets/sprites/bernard/demo.tscn). Voir le [guide des animations](../docs/specs/2026-12-20-animation-personnages-2d.md). Voir [l’architecture cible](../docs/architecture.md) pour la séparation progressive des responsabilités.
 
 ## Structure utile
 
@@ -65,4 +67,3 @@ Cette scène décrit le prototype actuel. Voir [l’architecture cible](../docs/
 - Les ressources originales restent dans `Resources/`.
 - Les ressources modernisées doivent aller dans `assets/`.
 - Les données de dialogue se trouvent dans `ai/`. Le prototype LLM reste indépendant dans `agent/ConsoleApp/`.
-

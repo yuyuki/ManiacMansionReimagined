@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dlor70ryibnoo"
-path="res://.godot/imported/Bernard T-Pose.png-263a1fc1ad96ada12379763b7936ab06.ctex"
+uid="uid://da35c23m62aug"
+path="res://.godot/imported/bernard_walk_right_v4.png-4497656337b00b565eeb5bfe601ef78d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/bernard/Bernard T-Pose.png"
-dest_files=["res://.godot/imported/Bernard T-Pose.png-263a1fc1ad96ada12379763b7936ab06.ctex"]
+source_file="res://assets/sprites/references/bernard_walk_right_v4.png"
+dest_files=["res://.godot/imported/bernard_walk_right_v4.png-4497656337b00b565eeb5bfe601ef78d.ctex"]
 
 [params]
 
