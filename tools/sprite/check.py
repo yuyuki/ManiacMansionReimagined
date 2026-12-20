@@ -51,6 +51,7 @@ def inspect(folder, name):
     floor_error = 0
     contacts = 0
     stance = {"R": [], "L": []}
+    toe_stance = {"R": [], "L": []}
     for key in KEYS:
         for reverse in [False, True]:
             label = key + ("_reverse" if reverse else "")
@@ -96,6 +97,15 @@ def inspect(folder, name):
                 errors.append(f"{key}: missing foot {side}")
                 continue
             phase = (int(key[-2:]) + (12 if side == "L" else 0)) % 24
+            if profile.get("toe"):
+                toe = "Toe" + side
+                flex = joints[key][toe + "_flex"]
+                if key.startswith("walk") and 9 <= phase <= 13:
+                    toe_stance[side].append(joints[key][toe][0] + phase * profile["stride"] * profile["scale"] / 24)
+                    if phase >= 12 and flex < 0.1:
+                        errors.append(f"{key}: {side} forefoot stays rigid during push-off")
+                elif (key.startswith("idle") or phase < 9 or phase >= 17) and abs(flex) > 0.001:
+                    errors.append(f"{key}: {side} forefoot did not straighten")
             if key.startswith("idle") or phase <= 13:
                 contacts += 1
                 floor_error = max(floor_error, abs(box[3] - FLOOR))
@@ -109,6 +119,11 @@ def inspect(folder, name):
     drift = max((max(xs)-min(xs) for xs in stance.values() if xs), default=0)
     if drift > 1.1:
         errors.append(f"flat foot slides by {drift:.2f} px")
+    toe_drift = max((max(xs)-min(xs) for xs in toe_stance.values() if xs), default=0)
+    if toe_drift > 1.1:
+        errors.append(f"forefoot slides by {toe_drift:.2f} px")
+    if profile.get("toe"):
+        print(f"{name}: forefoot drift {toe_drift:.2f}px")
     print(f"{name}: {len(KEYS)} poses x 2 directions, {contacts} contacts, floor error {floor_error}px, drift {drift:.2f}px")
     if errors:
         raise SystemExit("\n".join(errors[:16]))
