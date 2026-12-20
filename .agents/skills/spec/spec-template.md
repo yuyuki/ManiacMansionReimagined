@@ -1,118 +1,118 @@
-# Spec — <title>
+# Spécification — <titre>
 
 | | |
 |---|---|
-| Source | <meeting, transcript, or issue: title, date, participants; include a clickable Markdown link to the source URL when provided> |
-| Status | Draft, pending approval; decisions required before work starts |
-| Approved by | <name of the human reviewer> |
+| Source | <réunion, transcription ou ticket : titre, date, participants ; inclure un lien Markdown cliquable vers l’URL source si elle est fournie> |
+| Statut | Brouillon, en attente d’approbation ; décisions requises avant le début des travaux |
+| Approuvé par | <nom de la personne chargée de la revue> |
 
-## Context
+## Contexte
 
-<2 to 4 sentences: the business problem, who it affects, and why now.>
+<2 à 4 phrases : le problème métier, les personnes concernées et la raison pour laquelle il se pose maintenant.>
 
-## 1. What it does
+## 1. Fonctionnement
 
-- <expected behavior from the user's point of view>
+- <comportement attendu du point de vue de l’utilisateur>
 
-## 2. How we will know it works
+## 2. Critères de réussite
 
-| Check | Method | Expected result |
+| Vérification | Méthode | Résultat attendu |
 |---|---|---|
-| <e.g., March 2025 revenue> | <independent recalculation from raw data> | <matches to the cent> |
-| <e.g., new calculation> | <test that fails before the change> | <passes afterward> |
+| <p. ex., chiffre d’affaires de mars 2025> | <recalcul indépendant à partir des données brutes> | <correspondance au centime près> |
+| <p. ex., nouveau calcul> | <test qui échoue avant la modification> | <réussite après la modification> |
 
-## 3. What it must not break
+## 3. Éléments à préserver
 
-- <existing flow, data, or behavior to preserve>
+- <parcours, données ou comportement existants à préserver>
 
-## Out of scope
+## Hors périmètre
 
-| Request | Reason |
+| Demande | Motif |
 |---|---|
-| <e.g., margin> | <the data does not include costs> |
-| <e.g., export> | <deferred until the next review> |
+| <p. ex., marge> | <les données ne comprennent pas les coûts> |
+| <p. ex., exportation> | <reportée à la prochaine revue> |
 
-## Assumptions
+## Hypothèses
 
-- <what is assumed due to missing information, and how to verify it>
+- <élément supposé faute d’informations, et manière de le vérifier>
 
-## Open questions (maximum 3)
+## Questions en suspens (maximum 3)
 
-1. <question, who needs to answer it, and what is blocked without an answer>
+1. <question, personne qui doit y répondre et élément bloqué sans réponse>
 
-## Organization: local workflow
+## Organisation : flux de travail local
 
-<Use this section when local-only work or prohibited actions rule out the stacked-PR workflow. Omit the stacked-PR organization, tasks, and decisions sections below.>
+<Utiliser cette section lorsque des travaux limités au local ou des actions interdites excluent le flux de travail avec PR empilées. Omettre les sections d’organisation, de tâches et de décisions relatives aux PR empilées ci-dessous.>
 
-| Order | Task | Agent | Owned files | Dependencies |
+| Ordre | Tâche | Agent | Fichiers attribués | Dépendances |
 |---|---|---|---|---|
-| 1 | <objective> | <agent> | <files> | <none or task> |
+| 1 | <objectif> | <agent> | <fichiers> | <aucune ou tâche> |
 
-### Shared contract
+### Contrat partagé
 
-<Required types, signatures, or decisions; record changes needing approval.>
+<Types, signatures ou décisions requis ; consigner les changements qui nécessitent une approbation.>
 
-### Task — <title>
+### Tâche — <titre>
 
-**Agent prompt:** Read the spec `docs/specs/<file>.md`. <objective, owned files, constraints, and acceptance criteria.>
-**Tests to write:** <behavior and edge cases>
-**Verification:** <allowed checks and test commands for the user if test execution is prohibited>
+**Consignes à l’agent :** lire la spécification `docs/specs/<fichier>.md`. <objectif, fichiers attribués, contraintes et critères d’acceptation.>
+**Tests à écrire :** <comportement et cas limites>
+**Vérification :** <vérifications autorisées et commandes de test à exécuter par l’utilisateur si l’exécution des tests est interdite>
 
-### Decisions required before implementation
+### Décisions requises avant la mise en œuvre
 
-1. <unsettled rule and where it is recorded>
+1. <règle non tranchée et emplacement où elle est consignée>
 
-## Organization: parallel development, stacked integration
+## Organisation : développement en parallèle, intégration par PR empilées
 
-<Use this section for the stacked-PR workflow. Omit the local-workflow section.>
+<Utiliser cette section pour le flux de travail avec PR empilées. Omettre la section du flux de travail local.>
 
-| Order | Task | PR base |
+| Ordre | Tâche | Branche de base de la PR |
 |---|---|---|
-| 1 | <foundation, e.g., calculations> | `main` |
-| 2 | <e.g., widgets> | PR 1 branch |
-| 3 | <e.g., filters> | PR 2 branch |
+| 1 | <fondation, p. ex., calculs> | `main` |
+| 2 | <p. ex., composants d’interface> | branche de la PR 1 |
+| 3 | <p. ex., filtres> | branche de la PR 2 |
 
-| Phase | Actor | Content | Mode |
+| Phase | Responsable | Contenu | Mode |
 |---|---|---|---|
-| 0 | Coordinator | Decisions, contract, `<topic>/0-contract` branch | Before launch |
-| 1 | Sessions 1, 2, and 3 | Development and tests in their own files | Parallel |
-| 2 | Sessions 1, then 2, then 3 | Rebase onto parent layer, `npm test`, `npm run build`, PR | Short and sequential |
-| 3 | Coordinator | Merge the stack in order 1 → 2 → 3 | Final |
+| 0 | Coordinateur | Décisions, contrat, branche `<sujet>/0-contract` | Avant le lancement |
+| 1 | Sessions 1, 2 et 3 | Développement et tests dans leurs propres fichiers | En parallèle |
+| 2 | Sessions 1, puis 2, puis 3 | Rebasage sur la couche parente, `npm test`, `npm run build`, PR | Séquentiel et de courte durée |
+| 3 | Coordinateur | Fusion de la série dans l’ordre 1 → 2 → 3 | Final |
 
-### Phase 0 — Shared contract
+### Phase 0 — Contrat partagé
 
-<Contract files (types, signatures, empty components) with their code. The contract is frozen: a session that needs to change it must stop and ask the coordinator.>
+<Fichiers du contrat (types, signatures, composants vides) avec leur code. Le contrat est figé : toute session qui doit le modifier s’arrête et demande l’accord du coordinateur.>
 
-### File ownership
+### Attribution des fichiers
 
-| Files | Owner |
+| Fichiers | Responsable |
 |---|---|
-| <spec, contract, package.json> | Coordinator, phase 0 only |
-| <task 1 files and their tests> | Session 1 |
-| <task 2 files and their tests> | Session 2 |
-| <task 3 files and their tests> | Session 3 |
-| All other files | No owner: do not modify |
+| <spécification, contrat, package.json> | Coordinateur, phase 0 uniquement |
+| <fichiers de la tâche 1 et leurs tests> | Session 1 |
+| <fichiers de la tâche 2 et leurs tests> | Session 2 |
+| <fichiers de la tâche 3 et leurs tests> | Session 3 |
+| Tous les autres fichiers | Aucun responsable : ne pas modifier |
 
-## Tasks
+## Tâches
 
-### PR 1 — <title>
+### PR 1 — <titre>
 
-**Agent prompt:** Read the spec `docs/specs/<file>.md` from the `<topic>/0-contract` branch. <single objective, owned files, and what not to touch.>
-**Phase 1 (parallel):** <what can be done without waiting for others>
-**Phase 2 (after rebase):** <what depends on the parent layer>
-**Test that must fail before the change:** <description>
-**Acceptance criterion:** <check from section 2>
+**Consignes à l’agent :** lire la spécification `docs/specs/<fichier>.md` depuis la branche `<sujet>/0-contract`. <objectif unique, fichiers attribués et éléments à ne pas toucher.>
+**Phase 1 (en parallèle) :** <ce qui peut être fait sans attendre les autres>
+**Phase 2 (après rebasage) :** <ce qui dépend de la couche parente>
+**Test qui doit échouer avant la modification :** <description>
+**Critère d’acceptation :** <vérification de la section 2>
 
-### PR 2 — <title>
+### PR 2 — <titre>
 
-<same structure>
+<même structure>
 
-### PR 3 — <title>
+### PR 3 — <titre>
 
-<same structure>
+<même structure>
 
-## Decisions required before phase 0
+## Décisions requises avant la phase 0
 
-1. <rule not settled by the meeting or code>: <where it will be recorded in the contract>
+1. <règle non tranchée pendant la réunion ou dans le code> : <emplacement où elle sera consignée dans le contrat>
 
-Do not invent these rules: no session starts until they have been recorded.
+Ne pas inventer ces règles : aucune session ne démarre avant leur consignation.
