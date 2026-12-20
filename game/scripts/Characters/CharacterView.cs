@@ -1,20 +1,17 @@
 #nullable enable
 using Godot;
-using ManiacMansionReimagined.Animations;
 using ManiacMansionReimagined.Application;
 using ManiacMansionReimagined.Core.Rooms;
 
 namespace ManiacMansionReimagined.Characters;
 
-public partial class CharacterView : AnimatedSprite2D
+public partial class CharacterView : Node2D
 {
-	[Export] public Texture2D? WalkSheet { get; set; }
-	[Export] public Vector2I Grid { get; set; } = Vector2I.One;
-	[Export] public float FramesPerSecond { get; set; } = 10f;
-	[Export] public float WalkSpeed { get; set; } = 180f;
-	[Export] public Vector2 FeetPivot { get; set; }
-	[Export] public bool RemoveWhiteBackground { get; set; }
+	[Export] public Node2D? Rig { get; set; }
+	/// <summary>Room pixels travelled during one complete walk cycle.</summary>
+	[Export] public float Stride { get; set; }
 
+	private AnimationPlayer? _player;
 	private MoveCharacter? _movement;
 	private RoomCoordinateMapper _projection;
 	private float _groundY;
@@ -22,20 +19,17 @@ public partial class CharacterView : AnimatedSprite2D
 	public bool Initialize(float startX)
 	{
 		SetProcess(false);
-		if (WalkSheet == null || !float.IsFinite(WalkSpeed) || WalkSpeed <= 0)
+		_player = Rig?.GetNodeOrNull<AnimationPlayer>("AnimationPlayer");
+		if (_player == null || !_player.HasAnimation("idle") || !_player.HasAnimation("walk")
+			|| !float.IsFinite(Stride) || Stride <= 0)
 		{
-			GD.PushError($"{GetPath()} requires a walk sheet and a positive speed.");
+			GD.PushError($"{GetPath()} requires a rig with idle and walk clips and a positive stride.");
 			return false;
 		}
 
-		var frames = SpriteFramesFactory.CreateWalk(WalkSheet, Grid, FramesPerSecond, RemoveWhiteBackground);
-		if (frames == null)
-			return false;
-
-		SpriteFrames = frames;
-		Animation = SpriteFramesFactory.Walk;
-		Stop();
-		_movement = new MoveCharacter(startX, WalkSpeed);
+		var duration = (float)_player.GetAnimation("walk").Length;
+		_movement = new MoveCharacter(startX, Stride / duration);
+		_player.Play("idle");
 		return true;
 	}
 
@@ -49,14 +43,18 @@ public partial class CharacterView : AnimatedSprite2D
 
 	public bool TryMoveTo(Vector2 click)
 	{
-		if (_movement == null || !_movement.TrySetTarget(_projection, click.X, click.Y))
+		if (_movement == null || Rig == null || _player == null
+			|| !_movement.TrySetTarget(_projection, click.X, click.Y))
 			return false;
 
 		if (_movement.IsMoving)
 		{
-			FlipH = _movement.Target < _movement.Position;
-			if (!IsPlaying())
-				Play(SpriteFramesFactory.Walk);
+			Rig.Scale = new Vector2(_movement.Target < _movement.Position ? -1 : 1, 1);
+			if (_player.CurrentAnimation != "walk")
+			{
+				_player.Play("walk");
+				_player.Seek(0.175, true);
+			}
 			SetProcess(true);
 		}
 		else
@@ -79,7 +77,8 @@ public partial class CharacterView : AnimatedSprite2D
 
 	private void StopWalking()
 	{
-		Stop();
+		if (_player != null && _player.CurrentAnimation != "idle")
+			_player.Play("idle");
 		SetProcess(false);
 	}
 
@@ -88,7 +87,6 @@ public partial class CharacterView : AnimatedSprite2D
 		if (_movement == null)
 			return;
 
-		var feet = new Vector2(_projection.ProjectX(_movement.Position), _projection.ProjectY(_groundY));
-		Position = feet - FeetPivot * _projection.Scale;
+		Position = new Vector2(_projection.ProjectX(_movement.Position), _projection.ProjectY(_groundY));
 	}
 }
