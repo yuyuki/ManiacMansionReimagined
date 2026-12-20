@@ -1,0 +1,32 @@
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
+[mcp_servers.maniac-godot]
+command = "node"
+args = ["E:/Projets/ManiacMansionReimagined/tools/godot-mcp/build/index.js"]
+cwd = "E:/Projets/ManiacMansionReimagined/tools/godot-mcp"
+
+[mcp_servers.maniac-godot.env]
+GODOT_PROJECT_ROOT = "E:/Projets/ManiacMansionReimagined/game"
+GODOT_PATH = "E:/Projets/ManiacMansionReimagined/Godot/Godot_v4.8-stable_mono_win64_console.exe"
+
+[mcp_servers.maniac-godot.tools.get_project_info]
+approval_mode = "approve"
+
+[mcp_servers.maniac-godot.tools.upsert_bone]
+approval_mode = "approve"
+
+[mcp_servers.maniac-godot.tools.upsert_sprite]
+approval_mode = "approve"
+
+[mcp_servers.maniac-godot.tools.upsert_animation]
+approval_mode = "approve"
+
+[mcp_servers.maniac-godot.tools.inspect_scene]
+approval_mode = "approve"
+
+[mcp_servers.maniac-godot.tools.sample_animation]
+approval_mode = "approve"
+
+[mcp_servers.maniac-godot.tools.capture_animation]
+approval_mode = "approve"

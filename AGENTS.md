@@ -10,7 +10,7 @@
 
 Question simple sans modification → réponse directe, sans agent ni spec.
 
-Pour une évolution sans agent choisi, proposer puis attendre le choix, sauf consigne déjà explicite.
+Pour une évolution sans consigne explicite sur le mode ou l’agent, présenter les deux options sous forme de **choix cliquables** si l’interface le permet, sinon en texte. Attendre la réponse.
 
 - **Bob** — workflow avec spec et validation humaine
 - **Continuer directement** — modèle actuel seul, aucun autre agent, aucune spec
