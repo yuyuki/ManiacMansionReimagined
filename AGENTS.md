@@ -25,6 +25,7 @@ Pour une évolution sans consigne explicite sur le mode ou l’agent, présenter
 - Skills ciblés dans `.agents/skills/<nom>/SKILL.md` selon le besoin, après validation en mode Bob.
   - Code — `godot-csharp`, `csharp-code`, `csharp-project`, `architecture-decision`, `performance`
   - Jeu — `game-design`, `game-animation`, `asset-pipeline`, `localization`, `npc-ai`
+  - Personnages 2D — traiter le texte `/sprite <nom>` comme un appel à la [skill sprite](.agents/skills/sprite/SKILL.md), par exemple `$sprite Jeff`.
   - Livraison — `testing`, `code-review`, `git-workflow`
 - [Publication](docs/releases.md) — tag par le responsable. `changelog` uniquement après tag stable sur la ligne principale de main. Relire la PR du README proposée.
 

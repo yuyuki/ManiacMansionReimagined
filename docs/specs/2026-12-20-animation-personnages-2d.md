@@ -2,7 +2,7 @@
 
 **20 décembre 2026 · Référence visuelle validée par l’utilisateur pour Bernard.** Cette procédure décrit le résultat retenu après revue du repos, des appuis, du pantalon, des épaules et des chaussures. Les valeurs de Bernard servent d’exemple mesurable pour les prochains personnages.
 
-[Vidéo étalon](../bernard-profile.mp4) · [Détails du profil](../bernard-profile-details.png) · [Détails des ourlets](../bernard-profile-ourlets.png) · [Scène jouable](../../game/scenes/main.tscn) · [Générateur](../../tools/bernard-motion/build.mjs)
+[Vidéo étalon](../bernard-profile.mp4) · [Détails du profil](../bernard-profile-details.png) · [Détails des ourlets](../bernard-profile-ourlets.png) · [Scène jouable](../../game/scenes/main.tscn) · [Générateur](../../tools/sprite/build.mjs)
 
 ## 1. Résultat attendu
 
@@ -45,14 +45,14 @@ En cas de divergence, suivre le modèle pour l’identité, le contact pour la s
 
 ## 3. Préparation et traçabilité
 
-1. Choisir un identifiant sans espace, par exemple `<id>`. Créer `references/<id>_sources/`, `game/assets/sprites/<id>/parts/` et `tools/<id>-motion/`. Les références et les essais ne doivent pas être chargés par le personnage.
+1. Choisir un identifiant sans espace, par exemple `<id>`. Créer `references/<id>_sources/`, `game/assets/sprites/<id>/parts/` et `tools/sprite/profiles/<id>.json`. Les références et les essais ne doivent pas être chargés par le personnage.
 2. Préparer les dessins manuellement ou avec un outil d’image. Pour une génération assistée, fournir le modèle et la pose de contact. Demander un seul atlas, puis les faces manquantes. Vérifier chaque main, chaque chaussure et l’absence de morceau voisin. Conserver les entrées retenues, l’outil, la version, les consignes et la graine si disponible. Les sorties génératives peuvent varier. Les [consignes historiques FR/EN](../../game/assets/sprites/references/bernard_sources/README.md) et les [références de pose](../../game/assets/sprites/references/bernard_turnaround_concept_v3.md) documentent Bernard.
 3. Définir les rectangles en pixels depuis le coin supérieur gauche, droite et bas exclus. Exporter en PNG RGBA. Contrôler l’alpha sur fond clair et sombre. Une pièce vide, coupée, contaminée par un fond ou une ombre au sol doit être reprise. Après un recadrage, soustraire l’origine du rectangle au pivot. Après redimensionnement, multiplier aussi le pivot par chaque facteur.
 4. Comparer les dimensions **visibles** des côtés au seuil alpha 128. Deux canevas de même largeur peuvent contenir des chaussures de tailles différentes. Pour Bernard, la chaussure arrière est corrigée par (274/245, 117/106). Conserver le dessin de sa face intérieure et recalculer la semelle après mise à l’échelle.
 
 ### Découpe de Bernard
 
-[Script de préparation](../../tools/bernard-motion/prepare_parts.py) · [Pièces finales](../../game/assets/sprites/bernard/parts/). Les pivots ci-dessous sont dans le repère du PNG avant mise à l’échelle.
+[Script de préparation](../../tools/sprite/prepare_parts.py) · [Pièces finales](../../game/assets/sprites/bernard/parts/). Les pivots ci-dessous sont dans le repère du PNG avant mise à l’échelle.
 
 | Pièce | Rectangle ou opération | Taille PNG | Pivot X, Y |
 |---|---|---|---|
@@ -126,11 +126,11 @@ Pour chaque pose, calculer dans cet ordre les valeurs suivantes.
 
 ## 7. Reproduction et adaptation
 
-Depuis la racine du dépôt sous Windows, utiliser Python 3.12 avec Pillow 12.2.0, Node.js 24.14, Godot 4.8 .NET et le SDK .NET 10. Les deux premières commandes remplacent respectivement les huit PNG et la scène de Bernard. Elles sont facultatives pour jouer. Conserver toute retouche manuelle dans les entrées ou le générateur avant régénération.
+Depuis la racine du dépôt sous Windows, utiliser Python 3.12 avec Pillow 12.2.0, Node.js 24.14, Godot 4.8 .NET et le SDK .NET 10. Les deux premières commandes remplacent respectivement les huit PNG puis la scène et la démo de Bernard. Elles sont facultatives pour jouer. Conserver toute retouche manuelle dans les entrées ou le générateur avant régénération.
 
 ```powershell
-python tools/bernard-motion/prepare_parts.py
-node tools/bernard-motion/build.mjs
+python tools/sprite/prepare_parts.py bernard
+node tools/sprite/build.mjs bernard
 dotnet restore game/ManiacMansionReimagined.csproj
 dotnet build game/ManiacMansionReimagined.csproj --no-restore
 ./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --import
@@ -147,7 +147,13 @@ dotnet build game/ManiacMansionReimagined.csproj --no-restore
 | 4. Mouvement | Durées, décalage gauche, trajectoires, contour des deux semelles, amplitude du bras | Deux cycles lisibles sans rupture au raccord |
 | 5. Jeu | Scène, Rig, Stride, phase de départ, sens, fondus, éventuelles limites du miroir | Contrôles de la section 8 dans une pièce réelle |
 
-Les scripts actuels sont calibrés pour Bernard. Avant tout essai sur un autre modèle, isoler les sorties et les sources du nouveau personnage. Adapter les chemins de `prepare_parts.py`, les rectangles, les variantes, les noms de textures et la destination de `build.mjs`, puis les mesures des sections 3 à 5. Modifier aussi les références de la démo et ses paramètres de vitesse. Vérifier que les fichiers de Bernard restent inchangés.
+Le [générateur commun](../../tools/sprite/README.md) lit un fichier JSON par personnage. Demander `$sprite Jeff` avec la [skill sprite](../../.agents/skills/sprite/SKILL.md). Pour une création, adapter le profil le plus proche puis relancer les commandes avec le nouvel identifiant. Contrôler le nouveau personnage et Bernard avec `python tools/sprite/check.py <id>`. Garder les sorties séparées.
+
+### Variante pieds nus et vêtement asymétrique
+
+Voir [Jeff](../../game/assets/sprites/references/jeff_sources/README.md). Pour une jambe nue, dessiner du short aux orteils en continu. Avec `integratedFeet`, le pied reste un os du squelette et contrôle le bas du même Polygon2D. Le haut du mollet suit le tibia. Le poids du pied passe progressivement de 0 à 1 à hauteur de cheville. Calculer le contour plantaire dans le repère du pivot après décalage des rangées. Vérifier la courbe au passage et en poussée.
+
+Préparer la face extérieure droite, la face intérieure éloignée et, si nécessaire, la face extérieure gauche. Les trois dessins ont la même orientation avant le miroir. Mesurer la silhouette opaque au seuil alpha 128. Un PNG de même taille peut contenir un membre plus étroit. Activer `oppositeLeg` et vérifier la présence de la poche uniquement du côté prévu. Pour Jeff, sept PNG suffisent, dont trois jambes complètes.
 
 ## 8. Recette et non-régression
 

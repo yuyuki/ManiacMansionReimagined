@@ -18,4 +18,4 @@ flowchart LR
 
 Le [personnage](../game/assets/sprites/bernard/bernard.tscn) partage ses clips entre les deux scènes. Le jeu projette les pieds dans la pièce et parcourt 261,12 pixels de décor par seconde. La démo ajoute son propre fond et son ombre. Le demi-tour utilise un miroir instantané. Le visage reste fixe.
 
-Pour reconstruire la scène depuis la racine, lancer `node tools/bernard-motion/build.mjs`. Le générateur remplace la scène. Reporter les ajustements dans le script avant de relancer. Pour la vidéo, enregistrer la démo en 960 × 540 à 30 images/s pendant 300 images avec le mode Movie Maker de Godot puis encoder la séquence PNG en H.264 avec FFmpeg.
+Pour reconstruire la scène depuis la racine, lancer `node tools/sprite/build.mjs bernard`. Le générateur remplace le personnage et sa démo. Reporter les ajustements dans le script avant de relancer. Pour la vidéo, enregistrer la démo en 960 × 540 à 30 images/s pendant 300 images avec le mode Movie Maker de Godot puis encoder la séquence PNG en H.264 avec FFmpeg.

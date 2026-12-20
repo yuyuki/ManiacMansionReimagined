@@ -15,3 +15,7 @@ Regles:
 - ne jamais ecraser les ressources originales;
 - produire les fichiers generes dans `assets/` ou un dossier temporaire explicite.
 
+
+## Personnages 2D
+
+[Générateur et contrôles visuels](sprite/README.md) pour les profils de Bernard, Jeff et des prochains personnages.

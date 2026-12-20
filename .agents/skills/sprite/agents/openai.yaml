@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sprite"
+  short_description: "Préparer un personnage 2D et vérifier sa marche dans Godot"
+  default_prompt: "Utilise $sprite pour préparer un personnage à partir de ses références."

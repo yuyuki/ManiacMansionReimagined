@@ -1,13 +1,15 @@
 extends Node2D
 
-const WALK_SPEED := 816.0 * 0.32
-const REST := 3.0
-const TRAVEL := 2.0
+@export var stride: float
+@onready var player: AnimationPlayer = $Actor/AnimationPlayer
+@onready var rest := player.get_animation("idle").length
+@onready var travel := player.get_animation("walk").length * 2.0
+@onready var speed := 2.0 * stride / travel
 var elapsed := 0.0
 var direction := 1.0
 
 func _ready() -> void:
-    $Bernard.position = Vector2(-WALK_SPEED * TRAVEL * 0.5, 220)
+    $Actor.position = Vector2(-speed * travel * 0.5, 220)
     get_viewport().size_changed.connect(layout)
     layout()
 
@@ -20,23 +22,23 @@ func layout() -> void:
 func _draw() -> void:
     draw_rect(Rect2(-2000,-1200,4000,2400), Color("efe7d9"))
     draw_rect(Rect2(-2000,191,4000,1000), Color("ded2be"))
-    draw_set_transform(Vector2($Bernard.position.x, 219), 0.0, Vector2(1, 0.09))
+    draw_set_transform(Vector2($Actor.position.x, 219), 0.0, Vector2(1, 0.09))
     draw_circle(Vector2.ZERO, 99, Color("46384920"))
     draw_circle(Vector2.ZERO, 68, Color("46384918"))
 
 func _process(delta: float) -> void:
     elapsed += delta
-    if elapsed >= REST + TRAVEL:
-        elapsed -= REST + TRAVEL
+    if elapsed >= rest + travel:
+        elapsed -= rest + travel
         direction *= -1.0
-    var player: AnimationPlayer = $Bernard/AnimationPlayer
-    var clip := &"walk" if elapsed >= REST else &"idle"
+
+    var clip := &"walk" if elapsed >= rest else &"idle"
     if player.current_animation != clip:
         player.play(clip, 0.15)
         if clip == &"walk":
             # Blend around the passing pose with the support foot under the hip.
             player.seek(0.175, true)
     if elapsed > 0.5:
-        $Bernard.scale.x = direction
-    $Bernard.position = Vector2(direction * WALK_SPEED * (maxf(0, elapsed - REST) - TRAVEL * 0.5), 220)
+        $Actor.scale.x = direction
+    $Actor.position = Vector2(direction * speed * (maxf(0, elapsed - rest) - travel * 0.5), 220)
     queue_redraw()
