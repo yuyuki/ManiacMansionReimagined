@@ -8,3 +8,12 @@
 - [Fiche de fabrication](../../../docs/specs/2026-12-20-animation-personnages-2d.md) et [aperçu](../../../docs/bernard-profile.md).
 
 Conserver les originaux de `Resources/`. Pour chaque nouveau personnage, créer un dossier distinct et préfixer les noms des références avec son identifiant.
+
+## Jeff
+
+- [Scène](jeff/jeff.tscn) · [Démo F6](jeff/demo.tscn) · [Vidéo](../../../docs/jeff-profile.mp4) · [Sources](references/jeff_sources/README.md).
+- Les pieds nus font partie des jambes. La poche du short est visible uniquement sur la face extérieure droite.
+
+## Autres personnages
+
+Utiliser la [skill sprite](../../../.agents/skills/sprite/SKILL.md) et le [générateur commun](../../../tools/sprite/README.md). Chaque personnage a son profil JSON.

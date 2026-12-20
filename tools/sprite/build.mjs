@@ -1,0 +1,221 @@
+import {readFileSync,writeFileSync} from "node:fs";
+
+const id=process.argv[2]?.toLowerCase();
+if(!id || !/^[a-z][a-z0-9_]*$/.test(id)) throw Error("Usage: node tools/sprite/build.mjs <id>");
+const cfg=JSON.parse(readFileSync(new URL(`profiles/${id}.json`,import.meta.url)));
+const {segment,armLength,footDepth,stride,soles,leftScale}=cfg;
+const out=new URL(`../../game/assets/sprites/${id}/`,import.meta.url);
+if(!/^[A-Za-z][A-Za-z0-9_]*$/.test(cfg.name) ||
+   ![segment,armLength,footDepth,stride,cfg.scale,cfg.cycle,cfg.rest].every(v=>Number.isFinite(v)&&v>0))
+  throw Error("Invalid profile name, length or duration");
+
+// Source pixels, origin on the floor below the hip. Local +Y along each limb.
+const {PI, sin, cos, acos, atan2, hypot} = Math;
+const fmt = n => +n.toFixed(5);
+const vec = (x,y) => `Vector2(${fmt(x)}, ${fmt(y)})`;
+const parts = ["head","torso","arm_right","arm_left","leg","leg_left","shoe","shoe_left"];
+let scene = "[gd_scene format=3]\n";
+for (const part of parts.filter(p=>!cfg.integratedFeet || !p.startsWith("shoe")))
+  scene += `\n[ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/${part}.png" id="${part}"]\n`;
+
+if(cfg.oppositeLeg) scene+=`
+[ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/leg_reverse.png" id="reverse"]
+[ext_resource type="Script" path="res://assets/sprites/side_texture.gd" id="side"]
+`;
+
+let nodes = `
+[node name="${cfg.name}" type="Node2D"]
+
+[node name="Skeleton" type="Skeleton2D" parent="."]
+scale = ${vec(cfg.scale,cfg.scale)}
+`;
+const paths = {}, origins = {Skeleton:[0,0]};
+function bone(name,parent,x,y,length) {
+  const path = paths[parent] ?? "Skeleton";
+  paths[name] = path+"/"+name;
+  origins[name] = [origins[parent][0]+x,origins[parent][1]+y];
+  nodes += `
+[node name="${name}" type="Bone2D" parent="${path}"]
+position = ${vec(x,y)}
+rest = Transform2D(1, 0, 0, 1, ${x}, ${y})
+auto_calculate_length_and_angle = false
+bone_angle = ${length<0?-1.570796:1.570796}
+length = ${Math.abs(length)}
+`;
+}
+function sprite(parent,part,x,y,z,scale=[1,1]) {
+  nodes += `
+[node name="Art" type="Sprite2D" parent="${paths[parent]}"]
+z_index = ${z+4}
+texture = ExtResource("${part}")
+centered = false
+scale = ${vec(...scale)}
+position = ${vec(-x*scale[0],-y*scale[1])}
+`;
+}
+
+// Horizontal strips, blended across the joint. Rest vertices in skeleton space.
+function skin(upper,lower,part,w,h,px,py,z,foot=null) {
+  const [x,y] = origins[upper], joint = origins[lower][1]-y+py;
+  const points=[], uv=[], strips=[], weights=[], footWeights=[], colors=[], waistWeights=[];
+  const front=foot==="FootR";
+  const columns=foot?[0,px-52,px,px+52,w]:[0,w];
+  const rows=[0,joint-80,joint-40,joint,joint+40,joint+80].map(dy=>[dy]);
+  // The top of the visible thigh follows the belt, then blends into the swinging leg.
+  // Texture row -> belt weight and width relative to the original thigh.
+  const hipProfile=new Map(cfg.hipProfile);
+  if(front) rows.splice(0,1,...Array.from(hipProfile.keys(),v=>[v]));
+  // UV row, foot influence, side shift, flare, slope, rear/centre/front light.
+  const hemLift=foot?cfg.hemLift[foot.at(-1)]:0;
+  if(foot) rows.push(...cfg.ankleRows);
+  else rows.push([h]);
+  for(const [dy,influence=0,shift=0,flare=1,slope=0,light=[1,1,1]] of rows) {
+    const start=weights.length;
+    if(dy<0 || dy>h || (start && dy<=uv.at(-1))) throw Error("Invalid mesh row "+part+" "+dy);
+    const [waist,width]=front && hipProfile.has(dy)?hipProfile.get(dy):[0,flare];
+    for(const dx of columns) {
+      const side=Math.max(-1,Math.min(1,(dx-px)/52));
+      const shade=light[1+Math.sign(side)];
+      const lift=foot?hemLift*Math.max(0,Math.min(1,(dy-394)/160)):0;
+      const instep=slope*Math.max(0,side);
+      const offsetX=shift+(dx-px)*width-waist*cfg.waist[0];
+      const offsetY=dy-py-lift+instep-waist*cfg.waist[1];
+      points.push(fmt(x+offsetX),fmt(y+offsetY));
+      waistWeights.push(waist);
+      uv.push(dx,dy);
+      colors.push(shade,shade,shade,1);
+      footWeights.push(influence);
+      weights.push(Math.max(0,Math.min(1,0.5+(dy-joint)/120)));
+      const i=weights.length-1, prev=i-columns.length;
+      if(start && i>start) strips.push(`PackedInt32Array(${prev-1},${prev},${i},${i-1})`);
+    }
+  }
+  if(weights.some((v,i)=>v<footWeights[i] || v+waistWeights[i]>1))
+    throw Error("Overlapping joint weights: "+part);
+  const bind=(name,ws)=>`NodePath("${paths[name].slice(9)}"), PackedFloat32Array(${ws.map(fmt)})`;
+  const bindings=[bind(upper,weights.map((v,i)=>1-v-waistWeights[i])),bind(lower,weights.map((v,i)=>v-footWeights[i]))];
+  if(front) bindings.push(bind("Chest",waistWeights));
+  if(foot) bindings.push(bind(foot,footWeights));
+  nodes += `
+[node name="${part}" type="Polygon2D" parent="Skeleton"]
+z_index = ${z+4}
+texture = ExtResource("${part}")
+skeleton = NodePath("..")
+polygon = PackedVector2Array(${points})
+uv = PackedVector2Array(${uv})
+polygons = [${strips}]
+bones = [${bindings}]
+${front && cfg.oppositeLeg?'script = ExtResource("side")\nleft_facing = ExtResource("reverse")\n':""}${foot?`vertex_colors = PackedColorArray(${colors})`:""}
+`;
+}
+bone("Hip","Skeleton",0,-(2*segment+footDepth-7),80);
+bone("Chest","Hip",0,-55,-355);
+bone("Head","Chest",...cfg.headOffset,-300);
+// Follow the slanted lower edge of the belt. The thigh supplies the pocket.
+nodes+=`
+[node name="Art" type="Polygon2D" parent="${paths.Chest}"]
+z_index = 7
+texture = ExtResource("torso")
+polygon = PackedVector2Array(${cfg.torsoUV.map((v,i)=>v-cfg.torso[i%2])})
+uv = PackedVector2Array(${cfg.torsoUV})
+`;
+sprite("Head","head",...cfg.head,cfg.headLayer);
+for(const near of [false,true]) {
+  const s=near?"R":"L";
+  bone("Thigh"+s,"Hip",0,0,segment);
+  bone("Shin"+s,"Thigh"+s,0,segment,segment);
+  bone("Foot"+s,"Shin"+s,0,segment,footDepth);
+  if(!cfg.integratedFeet) {
+    if(near) sprite("FootR","shoe",...cfg.feet.R,1);
+    else sprite("FootL","shoe_left",...cfg.feet.L,-3,leftScale);
+  }
+  skin("Thigh"+s,"Shin"+s,near?"leg":"leg_left",...cfg.leg,near?2:-2,"Foot"+s);
+  bone("Arm"+s,"Chest",...cfg.shoulders[s],armLength);
+  bone("Forearm"+s,"Arm"+s,0,armLength,220);
+  skin("Arm"+s,"Forearm"+s,near?"arm_right":"arm_left",...cfg.arms[s],near?5:-4);
+}
+
+// 24 poses adapted from bernard_walk_right_v4.png for 265 px leg segments.
+// The pelvis drops after impact and rises over the supporting leg.
+const pelvis=[571,568,565,567,575,584,590,592,589,582,576,573];
+const contact=[-.27,-.13,0,0,0,0,0,0,0,0,.03,.11,.25,.42];
+// Ankle X, sole clearance and pitch during recovery.
+const recovery=[
+  [-209,7,.58],[-201,21,.70],[-168,38,.74],[-111,55,.63],
+  [-38,64,.46],[45,58,.28],[122,43,.08],[181,29,-.10],
+  [213,18,-.23],[207,10,-.30]
+];
+function step(frame,s) {
+  let [x,lift,pitch]=recovery[frame-contact.length] ?? [stride*(.25-frame/24),0,contact[frame]];
+  if(frame>=contact.length) x*=stride/816;
+  const depth=Math.max(...soles[s].map(([u,v])=>u*sin(pitch)+v*cos(pitch)));
+  // Integrate the rolling radius while the sole is planted.
+  if(frame<contact.length) x+=pitch*(footDepth+Math.abs(pitch)*(pitch<0?30:82));
+  return [x,-depth-lift,pitch];
+}
+
+function pose(t,walk) {
+  const a=2*PI*t, breath=sin(a);
+  const frame=Math.round(t*24);
+  const hip=-(2*segment+footDepth)+(walk?595-pelvis[frame%12]+(cfg.hipDrop??0):2);
+  const chest=walk?cfg.lean+0.016*sin(2*a):0.012*breath;
+  const p={"Hip:position":vec(0,hip),"Chest:position":vec(0,-55+(walk?0:-cfg.breath*breath)),
+    "Chest:rotation":chest,"Head:rotation":walk?-0.045+0.023*sin(2*a-1):0.022*sin(a-0.8)};
+  for(const s of ["R","L"]) {
+    const side=s==="R"?1:-1;
+    const phase=(frame+(side<0?12:0))%24;
+    const [x,y,pitch]=walk?step(phase,s):[-side*cfg.stance,-footDepth,0];
+    if(hypot(x,y-hip)>2*segment) throw Error(`Unreachable ankle: ${s} frame ${phase}`);
+    const dy=y-hip, bend=acos(Math.min(1,hypot(x,dy)/(2*segment)));
+    const thigh=-atan2(x,dy)-bend;
+    p["Thigh"+s+":rotation"]=thigh;
+    p["Shin"+s+":rotation"]=2*bend;
+    p["Foot"+s+":rotation"]=pitch-thigh-2*bend;
+    p["Arm"+s+":rotation"]=(walk?0.13+side*cfg.armSwing*cos(a-0.15):0.075+side*0.068+0.02*breath)-chest;
+    p["Forearm"+s+":rotation"]=walk?-0.24+side*0.15*cos(a-0.58):-0.14-0.03*breath;
+  }
+  return p;
+}
+function clip(name,duration,count,walk) {
+  const frames=Array.from({length:count+1},(_,i)=>pose((i%count)/count,walk));
+  scene+=`
+[sub_resource type="Animation" id="${name}"]
+resource_name = "${name}"
+length = ${duration}
+loop_mode = 1
+`;
+  Object.keys(frames[0]).forEach((key,i)=>{
+    const [bone,prop]=key.split(":");
+    const tr="tracks/"+i;
+    const times=frames.map((_,j)=>fmt(j*duration/count));
+    const values=frames.map(f=>typeof f[key]==="string"?f[key]:fmt(f[key]));
+    scene+=`${tr}/type = "value"
+${tr}/path = NodePath("${paths[bone]}:${prop}")
+${tr}/interp = 1
+${tr}/keys = {"times": PackedFloat32Array(${times}), "transitions": PackedFloat32Array(${frames.map(()=>1)}), "update": 0, "values": [${values}]}
+`;
+  });
+}
+clip("idle",cfg.rest,16,false);
+clip("walk",cfg.cycle,24,true);
+scene+=`
+[sub_resource type="AnimationLibrary" id="clips"]
+_data = {&"idle": SubResource("idle"), &"walk": SubResource("walk")}
+`+nodes+`
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("clips")}
+autoplay = "idle"
+playback_default_blend_time = 0.15
+`;
+writeFileSync(new URL(id+".tscn",out),scene);
+writeFileSync(new URL("demo.tscn",out),`[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/sprites/${id}/${id}.tscn" id="1"]
+[ext_resource type="Script" path="res://assets/sprites/demo.gd" id="2"]
+
+[node name="Demo" type="Node2D"]
+script = ExtResource("2")
+stride = ${fmt(stride*cfg.scale)}
+
+[node name="Actor" parent="." instance=ExtResource("1")]
+`);
