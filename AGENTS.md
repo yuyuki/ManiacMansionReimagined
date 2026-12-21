@@ -25,13 +25,13 @@ Pour une évolution sans consigne explicite sur le mode ou l’agent, présenter
 - Skills ciblés dans `.agents/skills/<nom>/SKILL.md` selon le besoin. Avec Bob, Spock consulte les guides pendant l’analyse et la mise en œuvre attend l’accord sur la spec.
   - Code — `godot-csharp`, `csharp-code`, `csharp-project`, `architecture-decision`, `performance`
   - Jeu — `game-design`, `game-animation`, `asset-pipeline`, `localization`, `npc-ai`
-  - Personnages 2D — traiter le texte `/sprite <nom>` comme un appel à la [skill sprite](.agents/skills/sprite/SKILL.md), par exemple `$sprite Jeff`. Pour le repos et la marche de profil, suivre les [poses utiles](tools/sprite/README.md#poses-utiles) et `game-animation`. Réutiliser les pièces existantes. Aucun cycle dessiné à demander.
+  - Personnages 2D — traiter le texte `/sprite <nom>` comme un appel à la [skill sprite](.agents/skills/sprite/SKILL.md), par exemple `$sprite Jeff`. Pour le repos et la marche de profil, suivre les [poses utiles](tools/sprite/README.md#poses-utiles) et `game-animation`. Réutiliser les pièces existantes. Pour une marche standard, ne demander ni cycle dessiné ni vues déjà disponibles. Le profil droit peut être préparé à partir du modèle fourni. Les autres morphologies et actions exigent une analyse des appuis et des gestes.
   - Livraison — `testing`, `code-review`, `git-workflow`
 - [Publication](docs/releases.md) — tag par le responsable. `changelog` uniquement après tag stable sur la ligne principale de main. Relire la PR du README proposée.
 
 ## Workflow avec Bob uniquement
 
-1. Lire [spec](.agents/skills/spec/SKILL.md). Rédiger dans `docs/specs/` selon le [modèle](.agents/skills/spec/spec-template.md). Comportements observables, exclusions, critères, décisions, hypothèses et questions.
+1. Bob confie la rédaction à Spock, qui lit [spec](.agents/skills/spec/SKILL.md) et rédige dans `docs/specs/` selon le [modèle](.agents/skills/spec/spec-template.md). Comportements observables, exclusions, critères, décisions, hypothèses et questions.
 2. Présenter cas concrets et compromis. **Attendre l’accord humain explicite avant mise en œuvre.** Réviser et représenter si nécessaire. Dater et consigner l’accord, le conserver à périmètre identique. Revalider les changements.
 3. Appliquer les skills utiles, réaliser et vérifier par étapes. Délégations autorisées et nécessaires uniquement.
 

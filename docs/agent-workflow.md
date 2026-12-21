@@ -28,7 +28,7 @@ Ouvrir une session locale Codex depuis la racine du dépôt. Les cinq fichiers T
 
 Versions relevées lors de l’installation le 18 décembre 2026 : Codex CLI `0.179.0-alpha.5.1`, GitHub CLI `2.106.0`. L’aide de `gh stack init` confirme la création locale avec `--base` et celle de `gh stack submit` confirme que `--auto` crée des PR en brouillon. Bob vérifie la disponibilité de ces commandes et les droits sur le dépôt cible à chaque mission F3.
 
-Si le moteur ne permet pas à un sous-agent Bob de déléguer à son tour, utiliser la session parente comme relais pour les appels nommés sur demande de Bob et pour lui communiquer leurs transmissions. Si les agents personnalisés sont absents de l’inventaire, rafraîchir la session et vérifier la racine du projet. Si la limitation persiste, demander un choix sur les étapes manuelles avant d’avancer.
+Si le moteur ne permet pas à un sous-agent Bob de déléguer à son tour, signaler la limite et obtenir l’accord de l’utilisateur avant d’utiliser la session parente comme relais pour les appels nommés sur demande de Bob et pour lui communiquer leurs transmissions. Si les agents personnalisés sont absents de l’inventaire, rafraîchir la session et vérifier la racine du projet. Si la limitation persiste, demander un choix sur les étapes manuelles avant d’avancer.
 
 ### Exemples de demandes
 
@@ -101,7 +101,7 @@ flowchart TD
     L -->|Cycle supplémentaire| J
     L -->|Périmètre révisé| C
     L -->|Arrêt| M[Bob expose les risques]
-    I --> N{Livraison F3 autorisée ?}
+    I --> N{Publication des PR autorisée ?}
     N -->|Oui| O[Bob vérifie la pile et publie les PR brouillons]
     N -->|Non| P[Bob synthétise]
     O --> P
