@@ -14,6 +14,10 @@ Conserver les originaux de `Resources/`. Pour chaque nouveau personnage, créer 
 - [Scène](jeff/jeff.tscn) · [Démo F6](jeff/demo.tscn) · [Vidéo](../../../docs/jeff-profile.mp4) · [Sources](references/jeff_sources/README.md).
 - Les pieds nus font partie des jambes. La poche du short est visible uniquement sur la face extérieure droite.
 
+## Dave
+
+- [Scène](dave/dave.tscn) · [Démo F6](dave/demo.tscn) · [Sources](references/dave_sources/README.md).
+
 ## Autres personnages
 
-Utiliser la [skill sprite](../../../.agents/skills/sprite/SKILL.md) et le [générateur commun](../../../tools/sprite/README.md). Chaque personnage a son profil JSON.
+Utiliser la [skill sprite](../../../.agents/skills/sprite/SKILL.md) et le [générateur commun](../../../tools/sprite/README.md). Chaque personnage a son profil JSON. Consulter les [poses utiles](../../../tools/sprite/README.md#poses-utiles) avant de demander des dessins.

@@ -5,6 +5,8 @@ description: "Définir et exécuter des tests de régression, d’intégration G
 
 # Vérifier un changement
 
+En mode direct, exécuter les vérifications disponibles. Dans le cadre des agents nommés, R2D2 prépare les tests et l’utilisateur les exécute, y compris les contrôles de rendu Godot. Ne déclarer un résultat que sur preuve.
+
 Pour chaque critère, écrire un scénario « Étant donné… Quand… Alors… ». Déduire l’attendu de la spécification ou d’une observation indépendante. Avant une correction, reproduire l’échec si possible. Pour une refactorisation, enregistrer le comportement existant.
 
 | Risque | Contrôle le plus direct |

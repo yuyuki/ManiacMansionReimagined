@@ -12,7 +12,7 @@ Le premier livrable couvre le profil droit, son miroir gauche si le costume le p
 
 ```mermaid
 flowchart TD
-    A[Modèle du personnage] --> B[Profil au repos et contact]
+    A[Modèle du personnage] --> B[Profil au repos et contact si disponible]
     B --> C[Atlas et variantes des côtés cachés]
     C --> D[PNG détourés et pivots mesurés]
     D --> E[Squelette et maillages]
@@ -30,7 +30,9 @@ flowchart TD
 
 Déposer les références sous `game/assets/sprites/references/`. Préfixer chaque nom par l’identifiant stable du personnage. Noter le chemin complet, la version choisie, l’auteur, les droits connus et le rôle de chaque fichier. Vérifier visuellement les homonymes. Conserver les sources originales dans `Resources/` sans les modifier.
 
-| Image attendue | Exemple exact | Ce qu’on doit pouvoir y lire |
+Pour les nouvelles créations, voir les [poses utiles](../../tools/sprite/README.md#poses-utiles). Le tableau recense les références de Bernard. Il ne constitue pas une liste de dessins à fournir pour chaque personnage.
+
+| Référence de Bernard | Exemple exact | Ce qu’on doit pouvoir y lire |
 |---|---|---|
 | Modèle de face, profil droit strict, dos | [Turnaround V3](../../game/assets/sprites/references/bernard_turnaround_concept_v3.png) · 2172 × 724 | Même échelle, ligne de sol, proportions, palette, coiffure, accessoires, ceinture et hauteur des ourlets. Une pose en T ne décrit pas le bras pendant la marche. |
 | Contact de profil en pied | [Contact V1](../../game/assets/sprites/references/bernard_walk_right_contact_v1.png) · 1024 × 1536 | Talon avant, pointe arrière, bras opposés aux jambes, position du bassin, pli du genou, forme de la manche. |
@@ -39,14 +41,14 @@ Déposer les références sous `game/assets/sprites/references/`. Préfixer chaq
 | Détails des faces masquées | [Paume](../../game/assets/sprites/references/bernard_sources/arm_left_palm_raw.png) · [Chaussure intérieure](../../game/assets/sprites/references/bernard_sources/shoe_left_raw.png) | Vérifier le pouce, les doigts, les coutures et les semelles. Demander une vue opposée si une asymétrie change le dessin. |
 | Pièces séparées à découper | [Atlas source](../../game/assets/sprites/references/bernard_sources/parts.png) · 2172 × 724 | Tête avec cou, torse sans bras, bras avec main et manche, jambe avec ourlet, chaussure à plat. Pièces droites, sans chevauchement ni ombre portée, fond transparent. |
 
-**Pour lancer un autre personnage**, fournir son modèle et son contact. Le cycle V4 peut servir de référence de mouvement. Produire ensuite le repos, l’atlas et les vues manquantes. Si le personnage boite, porte une charge ou a une morphologie très différente, utiliser un cycle adapté. Pour une jupe, une cape ou des cheveux longs, prévoir des calques supplémentaires et préciser ce qu’ils recouvrent.
+**Pour lancer un autre bipède**, partir du profil droit au repos. Si le contact manque, examiner celui du premier rendu. Le cycle V4 sert de référence de mouvement. Si le personnage boite, porte une charge ou a une morphologie très différente, utiliser un cycle adapté. Pour une jupe, une cape ou des cheveux longs, prévoir des calques supplémentaires et préciser ce qu’ils recouvrent.
 
 En cas de divergence, suivre le modèle pour l’identité, le contact pour la silhouette en mouvement et le cycle pour la chronologie. Relever les tailles sur les pièces réellement détourées. Une mesure prise sur la planche V4 ne se transpose pas directement dans le squelette.
 
 ## 3. Préparation et traçabilité
 
 1. Choisir un identifiant sans espace, par exemple `<id>`. Créer `references/<id>_sources/`, `game/assets/sprites/<id>/parts/` et `tools/sprite/profiles/<id>.json`. Les références et les essais ne doivent pas être chargés par le personnage.
-2. Préparer les dessins manuellement ou avec un outil d’image. Pour une génération assistée, fournir le modèle et la pose de contact. Demander un seul atlas, puis les faces manquantes. Vérifier chaque main, chaque chaussure et l’absence de morceau voisin. Conserver les entrées retenues, l’outil, la version, les consignes et la graine si disponible. Les sorties génératives peuvent varier. Les [consignes historiques FR/EN](../../game/assets/sprites/references/bernard_sources/README.md) et les [références de pose](../../game/assets/sprites/references/bernard_turnaround_concept_v3.md) documentent Bernard.
+2. Préparer les dessins manuellement ou avec un outil d’image. Pour une génération assistée, utiliser le profil et, si disponible, la pose de contact. Demander un seul atlas, puis les faces manquantes. Vérifier chaque main, chaque chaussure et l’absence de morceau voisin. Conserver les entrées retenues, l’outil, la version, les consignes et la graine si disponible. Les sorties génératives peuvent varier. Les [consignes historiques FR/EN](../../game/assets/sprites/references/bernard_sources/README.md) et les [références de pose](../../game/assets/sprites/references/bernard_turnaround_concept_v3.md) documentent Bernard.
 3. Définir les rectangles en pixels depuis le coin supérieur gauche, droite et bas exclus. Exporter en PNG RGBA. Contrôler l’alpha sur fond clair et sombre. Une pièce vide, coupée, contaminée par un fond ou une ombre au sol doit être reprise. Après un recadrage, soustraire l’origine du rectangle au pivot. Après redimensionnement, multiplier aussi le pivot par chaque facteur.
 4. Comparer les dimensions **visibles** des côtés au seuil alpha 128. Deux canevas de même largeur peuvent contenir des chaussures de tailles différentes. Pour Bernard, la chaussure arrière est corrigée par (274/245, 117/106). Conserver le dessin de sa face intérieure et recalculer la semelle après mise à l’échelle.
 
@@ -94,7 +96,7 @@ Boucle de 3 s, 16 intervalles et une clé de fermeture identique au début. Bass
 
 ### Marche
 
-La racine reste sur place pendant le clip. L’animation dure 1 s avec 24 intervalles, interpolation linéaire et copie de la première pose à 1 s. La gauche est décalée de 12 poses. Pour lire la planche, ajouter 1 à l’indice du code.
+La racine reste sur place pendant le clip. Pour Bernard, la marche dure 1 s avec 24 intervalles, interpolation linéaire et copie de la première pose à 1 s. La gauche est décalée de 12 poses. Pour lire la planche, ajouter 1 à l’indice du code.
 
 | Indices du pied droit | Mouvement à reproduire |
 |---|---|
@@ -120,7 +122,7 @@ Pour chaque pose, calculer dans cet ordre les valeurs suivantes.
 [CharacterView](../../game/scripts/Characters/CharacterView.cs) porte le mouvement. Dans [main.tscn](../../game/scenes/main.tscn), le nœud Bernard est un Node2D avec ce script. Son champ `Rig` pointe sur l’instance enfant de [bernard.tscn](../../game/assets/sprites/bernard/bernard.tscn). Ne pas instancier la démo dans la pièce. Elle possède son propre déplacement.
 
 - Exporter `Stride`, la distance parcourue pendant un cycle complet dans les coordonnées de la pièce. Pour Bernard, 34 × 24 × 0,32 = **261,12 px**. La vitesse vaut Stride divisé par la durée de `walk`. Une modification de l’échelle du dessin exige de recalculer Stride. Le redimensionnement de la fenêtre est déjà géré par RoomView.
-- Lancer `idle` au démarrage. Au premier déplacement, jouer `walk` à partir de 0,175 s pour passer près de l’appui central. Fondu par défaut de 0,15 s. Lors d’un autre clic en marche, conserver le temps du clip. Inverser seulement le X de Rig pour la gauche. En fin de trajet, laisser AnimationPlayer continuer le repos.
+- Lancer `idle` au démarrage. Au premier déplacement, jouer `walk` à partir de 0,175 s pour passer près de l’appui central. Fondu par défaut de 0,15 s. Lors d’un autre clic en marche, conserver le temps du clip. Inverser le X de Rig pour la gauche et appliquer les variantes asymétriques prévues par le profil. En fin de trajet, laisser AnimationPlayer continuer le repos.
 - Le miroir échange visuellement les côtés. Prévoir des dessins gauches si le personnage porte du texte ou un objet qui doit rester du même côté anatomique.
 - Pour essayer un autre modèle dans la même pièce, changer l’instance enfant et la foulée. `Main.cs` cherche encore le nœud nommé Bernard. Pour plusieurs personnages sélectionnables, prévoir séparément le choix du personnage actif.
 
@@ -141,7 +143,7 @@ dotnet build game/ManiacMansionReimagined.csproj --no-restore
 
 | Ordre | Données à fournir | Vérification avant la suite |
 |---|---|---|
-| 1. Identité | Identifiant, modèle, contact, cycle, repos, provenance, accessoires asymétriques | Présenter les vues à même hauteur et relever les écarts |
+| 1. Identité | Identifiant, profil au repos, provenance, asymétries, contact et cycle si disponibles | Présenter les vues à même hauteur et relever les écarts |
 | 2. Découpe | Sources, rectangles, dimensions visibles, pivots, côtés proche et éloigné | Huit pièces de base ou équivalent adapté, aucune zone vide involontaire |
 | 3. Squelette | Échelle, longueurs, positions locales, ordre Z, rangées de poids, découpe de ceinture | Repos de profil conforme, sans couture ouverte |
 | 4. Mouvement | Durées, décalage gauche, trajectoires, contour des deux semelles, amplitude du bras | Deux cycles lisibles sans rupture au raccord |

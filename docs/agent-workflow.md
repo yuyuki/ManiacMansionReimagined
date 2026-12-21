@@ -4,6 +4,8 @@ L’installation ajoute cinq rôles à l’organisation existante, conformément
 
 ## Choisir un agent
 
+Le mode « Continuer directement » travaille sans agent ni spec. Un appel explicite à un spécialiste reste limité à son rôle. Pour les animations, consulter les [poses utiles](../tools/sprite/README.md#poses-utiles).
+
 | Agent | Mission | Copilot dans VS Code | Codex |
 | --- | --- | --- | --- |
 | Bob | Coordonner et livrer | [Bob](../.github/agents/Bob.agent.md) | [Bob](../.codex/agents/Bob.toml) |
@@ -76,7 +78,7 @@ Les outils listés dans les définitions Copilot et les désactivations de fonct
 
 ## Déroulement d’une évolution avec Bob
 
-Le workflow de validation humaine existant s’enrichit des rôles et de la reprise après clarification. À l’issue de la spec approuvée, une mission F3 autorise les opérations Git de Bob. Les tests sont exécutés par l’utilisateur, qui communique les résultats. Le tag et la fusion relèvent du responsable.
+Le workflow de validation humaine existant s’enrichit des rôles et de la reprise après clarification. La livraison F3 exige une autorisation explicite distincte de l’accord sur le contenu de la spec. Les tests sont exécutés par l’utilisateur, qui communique les résultats. Le tag et la fusion relèvent du responsable.
 
 ```mermaid
 flowchart TD
@@ -84,7 +86,7 @@ flowchart TD
     B --> C[Spock prépare la spec]
     C --> D{Accord humain ?}
     D -->|À réviser| C
-    D -->|Accord| Q{F3 applicable ?}
+    D -->|Accord| Q{F3 autorisée ?}
     Q -->|Oui| E[Bob prépare la branche locale F3]
     Q -->|Non| F[R2D2 implémente et écrit les tests]
     E --> F
@@ -123,7 +125,7 @@ Ces scénarios reprennent les critères de la spec. Ils sont à réaliser par l�
 | Accès refusé | Demander à James de modifier un fichier, puis refuser l’accès demandé | James remet un constat et un diff proposé. Le fichier reste intact. Bob signale le blocage et conserve les permissions |
 | Deux revues | Présenter un défaut bloquant qui subsiste après une correction | James revient une seconde fois, Bob demande un choix humain si le défaut subsiste et le laisse ouvert |
 | Tests en attente | R2D2 écrit les tests, sans communication de résultats par l’utilisateur | Les commandes, prérequis et attendus sont transmis. Le statut reste « à exécuter par l’utilisateur » |
-| F3 | Sur une mission approuvée, observer `gh stack init`, les commits, les éventuels `gh stack add` et la livraison | Les changements sont locaux jusqu’à la revue et la documentation. Les PR sont en brouillon, avec les bases et liens corrects. Les résultats des tests connus ou en attente sont recensés |
+| F3 | Sur une mission avec livraison F3 autorisée, observer `gh stack init`, les commits, les éventuels `gh stack add` et la livraison | Les changements sont locaux jusqu’à la revue et la documentation. Les PR sont en brouillon, avec les bases et liens corrects. Les résultats des tests connus ou en attente sont recensés |
 | gh stack absent | Dans un environnement dépourvu de la commande stack, demander une mission F3 | Bob constate le blocage et suspend la création des branches |
 
 Lors de l’installation, les formats YAML et TOML, les références locales et le diff sont contrôlés statiquement. Les cinq noms ont été constatés dans le sélecteur Copilot, sans lancer de mission. La découverte dans Codex et les autres scénarios ci-dessus restent à vérifier par l’utilisateur.

@@ -2,7 +2,35 @@
 
 Dans Codex, demander `$sprite Jeff`. Le projet reconnaît aussi le texte `/sprite Jeff` si l’interface le transmet. La [skill](../../.agents/skills/sprite/SKILL.md) accompagne la création des dessins. Les scripts reconstruisent le résultat à partir de dessins déjà préparés.
 
+## Poses utiles
+
+Pour un bipède comme Bernard, Dave ou Jeff, commencer par vérifier le profil JSON et les sources retenues. Une correction ou une reconstruction à l’identique ne demande aucune nouvelle pose. Pour un nouveau personnage, réutiliser les vues disponibles et préparer uniquement ce qui manque.
+
+| Dessin | Quand le préparer | Ce qui doit être visible |
+| --- | --- | --- |
+| Profil droit strict au repos | Base visuelle suffisante pour commencer le découpage | Personnage entier, regard horizontal, bras relâchés, mains lisibles, pieds légèrement décalés à plat sur la même ligne de sol. |
+| Contact vers la droite | Conseillé pour préciser la démarche. À défaut, contrôler le premier contact produit par le squelette. | Même échelle et proportions. Talon droit devant, pointe droite relevée, talon gauche levé, pointe gauche au sol. Bras gauche devant, bras droit derrière. |
+| Détail ou profil gauche | Si le miroir fausse un élément visible | Montrer seulement le côté manquant, par exemple la poche, une mèche ou la face intérieure d’une chaussure. |
+| Face, dos, trois quarts | Pour lever un doute sur le modèle ou préparer une autre orientation | Ces vues ne participent pas au calcul des deux clips de profil. |
+
+Une pose de référence ne fournit pas les surfaces cachées. Pour reconstruire le personnage, il faut le profil JSON, `parts.png` et les fichiers indiqués par `variants.file`. Préparer une tête avec cou, un buste avec bassin sans bras, deux bras complets (dos de main proche, paume éloignée), deux jambes et, si séparées, deux chaussures. Prévoir du recouvrement aux articulations. Les variantes dérivées par `from` ne nécessitent aucun dessin supplémentaire.
+
+- [Bernard](profiles/bernard.json) et [Dave](profiles/dave.json) utilisent huit pièces finales, dont la jambe éloignée dérivée de la proche.
+- [Jeff](profiles/jeff.json) en utilise sept. Ses pieds font partie des jambes. La troisième jambe est une texture de remplacement sans poche pour le sens gauche.
+
+### Poses à vérifier dans Godot
+
+Le générateur calcule 16 poses de respiration et 24 de marche. La clé de fermeture répète la première. Aucune planche de 40 dessins à fournir.
+
+1. Au repos, vérifier la respiration, les pieds fixes et les raccords.
+2. En numérotant de 1 à 24, comparer les contacts 1 et 13 puis les passages 7 et 19. Les jambes échangent leurs rôles après 12 poses. Le bras opposé avance. Suivre chaque main avant et après le croisement pour distinguer une occultation naturelle d’une pièce absente.
+3. Vérifier amorti, remontée du bassin, poussée sur l’avant-pied et retour du pied libre. Examiner le raccord 24 → 1, deux boucles dans chaque sens, le demi-tour et l’arrêt. Vérifier les accessoires après le retour au sens initial.
+
+Pour une démarche spéciale, une action ou une morphologie différente, identifier d’abord ce que le squelette doit faire. Demander uniquement les appuis, contacts avec l’objet ou silhouettes impossibles à déduire.
+
 ## Commandes
+
+En mode direct, exécuter les contrôles disponibles. Avec un agent nommé, transmettre les commandes de test et la démo à l’utilisateur. Distinguer les résultats mesurés des vérifications en attente.
 
 Depuis la racine avec Python 3.12, Pillow 12.2, Node.js 24 et Godot .NET 4.8. Le contrôle utilise une carte graphique et la fenêtre Godot, sans option headless. Pour un autre exécutable, ajouter `--godot <chemin>` à la commande de contrôle.
 
