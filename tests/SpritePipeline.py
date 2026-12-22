@@ -93,6 +93,8 @@ def main():
                         "build.mjs", "invalid profile field 'farHipOffset'", name="wendy")
         invalid_profile(workspace, "inverted kneecap weights", lambda p: p["kneeWeights"].update(front=[0.2, 0.8]),
                         "build.mjs", "invalid profile field 'kneeWeights.front'", name="wendy")
+        invalid_profile(workspace, "rear hip weight above one", lambda p: p["hipProfile"][0][1].append(1.1),
+                        "build.mjs", "invalid profile field 'hipProfile[0].rear'", name="sandy")
         invalid_profile(workspace, "non-numeric arm angle", lambda p: p.update(walkArmAngle="forward"),
                         "build.mjs", "invalid profile field 'walkArmAngle'", name="sandy")
         for field in ("neckFade", "shoulderFade"):

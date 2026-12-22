@@ -1,5 +1,7 @@
 # Sandy · profil V2
 
+Pour contrôler le short, aligner les poses sur le bassin, masquer les bras et comparer le repos aux deux contacts et aux passages. Le contour arrière suit une courbe de Bézier cubique dans le repère du bassin, de la ceinture à l’ourlet, avec les points (−68, −82), (−99, −38), (−103, 12) et (−77, 70). Les rangées de `hipProfile` et `legUV` échantillonnent cette courbe. Le poids arrière décroît progressivement vers la cuisse pour laisser l’avant du short suivre le pas.
+
 [Modèle fourni](../sandy_turnaround_contact_v2.png) → ImageGen → [atlas RGBA](parts.png) → [profil](../../../../../tools/sprite/profiles/sandy.json) → [démo F6](../../sandy/demo.tscn).
 
 Le deuxième dessin donne les proportions au repos, le quatrième sert à comparer le contact. Le profil gauche utilise le miroir. Les deux bras ont des mains distinctes. Les jambes partagent le même dessin, assombri au second plan. Le profil aligne la rotule, conserve le pli arrière et redresse la basket par rapport au tibia pendant le retour libre.

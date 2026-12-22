@@ -71,7 +71,9 @@ if(!Array.isArray(cfg.hipProfile) || !cfg.hipProfile.length) invalid("hipProfile
 for(const [index,row] of cfg.hipProfile.entries()) {
   if(!Array.isArray(row) || row.length!==2) invalid(`hipProfile[${index}]`);
   finite(row[0],`hipProfile[${index}].y`);
-  tuple(row[1],2,`hipProfile[${index}].weightWidth`);
+  const rear=row[1]?.[2];
+  tuple(row[1],rear===undefined?2:3,`hipProfile[${index}].weightWidth`);
+  if(rear!==undefined && (rear<0 || rear>1)) invalid(`hipProfile[${index}].rear`);
 }
 if(!Array.isArray(cfg.ankleRows) || !cfg.ankleRows.length) invalid("ankleRows");
 for(const [index,row] of cfg.ankleRows.entries()) {
@@ -237,7 +239,7 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
     if(dy<=previousY || dy>h || v<0 || v>h || (start && v<=uv.at(-1)))
       throw Error("Invalid mesh row "+part+" "+dy);
     previousY=dy;
-    const [waist,width]=followWaist && hipProfile.has(dy)?hipProfile.get(dy):[0,flare];
+    const [waist,width,rearWaist=waist]=followWaist && hipProfile.has(dy)?hipProfile.get(dy):[0,flare];
     for(const dx of columns) {
       const side=Math.max(-1,Math.min(1,(dx-px)/52));
       const shade=light[1+Math.sign(side)];
@@ -246,7 +248,8 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
       const offsetX=shift+(dx-center)*width-waist*cfg.waist[0];
       const offsetY=dy-py-lift+instep-waist*cfg.waist[1];
       points.push(fmt(x+offsetX),fmt(y+offsetY));
-      waistWeights.push(waist);
+      // Stabilize the back of the shorts without pinning the front hem to the pelvis.
+      waistWeights.push(side<0 ? waist+(rearWaist-waist)*(-side) : waist);
       uv.push(dx,v);
       colors.push(shade,shade,shade,fade ? opacityAt(dy,fade) : 1);
       footWeights.push(influence);
