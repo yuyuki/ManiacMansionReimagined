@@ -37,6 +37,8 @@ def prepare(name, verify=False):
         required -= {"shoe", "shoe_left"}
     if config.get("oppositeHead"):
         required.add("head_reverse")
+    if config.get("oppositeTorso"):
+        required.add("torso_reverse")
     if config.get("oppositeLeg"):
         required.add("leg_reverse")
     crops, variants = config["crops"], config["variants"]
@@ -100,6 +102,9 @@ def prepare(name, verify=False):
                         pixels[x, y] = (round(r * factor), round(g * factor), round(b * factor), a)
         parts[key] = part
 
+    if config.get("oppositeTorso"):
+        if parts["torso_reverse"].size != parts["torso"].size:
+            raise ValueError("Both torsos must share the same UV canvas")
     if config.get("oppositeHead"):
         if parts["head_reverse"].size != parts["head"].size:
             raise ValueError("Both heads must share the same canvas")

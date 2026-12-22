@@ -49,6 +49,7 @@ for(const [index,row] of cfg.ankleRows.entries()) {
 }
 for(const field of ["hipShift","sway","hipDrop"]) if(field in cfg) finite(cfg[field],field);
 if(cfg.dropCurve!==undefined) tuple(cfg.dropCurve,12,"dropCurve");
+if(cfg.longCoat && !cfg.skirt) invalid("longCoat requires skirt");
 if(cfg.recovery!==undefined) {
   if(!Array.isArray(cfg.recovery) || cfg.recovery.length!==10) invalid("recovery");
   cfg.recovery.forEach((point,index)=>tuple(point,3,`recovery[${index}]`));
@@ -74,7 +75,7 @@ const fmt = n => {
 const vec = (x,y) => `Vector2(${fmt(x)}, ${fmt(y)})`;
 const parts = ["head","torso","arm_right","arm_left","leg","leg_left","shoe","shoe_left"];
 const requiredParts=parts.filter(p=>!cfg.integratedFeet || !p.startsWith("shoe"));
-for(const part of [...requiredParts,...(cfg.oppositeLeg?["leg_reverse"]:[]),...(cfg.oppositeHead?["head_reverse"]:[])])
+for(const part of [...requiredParts,...(cfg.oppositeLeg?["leg_reverse"]:[]),...(cfg.oppositeHead?["head_reverse"]:[]),...(cfg.oppositeTorso?["torso_reverse"]:[])])
   if(!existsSync(new URL(`parts/${part}.png`,out))) throw Error(`${id}: missing prepared part '${part}.png'`);
 let scene = "[gd_scene format=3]\n";
 for (const part of requiredParts)
@@ -84,7 +85,8 @@ if(cfg.oppositeLeg) scene+=`
 [ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/leg_reverse.png" id="reverse"]
 `;
 if(cfg.oppositeHead) scene+='[ext_resource type="Texture2D" path="res://assets/sprites/'+id+'/parts/head_reverse.png" id="reverse_head"]\n';
-if(cfg.oppositeHead || cfg.oppositeLeg) scene+='[ext_resource type="Script" path="res://assets/sprites/side_texture.gd" id="side"]\n';
+if(cfg.oppositeTorso) scene+='[ext_resource type="Texture2D" path="res://assets/sprites/'+id+'/parts/torso_reverse.png" id="reverse_torso"]\n';
+if(cfg.oppositeHead || cfg.oppositeLeg || (cfg.oppositeTorso && !cfg.skirt)) scene+='[ext_resource type="Script" path="res://assets/sprites/side_texture.gd" id="side"]\n';
 if(cfg.skirt) scene+='[ext_resource type="Script" path="res://assets/sprites/skirt.gd" id="skirt"]\n';
 
 let nodes = `
@@ -227,6 +229,11 @@ polygon = PackedVector2Array(${cfg.torsoUV.map((v,i)=>v-cfg.torso[i%2])})
 uv = PackedVector2Array(${cfg.torsoUV})
 `;
 if(cfg.skirt) nodes+='script = ExtResource("skirt")\n';
+if(cfg.longCoat) nodes+='long_coat = true\n';
+if(cfg.oppositeTorso) {
+  if(!cfg.skirt) nodes+='script = ExtResource("side")\n';
+  nodes+='left_facing = ExtResource("reverse_torso")\n';
+}
 sprite("Head","head",...cfg.head,cfg.headLayer);
 if(cfg.oppositeHead) nodes+='script = ExtResource("side")\nleft_facing = ExtResource("reverse_head")\n';
 for(const near of [false,true]) {
