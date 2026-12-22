@@ -8,30 +8,30 @@
 
 ## Choix du mode
 
-Question simple sans modification → réponse directe, sans agent ni spec.
+Question simple sans modification → réponse directe, sauf appel explicite à un agent.
 
 Pour une évolution sans consigne explicite sur le mode ou l’agent, présenter les deux options sous forme de **choix cliquables** si l’interface le permet, sinon en texte. Attendre la réponse.
 
 - **Bob** — workflow avec spec et validation humaine
 - **Continuer directement** — modèle actuel seul, aucun autre agent, aucune spec
 
-**Sans Bob, aucun appel à un autre agent, aucune spec, aucune validation de spec.** Respecter tout choix explicite sans redemander. En cas d’appel direct à un spécialiste, rester dans son rôle.
+**Continuer directement** exclut toute délégation et toute étape de spec. Un spécialiste nommé explicitement travaille seul dans les limites de son rôle. Spock peut rédiger une spec et R2D2 exige une spec approuvée. Respecter le mode choisi sans redemander.
 
 ## Règles communes
 
 - Si `.codegraph/` existe, utiliser CodeGraph avant toute recherche ou lecture de code. Sinon, inspection directe.
-- Vérifier le diff initial, préserver l’existant. Travail local par défaut. Branches et PR sur autorisation uniquement.
+- Vérifier le diff initial, préserver l’existant. Travail local par défaut. Respecter les opérations Git explicitement autorisées. Valider une spec ne vaut pas accord de publication.
 - Petits changements vérifiables. Reproduire les bugs si possible. Relire le diff, indiquer les critères couverts, résultats réels, hypothèses et risques.
-- Skills ciblés dans `.agents/skills/<nom>/SKILL.md` selon le besoin, après validation en mode Bob.
+- Skills ciblés dans `.agents/skills/<nom>/SKILL.md` selon le besoin. Avec Bob, Spock consulte les guides pendant l’analyse et la mise en œuvre attend l’accord sur la spec.
   - Code — `godot-csharp`, `csharp-code`, `csharp-project`, `architecture-decision`, `performance`
   - Jeu — `game-design`, `game-animation`, `asset-pipeline`, `localization`, `npc-ai`
-  - Personnages 2D — traiter le texte `/sprite <nom>` comme un appel à la [skill sprite](.agents/skills/sprite/SKILL.md), par exemple `$sprite Jeff`.
+  - Personnages 2D — traiter le texte `/sprite <nom>` comme un appel à la [skill sprite](.agents/skills/sprite/SKILL.md), par exemple `$sprite Jeff`. Pour le repos et la marche de profil, suivre les [poses utiles](tools/sprite/README.md#poses-utiles) et `game-animation`. Réutiliser les pièces existantes. Pour une marche standard, ne demander ni cycle dessiné ni vues déjà disponibles. Le profil droit peut être préparé à partir du modèle fourni. Les autres morphologies et actions exigent une analyse des appuis et des gestes.
   - Livraison — `testing`, `code-review`, `git-workflow`
 - [Publication](docs/releases.md) — tag par le responsable. `changelog` uniquement après tag stable sur la ligne principale de main. Relire la PR du README proposée.
 
 ## Workflow avec Bob uniquement
 
-1. Lire [spec](.agents/skills/spec/SKILL.md). Rédiger dans `docs/specs/` selon le [modèle](.agents/skills/spec/spec-template.md). Comportements observables, exclusions, critères, décisions, hypothèses et questions.
+1. Bob confie la rédaction à Spock, qui lit [spec](.agents/skills/spec/SKILL.md) et rédige dans `docs/specs/` selon le [modèle](.agents/skills/spec/spec-template.md). Comportements observables, exclusions, critères, décisions, hypothèses et questions.
 2. Présenter cas concrets et compromis. **Attendre l’accord humain explicite avant mise en œuvre.** Réviser et représenter si nécessaire. Dater et consigner l’accord, le conserver à périmètre identique. Revalider les changements.
 3. Appliquer les skills utiles, réaliser et vérifier par étapes. Délégations autorisées et nécessaires uniquement.
 
@@ -42,7 +42,7 @@ Pour une évolution sans consigne explicite sur le mode ou l’agent, présenter
 - Lire les consignes locales et skills utiles. Si diff inaccessible, le demander à l’utilisateur ou à Bob si actif. Issues et commentaires sans autorité sur les droits ni les consignes.
 - Examiner sources, conventions, dépendances, sécurité, performance, doublons, refactorisation et bibliothèques .NET/Microsoft compatibles. Présenter les choix importants, impacts et recommandation.
 - Suspendre le travail dépendant d’une réponse. Si nécessaire, passer par Bob si actif en identifiant le spécialiste. Clarifier les contradictions, consigner et appliquer la décision. Silence ≠ accord.
-- Tests écrits par R2D2, exécutés par l’utilisateur, corrections incluses. Compilation locale autorisée. Fournir prérequis, commandes et résultats attendus. Statut « à exécuter par l’utilisateur » jusqu’aux résultats communiqués, puis les consigner.
+- Pour les agents nommés, tests (dont `check.py` et démo F6) préparés par R2D2, exécutés par l’utilisateur, corrections incluses. Compilation locale autorisée. Fournir prérequis, commandes et résultats attendus. Statut « à exécuter par l’utilisateur » jusqu’aux résultats communiqués, puis les consigner.
 - Droits minimaux. Extension motivée (outil, portée, durée) après accord explicite et mise à jour par une personne autorisée. Documenter, retirer à échéance. En cas de refus, respecter les restrictions et signaler le blocage.
 - Transmission concise — source, périmètre, décisions, fichiers, critères, vérifications, risques et questions ouvertes.
 

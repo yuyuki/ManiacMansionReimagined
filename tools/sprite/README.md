@@ -2,7 +2,39 @@
 
 Dans Codex, demander `$sprite Jeff`. Le projet reconnaît aussi le texte `/sprite Jeff` si l’interface le transmet. La [skill](../../.agents/skills/sprite/SKILL.md) accompagne la création des dessins. Les scripts reconstruisent le résultat à partir de dessins déjà préparés.
 
+## Poses utiles
+
+Pour un bipède comme Bernard, Dave ou Jeff, commencer par vérifier le profil JSON et les sources retenues. Une reconstruction à l’identique ne demande aucune nouvelle pose. Pour une correction, conserver les sources validées et isoler la zone concernée. Pour un nouveau personnage, réutiliser les vues disponibles et préparer uniquement ce qui manque.
+
+| Dessin | Quand le préparer | Ce qui doit être visible |
+| --- | --- | --- |
+| Profil droit strict au repos | Vue de travail à reprendre ou à préparer à partir du modèle fourni | Personnage entier, regard horizontal, bras relâchés, mains lisibles, pieds légèrement décalés à plat sur la même ligne de sol. |
+| Contact vers la droite | Conseillé pour préciser la démarche. À défaut, contrôler le premier contact produit par le squelette. | Même échelle et proportions. Talon droit devant, pointe droite relevée, talon gauche levé, pointe gauche au sol. Bras gauche devant, bras droit derrière. |
+| Détail ou profil gauche | Si le miroir fausse un élément visible ou si une surface cachée reste ambiguë | Montrer seulement le côté manquant, par exemple la poche, une mèche ou la face intérieure d’une chaussure. |
+| Face, dos, trois quarts | Pour lever un doute sur le modèle ou préparer une autre orientation | Ces vues ne participent pas au calcul des deux clips de profil. |
+
+Une pose de référence ne fournit pas les surfaces cachées. Pour reconstruire le personnage, il faut le profil JSON, `parts.png` et les fichiers indiqués par `variants.file`. Préparer une tête avec cou, un buste avec bassin sans bras, deux bras complets (dos de main proche, paume éloignée), deux jambes et, si séparées, deux chaussures. Prévoir du recouvrement aux articulations. Les variantes dérivées par `from` ne nécessitent aucun dessin supplémentaire.
+
+- [Bernard](profiles/bernard.json) et [Dave](profiles/dave.json) utilisent huit pièces finales, dont la jambe éloignée dérivée de la proche.
+- [Jeff](profiles/jeff.json) en utilise sept. Ses pieds font partie des jambes. La troisième jambe est une texture de remplacement sans poche pour le sens gauche.
+
+Le miroir inverse tout le personnage. Seule la texture de la jambe proche peut être remplacée automatiquement avec `oppositeLeg`. Pour une coiffure, une manche ou un accessoire asymétrique, prévoir la variante et son changement de côté dans la scène avant de valider les deux sens.
+
+### Poses à vérifier dans Godot
+
+Le générateur calcule 16 poses de respiration et 24 de marche. La clé de fermeture répète la première. Aucune planche de 40 dessins à fournir.
+
+1. Au repos, vérifier la respiration, les pieds fixes et les raccords.
+2. En numérotant de 1 à 24, comparer les contacts 1 et 13 puis les passages 7 et 19. Les jambes échangent leurs rôles après 12 poses. Le bras opposé avance. Suivre chaque main avant et après le croisement pour distinguer une occultation naturelle d’une pièce absente.
+3. Vérifier amorti, remontée du bassin, poussée sur l’avant-pied et retour du pied libre. Examiner le raccord 24 → 1, deux boucles dans chaque sens, le demi-tour et l’arrêt. Vérifier les accessoires après le retour au sens initial.
+
+Les captures de `check.py` commencent à zéro. Les poses 1 et 13 correspondent à `walk_00.png` et `walk_12.png`. Examiner les passages autour de `walk_06.png` et `walk_18.png`. Le suffixe `_reverse` indique le sens gauche. La démo démarre la marche à 0,175 s dans le clip. Son premier affichage ne correspond donc pas au premier contact.
+
+Pour une démarche spéciale, une action ou une morphologie différente, identifier d’abord ce que le squelette doit faire. Demander uniquement les appuis, contacts avec l’objet ou silhouettes impossibles à déduire.
+
 ## Commandes
+
+En mode direct, exécuter les contrôles disponibles. Avec un agent nommé, transmettre les commandes de test et la démo à l’utilisateur. Distinguer les résultats mesurés des vérifications en attente.
 
 Depuis la racine avec Python 3.12, Pillow 12.2, Node.js 24 et Godot .NET 4.8. Le contrôle utilise une carte graphique et la fenêtre Godot, sans option headless. Pour un autre exécutable, ajouter `--godot <chemin>` à la commande de contrôle.
 
@@ -15,7 +47,9 @@ python tools/sprite/check.py $id
 python tools/sprite/check.py bernard
 ```
 
-Les deux premières commandes remplacent les pièces puis les scènes du seul identifiant demandé. Ouvrir `game/assets/sprites/<id>/demo.tscn` et lancer F6. F5 conserve Bernard. Pour garder les captures, ajouter `--output <nouveau-dossier>` hors du projet. Les anciens points d’entrée de Bernard restent disponibles.
+Les deux premières commandes réécrivent les PNG de `parts/`, puis `<id>.tscn` et `demo.tscn`. Avant de les lancer, vérifier les retouches locales. Corriger les sources, le profil ou le générateur pour que les modifications survivent à la reconstruction. Pour changer uniquement le rythme, commencer à `build.mjs` si les PNG sont à jour. Pour une simple vérification, conserver les fichiers livrés et passer à l’import. Si le générateur commun change, reconstruire et contrôler les trois profils concernés séparément. Arrêter la séquence à la première erreur pour éviter de tester d’anciens fichiers.
+
+Ouvrir `game/assets/sprites/<id>/demo.tscn` et lancer F6. F5 conserve Bernard. Pour garder les captures, ajouter `--output <nouveau-dossier>` hors du projet. En cas d’échec, indiquer le personnage, le sens, le clip, l’indice, la mesure obtenue et la capture si disponible.
 
 ```mermaid
 flowchart LR
@@ -37,8 +71,8 @@ Dupliquer uniquement [bernard.json](profiles/bernard.json) ou [jeff.json](profil
 
 | Champs | Signification et unités |
 |---|---|
-| `atlas`, `crops` | Taille de `references/<id>_sources/parts.png`, puis rectangles [gauche, haut, droite exclue, bas exclu]. |
-| `variants` | `file` du même dossier et `box` facultative avant redimensionnement à `size`, ou `from` pour une pièce déjà préparée. Options `mirror` et `shade` pour les multiplicateurs de couleur gauche et droit. `fitTo` recadre et aligne les parties opaques sur le canevas d’une pièce existante. |
+| `atlas`, `crops` | Taille exacte de `references/<id>_sources/parts.png` en RGBA, puis rectangles [gauche, haut, droite exclue, bas exclu]. |
+| `variants` | `file` du même dossier et `box` facultative avant redimensionnement à `size`, ou `from` pour une pièce déjà préparée. `mirror` retourne horizontalement la pièce. `shade` applique un dégradé de multiplicateurs RVB de gauche à droite. Placer les dépendances de `from` et `fitTo` avant leurs utilisations. `fitTo` recadre et aligne les parties opaques sur le canevas d’une pièce existante. |
 | `head`, `torso`, `torsoUV` | Pivots locaux XY dans les PNG et contour du torse sous forme de couples UV successifs en pixels. `headOffset` est relatif au buste. `headLayer` est relatif au niveau 4. |
 | `arms`, `leg` | Largeur, hauteur, pivot X et Y. Même canevas pour les jambes. `shoulders` donne les attaches au buste, `armLength` la longueur jusqu’au coude, `segment` la longueur commune cuisse et tibia. R désigne le côté proche du profil source, L le côté éloigné. |
 | `hipProfile`, `waist` | Rangées de texture, poids du buste et largeur relative. Décalage XY à soustraire en fonction du poids du buste. Les rangées doivent précéder le genou moins 80 px. |
@@ -54,8 +88,8 @@ Le modèle commun reste celui d’un bipède de profil en 24 poses, avec 16 pose
 
 ## Contrôles visuels
 
-Avec `toe`, les os ToeR et ToeL déforment la chaussure de Dave et Bernard ou le pied intégré de Jeff. Pendant la poussée, le talon se lève et le pivot de l’avant-pied reste en place dans le décor. Le contrôle mesure son déplacement horizontal entre les phases 9 et 13 (tolérance 1,1 px), vérifie la flexion aux phases 12 et 13 puis le retour à plat dès la phase 17. Examiner aussi la courbure de la semelle sur la vidéo.
+Avec `toe`, les os ToeR et ToeL déforment la chaussure de Dave et Bernard ou le pied intégré de Jeff. Pendant la poussée, le talon se lève et le pivot de l’avant-pied reste en place dans le décor. Le contrôle mesure son déplacement horizontal entre les phases 9 et 13 (tolérance 1,1 px), vérifie la flexion aux phases 12 et 13 puis le retour de la flexion locale à zéro dès la phase 17, même si le pied reste incliné en vol. Examiner aussi la courbure de la semelle sur la vidéo.
 
-Les 40 poses sont rendues dans chaque sens sur fond transparent. Contrôler le cadre, la présence de matière à 3 px des pivots, la continuité de la silhouette et la hauteur au sol. Isoler ensuite les deux pieds du profil source. Tolérance de 1 px pour les 60 appuis, de 1,1 px de glissement horizontal pendant l’appui à plat. Le contrôle de la face opposée compare les limites visibles à 2 px près et sept sections à 4 px près, puis vérifie que la cuisse change après réflexion.
+Les 40 poses sont rendues dans chaque sens sur fond transparent. Contrôler le cadre, la présence de matière à 3 px des pivots, la continuité de la silhouette et la hauteur au sol. Isoler ensuite les deux pieds du profil source. Tolérance de 1 px pour les 60 appuis, de 1,1 px de glissement horizontal pendant l’appui à plat. Avec `oppositeLeg`, le contrôle de la face opposée compare les limites visibles à 2 px près et sept sections à 4 px près, puis vérifie que la cuisse change après réflexion.
 
 `bernard-reference.json` contient les empreintes des 40 silhouettes du profil droit approuvé, prises avant la généralisation sur fond transparent à 480 × 560. Chaque bloc de 8 × 8 pixels vaut un bit selon son opacité moyenne. Tolérance de cinq blocs par pose. Cette référence est indépendante des builds. Les contrôles ne jugent ni l’identité ni la qualité du dessin. Vérifier les mains, le naturel des appuis et les accessoires sur la vidéo.

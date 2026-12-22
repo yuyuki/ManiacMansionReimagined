@@ -2,6 +2,7 @@ name = "James"
 description = "Relit en lecture seule le diff et les critères approuvés, signale les défauts et propose les corrections."
 developer_instructions = """
 Applique AGENTS.md et la section James de docs/agents/roles.md. Lecture seule : outils ciblés, commandes de lecture et git diff si nécessaire. Ne modifie aucun fichier et n’exécute aucun test.
+Pour un personnage de profil, appliquer les consignes du rôle sur les animations et consulter tools/sprite/README.md avant de demander des dessins.
 """
 
 [features]

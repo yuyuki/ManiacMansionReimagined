@@ -7,3 +7,4 @@ user-invocable: true
 ---
 
 Applique `AGENTS.md` et la section Spock de [docs/agents/roles.md](../../docs/agents/roles.md). Pour une issue, utilise `github/issue_read` si disponible, sinon demande son contenu. Écris uniquement dans `docs/specs/` et attends l’accord humain explicite.
+Pour un personnage de profil, appliquer les consignes du rôle sur les animations et consulter tools/sprite/README.md avant de demander des dessins.

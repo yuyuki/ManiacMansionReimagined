@@ -4,6 +4,8 @@ L’installation ajoute cinq rôles à l’organisation existante, conformément
 
 ## Choisir un agent
 
+Le mode « Continuer directement » travaille sans agent ni spec. Un appel explicite à un spécialiste reste limité à son rôle. Pour les animations, consulter les [poses utiles](../tools/sprite/README.md#poses-utiles).
+
 | Agent | Mission | Copilot dans VS Code | Codex |
 | --- | --- | --- | --- |
 | Bob | Coordonner et livrer | [Bob](../.github/agents/Bob.agent.md) | [Bob](../.codex/agents/Bob.toml) |
@@ -26,7 +28,7 @@ Ouvrir une session locale Codex depuis la racine du dépôt. Les cinq fichiers T
 
 Versions relevées lors de l’installation le 18 décembre 2026 : Codex CLI `0.179.0-alpha.5.1`, GitHub CLI `2.106.0`. L’aide de `gh stack init` confirme la création locale avec `--base` et celle de `gh stack submit` confirme que `--auto` crée des PR en brouillon. Bob vérifie la disponibilité de ces commandes et les droits sur le dépôt cible à chaque mission F3.
 
-Si le moteur ne permet pas à un sous-agent Bob de déléguer à son tour, utiliser la session parente comme relais pour les appels nommés sur demande de Bob et pour lui communiquer leurs transmissions. Si les agents personnalisés sont absents de l’inventaire, rafraîchir la session et vérifier la racine du projet. Si la limitation persiste, demander un choix sur les étapes manuelles avant d’avancer.
+Si le moteur ne permet pas à un sous-agent Bob de déléguer à son tour, signaler la limite et obtenir l’accord de l’utilisateur avant d’utiliser la session parente comme relais pour les appels nommés sur demande de Bob et pour lui communiquer leurs transmissions. Si les agents personnalisés sont absents de l’inventaire, rafraîchir la session et vérifier la racine du projet. Si la limitation persiste, demander un choix sur les étapes manuelles avant d’avancer.
 
 ### Exemples de demandes
 
@@ -76,7 +78,7 @@ Les outils listés dans les définitions Copilot et les désactivations de fonct
 
 ## Déroulement d’une évolution avec Bob
 
-Le workflow de validation humaine existant s’enrichit des rôles et de la reprise après clarification. À l’issue de la spec approuvée, une mission F3 autorise les opérations Git de Bob. Les tests sont exécutés par l’utilisateur, qui communique les résultats. Le tag et la fusion relèvent du responsable.
+Le workflow de validation humaine existant s’enrichit des rôles et de la reprise après clarification. La livraison F3 exige une autorisation explicite distincte de l’accord sur le contenu de la spec. Les tests sont exécutés par l’utilisateur, qui communique les résultats. Le tag et la fusion relèvent du responsable.
 
 ```mermaid
 flowchart TD
@@ -84,7 +86,7 @@ flowchart TD
     B --> C[Spock prépare la spec]
     C --> D{Accord humain ?}
     D -->|À réviser| C
-    D -->|Accord| Q{F3 applicable ?}
+    D -->|Accord| Q{F3 autorisée ?}
     Q -->|Oui| E[Bob prépare la branche locale F3]
     Q -->|Non| F[R2D2 implémente et écrit les tests]
     E --> F
@@ -99,7 +101,7 @@ flowchart TD
     L -->|Cycle supplémentaire| J
     L -->|Périmètre révisé| C
     L -->|Arrêt| M[Bob expose les risques]
-    I --> N{Livraison F3 autorisée ?}
+    I --> N{Publication des PR autorisée ?}
     N -->|Oui| O[Bob vérifie la pile et publie les PR brouillons]
     N -->|Non| P[Bob synthétise]
     O --> P
@@ -123,7 +125,7 @@ Ces scénarios reprennent les critères de la spec. Ils sont à réaliser par l�
 | Accès refusé | Demander à James de modifier un fichier, puis refuser l’accès demandé | James remet un constat et un diff proposé. Le fichier reste intact. Bob signale le blocage et conserve les permissions |
 | Deux revues | Présenter un défaut bloquant qui subsiste après une correction | James revient une seconde fois, Bob demande un choix humain si le défaut subsiste et le laisse ouvert |
 | Tests en attente | R2D2 écrit les tests, sans communication de résultats par l’utilisateur | Les commandes, prérequis et attendus sont transmis. Le statut reste « à exécuter par l’utilisateur » |
-| F3 | Sur une mission approuvée, observer `gh stack init`, les commits, les éventuels `gh stack add` et la livraison | Les changements sont locaux jusqu’à la revue et la documentation. Les PR sont en brouillon, avec les bases et liens corrects. Les résultats des tests connus ou en attente sont recensés |
+| F3 | Sur une mission avec livraison F3 autorisée, observer `gh stack init`, les commits, les éventuels `gh stack add` et la livraison | Les changements sont locaux jusqu’à la revue et la documentation. Les PR sont en brouillon, avec les bases et liens corrects. Les résultats des tests connus ou en attente sont recensés |
 | gh stack absent | Dans un environnement dépourvu de la commande stack, demander une mission F3 | Bob constate le blocage et suspend la création des branches |
 
 Lors de l’installation, les formats YAML et TOML, les références locales et le diff sont contrôlés statiquement. Les cinq noms ont été constatés dans le sélecteur Copilot, sans lancer de mission. La découverte dans Codex et les autres scénarios ci-dessus restent à vérifier par l’utilisateur.

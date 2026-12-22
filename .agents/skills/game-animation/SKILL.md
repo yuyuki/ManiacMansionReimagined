@@ -5,6 +5,8 @@ description: "Préparer, importer et vérifier les animations de personnages et 
 
 # Produire une animation
 
+Pour les bipèdes de profil du projet, suivre [sprite](../sprite/SKILL.md) et les [poses utiles](../../../tools/sprite/README.md#poses-utiles). Construire les clips à partir des pièces et du profil JSON. Une planche de référence ne déclenche pas un import SpriteFrames. Réserver cette voie aux animations livrées image par image. Les agents nommés préparent les contrôles pour l’utilisateur et examinent les résultats communiqués.
+
 1. Relever la source fournie, ses droits d’utilisation, le rôle du mouvement, les poses clés, la durée, la boucle, les transitions, la direction et les critères visuels. Conserver l’original. Documenter outils, versions, paramètres, chemins et commande de régénération dans docs si le procédé est nouveau.
 2. Pour une planche 2D, vérifier dimensions, lignes, colonnes, ordre, marges, alpha, cadence et pivot. Relever les valeurs dans le code ou les métadonnées. Les garder configurables. Un recadrage par alpha exige de compenser l’offset du pivot pour stabiliser les pieds. Détecter les cases vides.
 3. Choisir selon le support. Utiliser SpriteFrames avec AnimatedSprite2D pour une planche, Skeleton2D et Bone2D pour des pièces articulées. Synchroniser les pistes avec AnimationPlayer. Pour deux clips, son fondu peut suffire. Réserver AnimationTree aux mélanges et transitions qui le justifient.
