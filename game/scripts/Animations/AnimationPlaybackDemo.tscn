@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/Animations/AnimationPlaybackDemo.cs" id="1"]
+[ext_resource type="Script" path="res://scripts/Characters/CharacterView.cs" id="2"]
+[ext_resource type="PackedScene" path="res://assets/sprites/bernard/bernard.tscn" id="3"]
+
+[node name="AnimationPlaybackDemo" type="Node2D"]
+script = ExtResource("1")
+
+[node name="ActorA" type="Node2D" parent="." node_paths=PackedStringArray("Rig")]
+script = ExtResource("2")
+Rig = NodePath("Rig")
+Stride = 261.12
+
+[node name="Rig" parent="ActorA" instance=ExtResource("3")]
+
+[node name="ActorB" type="Node2D" parent="." node_paths=PackedStringArray("Rig")]
+script = ExtResource("2")
+Rig = NodePath("Rig")
+Stride = 261.12
+
+[node name="Rig" parent="ActorB" instance=ExtResource("3")]
