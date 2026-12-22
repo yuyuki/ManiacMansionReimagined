@@ -6,8 +6,8 @@
 | Statut | Approuvée le 22 décembre 2026 ; mise en œuvre autorisée selon les dépendances |
 | Approbation | Utilisateur, 22 décembre 2026 : « oui » à « Valides-tu les six specs pour commencer le développement ? » |
 | Dépendances | Aucune |
-| État | 4/6 tâches terminées ; 01.1 à 01.4 validées |
-| Prochaine tâche | 01.5 — Revue James |
+| État | 6/6 tâches terminées ; spec clôturée |
+| Prochaine tâche | PR 01 — inclure les six specs approuvées et l’architecture commune |
 | Reprise | [Point d’entrée commun](2026-12-22-animations-01-architecture.md) |
 
 ## Contexte
@@ -66,8 +66,8 @@ Contrat partagé : appliquer [01](2026-12-22-animations-01-architecture.md). Les
   - Fichiers : `AGENTS.md, .agents/skills/sprite/SKILL.md, .agents/skills/game-animation/SKILL.md, .agents/skills/asset-pipeline/SKILL.md, .agents/skills/testing/SKILL.md, tools/sprite/README.md, docs/architecture.md, docs/agents/roles.md`.
   - Acceptation : Diff proposé et approuvé pour toute modification d'instructions ; même contrat et mêmes règles de poses/contrôles partout.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
-- [ ] **01.5 — Revue James** — après réalisation et résultats utilisateur, relire diff et critères. Traiter constats via R2D2, nouveaux résultats utilisateur requis.
-- [ ] **01.6 — Documentation Doc et clôture Bob** — guides et diagrammes concernés, traçabilité, résultats réels, questions et reprise. Clôture seulement après revue et validation des critères.
+- [x] **01.5 — Revue James** — après réalisation et résultats utilisateur, relire diff et critères. Traiter constats via R2D2, nouveaux résultats utilisateur requis.
+- [x] **01.6 — Documentation Doc et clôture Bob** — guides et diagrammes concernés, traçabilité, résultats réels, questions et reprise. Clôture après revue et validation des critères.
 
 ## Vérification utilisateur
 
@@ -99,14 +99,14 @@ Modèle choisi par l’utilisateur : GPT-6.2 Sol pour spécification et dévelop
 
 | Ordre | Spec | Prérequis | État initial |
 |---|---|---|---|
-| 1 | [architecture commune](2026-12-22-animations-01-architecture.md) | Aucune | Approuvée ; 4/6 ; 01.1 à 01.4 validées, démarrer 01.5 |
+| 1 | [architecture commune](2026-12-22-animations-01-architecture.md) | Aucune | Approuvée ; 6/6 ; clôturée, PR 01 à créer |
 | 2 | [Orientations et expressions](2026-12-22-animations-02-orientations.md) | 01 architecture validée et vérifiée | Approuvée ; 0/6 ; dépendances en attente |
 | 3 | [Interactions des personnages](2026-12-22-animations-03-interactions.md) | 01 et 02 validées et vérifiées | Approuvée ; 0/6 ; dépendances en attente |
 | 4 | [Variantes et situations particulières](2026-12-22-animations-04-situations.md) | 01 à 03 validées et vérifiées | Approuvée ; 0/6 ; dépendances en attente |
 | 5 | [Animations du décor](2026-12-22-animations-05-decor.md) | 01 et 03 validées ; 04 si acteur en situation particulière | Approuvée ; 0/6 ; dépendances en attente |
 | 6 | [Cinématiques et fins](2026-12-22-animations-06-cinematiques.md) | 01, 02, 04 et 05 validées ; 03 pour gestes utilisés | Approuvée ; 0/6 ; dépendances en attente |
 
-**Prochaine action globale :** démarrer 01.5 — Revue James, après validation de 01.4. Accord humain explicite sur les six specs reçu et consigné le 22 décembre 2026. Après chaque tâche, inscrire fichiers touchés, décisions, commandes et résultats fournis, blocage éventuel et prochaine tâche ; cocher uniquement après critères vérifiés et mettre à jour le compteur et la prochaine tâche dans la spec ainsi que le tableau global. Si crédits interrompus en cours de tâche, noter travail partiel et reprendre après contrôle du diff. Aucun statut fictif. Aucun dépôt de capture temporaire.
+**Prochaine action globale :** préparer la PR 01, qui regroupe les six specs approuvées. La documentation, les liens, le diagramme, les commandes et la traçabilité sont cohérents avec les fichiers livrés. L’utilisateur a déclaré les tests et démos de 01.1 à 01.3 réussis ; les sorties détaillées ne sont pas consignées. La revue James est statique et favorable, sans tests rejoués. Aucun changement de code après ces validations. Accord humain explicite sur les six specs reçu et consigné le 22 décembre 2026. Après chaque tâche, inscrire fichiers touchés, décisions, commandes et résultats fournis, blocage éventuel et prochaine tâche ; cocher uniquement après critères vérifiés et mettre à jour le compteur et la prochaine tâche dans la spec ainsi que le tableau global. Si crédits interrompus en cours de tâche, noter travail partiel et reprendre après contrôle du diff. Aucun statut fictif. Aucun dépôt de capture temporaire.
 
 ```mermaid
 flowchart TD
@@ -145,3 +145,5 @@ Le contrat C# pur `ClipDefinition` et `ClipCatalog` associe identifiant stable e
 | 2026-12-22 | 01.3 — validation utilisateur | Pipeline adapté dans `tools/sprite/build.mjs`, `tools/sprite/prepare_parts.py` et `tools/sprite/check.py`. Test `tests/SpritePipeline.py`, contrôles et rendus des profils Bernard, Dave, Jeff et Razor déclarés réussis par l’utilisateur (« tout est ok »), sorties détaillées non communiquées. 01.3 terminée, prochaine tâche 01.4. |
 | 2026-12-22 | 01.4 — proposition | Proposition de mise à jour des consignes et de la documentation préparée par R2D2, relue favorablement par James. Approbation explicite de l’utilisateur requise avant toute modification des fichiers concernés. 01.4 en attente. |
 | 2026-12-22 | 01.4 — approbation et réalisation | Approbation explicite de l’utilisateur reçue. R2D2 a appliqué le diff approuvé dans `AGENTS.md`, les skills `sprite`, `game-animation`, `asset-pipeline`, `testing`, `tools/sprite/README.md`, `docs/architecture.md` et `docs/agents/roles.md`. Diff relu, liens vérifiés et `git diff --check` code retour 0. Aucun test requis ni exécuté pour cette mise à jour documentaire. 01.4 terminée, prochaine tâche 01.5. |
+| 2026-12-22 | 01.5 — revue finale James | Revue statique favorable du diff et des critères, aucun défaut concret identifié. Validations utilisateur déjà communiquées et consignées : contrat (55 OK, code 0), F6, AnimationPlayback, RoomMovement, SpritePipeline et contrôles/rendus des profils. James n’a rejoué aucun test. 01.5 terminée, prochaine tâche 01.6. |
+| 2026-12-22 | 01.6 — clôture Doc/Bob | Vérification des guides, commandes, liens, diagramme Mermaid, périmètre des six specs de la PR 01 et journal. Cohérence confirmée avec les fichiers livrés. Tests 01.1–01.3 déclarés réussis par l’utilisateur, sans sorties détaillées ; revue James statique favorable, aucun test rejoué. Spec 01 clôturée à 6/6 ; prochaine action : PR 01. |
