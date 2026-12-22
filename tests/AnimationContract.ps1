@@ -6,7 +6,7 @@ function Assert-Scenario([bool]$Condition, [string]$Scenario) {
     if (-not $Condition) { throw "FAILED: $Scenario" }
     Write-Output "OK: $Scenario"
 }
-foreach ($id in 'bernard', 'dave', 'jeff', 'razor') {
+foreach ($id in 'bernard', 'dave', 'jeff', 'razor', 'dr_fred') {
     $profile = Get-Content (Join-Path $PSScriptRoot "../tools/sprite/profiles/$id.json") -Raw | ConvertFrom-Json
     $catalog = [ClipCatalog]::Profile($profile.rest, $profile.cycle)
     $durations = @{ idle = $profile.rest; walk = $profile.cycle }

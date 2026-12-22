@@ -15,6 +15,24 @@ FLOOR = 520
 KEYS = [f"{clip}_{i:02}" for clip, count in (("idle", 16), ("walk", 24)) for i in range(count)]
 
 
+def red_button_count(image):
+    """Count the separate horizontal bands of Fred's red button row."""
+    pixels = image.convert("RGBA").load()
+    count = 0
+    previous = False
+    for y in range(image.height):
+        red_pixels = 0
+        for x in range(image.width):
+            r, g, b, a = pixels[x, y]
+            if a >= 128 and r >= 130 and r > 1.8 * g and r > 1.8 * b:
+                red_pixels += 1
+        current = red_pixels >= 3
+        if current and not previous:
+            count += 1
+        previous = current
+    return count
+
+
 def validate_scene_contract(name):
     profile = json.loads((TOOLS / "profiles" / f"{name}.json").read_text(encoding="utf-8"))
     for field in ("rest", "cycle", "stride", "scale"):
@@ -39,6 +57,21 @@ def validate_scene_contract(name):
     stride = re.search(r'^stride = ([^\n]+)$', demo, re.M)
     if not stride or not math.isclose(float(stride[1]), profile["stride"] * profile["scale"], rel_tol=0, abs_tol=1e-5):
         raise ValueError("Demo stride differs from profile scale and stride")
+    if name == "dr_fred":
+        if 'left_facing = ExtResource("reverse_torso")' not in scene:
+            raise ValueError("Fred missing left-facing coat binding")
+        if "long_coat = true" not in scene:
+            raise ValueError("Fred requires shin-driven coat deformation")
+        # Centres measured on the torso seam and sleeve cap in the source art.
+        for side, expected_shoulder, expected_arm in (
+            ("R", (93, 121), (51, 57)), ("L", (93, 122), (55, 56))
+        ):
+            shoulder = [a + b for a, b in zip(profile["torso"], profile["shoulders"][side])]
+            if math.dist(shoulder, expected_shoulder) > 3 or math.dist(profile["arms"][side][2:], expected_arm) > 3:
+                raise ValueError(f"Fred's {side} shoulder pivot is off the painted sleeve seam")
+        with Image.open(folder / "parts/torso.png") as right, Image.open(folder / "parts/torso_reverse.png") as left:
+            if right.size != left.size or red_button_count(right) != 0 or red_button_count(left) != 12:
+                raise ValueError("Fred coat requires no red buttons on the right and twelve on the left")
     print(f"OK: {name} idle/walk durations and loops, animation library and demo stride")
 
 
@@ -69,6 +102,53 @@ def check_leg_proportions(parts):
             raise SystemExit(f"Outer leg contour mismatch at {percent}%")
 
 
+def check_coat(image, joints, label, errors):
+    # Reverse captures are already unmirrored. Sample fabric inside the leg
+    # outline, away from black seams and the row of buttons.
+    def fabric_patch(x, y, light):
+        x, y = round(x), round(y)
+        patch = image.crop((x-1, y-1, x+2, y+2)).convert("RGBA")
+        return sum(
+            alpha >= 128 and ((value >= 115) == light)
+            for value, alpha in zip(patch.convert("L").getdata(), patch.getchannel("A").getdata())
+        ) >= 6
+
+    for side in ("R", "L"):
+        x, y = joints["Foot" + side]
+        kx, ky = joints["Shin" + side]
+        if not fabric_patch(kx + 0.2 * (x-kx), ky + 0.2 * (y-ky), light=True):
+            errors.append(f"{label}: upper shin {side} not covered by the coat")
+
+
+def check_cuff_overlap(shoe, trouser, joints, side, scale, label, errors):
+    # Measure the actual overlap of the two alpha masks, including dark seams.
+    # Coordinates are source pixels in the rotating foot's local frame.
+    shoe, trouser = shoe.getchannel("A"), trouser.getchannel("A")
+    x, y = joints["Foot" + side]
+    angle = joints["Foot" + side + "_angle"]
+    cosine, sine = math.cos(angle), math.sin(angle)
+
+    def sample(u, v):
+        pixel = (round(x + scale * (u*cosine - v*sine)),
+                 round(y + scale * (u*sine + v*cosine)))
+        return shoe.getpixel(pixel) >= 128, trouser.getpixel(pixel) >= 128
+
+    # Slightly cover the collar at the heel and ankle, with no gap.
+    for u in (-28, -8, 12):
+        covered = sum(on_shoe and on_trouser for on_shoe, on_trouser in
+                      (sample(u, v) for v in range(-30, 30, 2)))
+        if not 1 <= covered <= 7:
+            errors.append(f"{label}: cuff {side}, x={u}: collar overlap {2*covered}px, expected 2–14px")
+
+    # The lace panel is x=87..137 in the prepared shoe textures, with an
+    # ankle pivot at x=55. Preserve its upper surface, including dark laces.
+    upper = [sample(u, v) for u in range(32, 83, 3) for v in range(-26, 19, 3)]
+    opaque = sum(on_shoe for on_shoe, _ in upper)
+    exposed = sum(on_shoe and not on_trouser for on_shoe, on_trouser in upper)
+    if not opaque or exposed / opaque < 0.85:
+        errors.append(f"{label}: cuff {side}: shoe lace panel visible {exposed}/{opaque}, expected at least 85%")
+
+
 def inspect(folder, name):
     joints = json.loads((folder / "joints.json").read_text())
     reference = json.loads((TOOLS / "bernard-reference.json").read_text())
@@ -95,6 +175,14 @@ def inspect(folder, name):
                 patch = diff.crop((x-55, y, x+55, y+65)).convert("L")
                 if patch.point(lambda a: 255 if a > 35 else 0).histogram()[255] < 60:
                     errors.append(f"{key}: outer leg did not change on reversal")
+
+            if name == "dr_fred":
+                check_coat(image, joints[key], label, errors)
+            if name == "dr_fred" and key == "idle_00":
+                buttons = red_button_count(image)
+                expected = 12 if reverse else 0
+                if buttons != expected:
+                    errors.append(f"{label}: {buttons} visible red buttons, expected {expected}")
 
             bounds = mask.getbbox()
             if bounds and abs(bounds[3] - FLOOR) > 1:
@@ -124,6 +212,9 @@ def inspect(folder, name):
             if not box:
                 errors.append(f"{key}: missing foot {side}")
                 continue
+            if name == "dr_fred":
+                with Image.open(folder / f"{key}_foot{side}.png") as shoe, Image.open(folder / f"{key}_trouser{side}.png") as trouser:
+                    check_cuff_overlap(shoe, trouser, joints[key], side, profile["scale"], key, errors)
             phase = (int(key[-2:]) + (12 if side == "L" else 0)) % 24
             if profile.get("toe"):
                 toe = "Toe" + side
@@ -181,6 +272,9 @@ def main():
                 raise ValueError(result.stderr + result.stdout)
             expected = ["joints.json"] + [f"{key}{suffix}.png" for key in KEYS
                                              for suffix in ("", "_reverse", "_footR", "_footL")]
+            if args.id == "dr_fred":
+                expected += [f"{key}_{part}{side}.png" for key in KEYS
+                             for side in ("R", "L") for part in ("cuff", "trouser")]
             missing = [file for file in expected if not (folder / file).is_file()]
             if missing:
                 raise ValueError(f"Missing Godot captures ({len(missing)}): {', '.join(missing[:8])}")

@@ -1,4 +1,4 @@
-"""Verify the four profile pipelines in a temporary workspace. No Godot or repository writes."""
+"""Verify the profile pipelines in a temporary workspace. No Godot or repository writes."""
 import hashlib
 import json
 from pathlib import Path
@@ -11,7 +11,7 @@ from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILES = ("bernard", "dave", "jeff", "razor")
+PROFILES = ("bernard", "dave", "jeff", "razor", "dr_fred")
 SPRITES = Path("game/assets/sprites")
 TOOLS = Path("tools/sprite")
 
@@ -52,8 +52,7 @@ def generate(workspace, name):
     run(workspace, "build.mjs", name)
 
 
-def invalid_profile(workspace, field, modify, tool, diagnostic):
-    name = "dave"
+def invalid_profile(workspace, field, modify, tool, diagnostic, name="dave"):
     path = workspace / TOOLS / "profiles" / f"{name}.json"
     original = path.read_bytes()
     before = snapshot(workspace, name, include_mtime=True)
@@ -95,6 +94,13 @@ def main():
         invalid_profile(workspace, "variant dependency", lambda p: p["variants"]["leg_left"].update({"from": "missing"}),
                         "prepare_parts.py", "unknown or forward from dependency")
 
+        invalid_profile(workspace, "Fred missing coat variant", lambda p: p["crops"].pop("torso_reverse"),
+                        "prepare_parts.py", "Part names: missing=['torso_reverse']", name="dr_fred")
+        invalid_profile(workspace, "Fred coat canvas", lambda p: p["crops"]["torso_reverse"].__setitem__(2, 800),
+                        "prepare_parts.py", "Both torsos must share the same UV canvas", name="dr_fred")
+        invalid_profile(workspace, "Fred rigid coat", lambda p: p.update(skirt=False),
+                        "build.mjs", "longCoat requires skirt", name="dr_fred")
+
         path = workspace / SPRITES / "dave/dave.tscn"
         original = path.read_bytes()
         path.write_bytes(original + b"\n; verification divergence\n")
@@ -117,7 +123,7 @@ def main():
         run(workspace, "prepare_parts.py", "dave", "--verify", failure="Prepared part head.png differs")
         check(snapshot(workspace, "dave", include_mtime=True) == changed, "Changed pixel diagnosed without overwriting the PNG")
 
-    print("SpritePipeline: OK (15 checks)")
+    print("SpritePipeline: OK (20 checks)")
 
 
 if __name__ == "__main__":

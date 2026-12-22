@@ -40,6 +40,8 @@ func capture():
                 joints[bone.name] = [p.x, p.y]
                 if bone.name.begins_with("Toe"):
                     joints[bone.name + "_flex"] = -bone.rotation
+                if id == "dr_fred" and bone.name.begins_with("Foot"):
+                    joints[bone.name + "_angle"] = bone.global_rotation
             points[key] = joints
             if view.get_texture().get_image().save_png(folder + "/" + key + ".png") != OK:
                 quit(1)
@@ -58,6 +60,22 @@ func capture():
                 if view.get_texture().get_image().save_png(path) != OK:
                     quit(1)
                     return
+                # Fred's cuff must cover the shoe upper. Isolate the same
+                # trouser leg together with the shoe to measure the overlap.
+                if id == "dr_fred":
+                    for item in art:
+                        if item.name == ("leg" if side == "R" else "leg_left"):
+                            item.visible = true
+                    await RenderingServer.frame_post_draw
+                    if view.get_texture().get_image().save_png(folder + "/" + key + "_cuff" + side + ".png") != OK:
+                        quit(1)
+                        return
+                    for item in art:
+                        item.visible = item.name == ("leg" if side == "R" else "leg_left")
+                    await RenderingServer.frame_post_draw
+                    if view.get_texture().get_image().save_png(folder + "/" + key + "_trouser" + side + ".png") != OK:
+                        quit(1)
+                        return
             for item in art:
                 item.visible = true
             actor.scale.x = -1
