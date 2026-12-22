@@ -1,21 +1,83 @@
-import {readFileSync,writeFileSync} from "node:fs";
+import {existsSync,readFileSync,writeFileSync} from "node:fs";
 
 const id=process.argv[2]?.toLowerCase();
-if(!id || !/^[a-z][a-z0-9_]*$/.test(id)) throw Error("Usage: node tools/sprite/build.mjs <id>");
+const options=process.argv.slice(3);
+if(!id || !/^[a-z][a-z0-9_]*$/.test(id) || options.length>1 || options.some(option=>option!=="--verify"))
+  throw Error("Usage: node tools/sprite/build.mjs <id> [--verify]");
+const verify=options.includes("--verify");
 const cfg=JSON.parse(readFileSync(new URL(`profiles/${id}.json`,import.meta.url)));
 const {segment,armLength,footDepth,stride,soles,leftScale}=cfg;
 const out=new URL(`../../game/assets/sprites/${id}/`,import.meta.url);
-if(!/^[A-Za-z][A-Za-z0-9_]*$/.test(cfg.name) ||
-   ![segment,armLength,footDepth,stride,cfg.scale,cfg.cycle,cfg.rest].every(v=>Number.isFinite(v)&&v>0))
-  throw Error("Invalid profile name, length or duration");
+const invalid=field=>{throw Error(`${id}: invalid profile field '${field}'`)};
+function finite(value,field,positive=false) {
+  if(!Number.isFinite(value) || (positive && value<=0)) invalid(field);
+}
+function tuple(value,length,field) {
+  if(!Array.isArray(value) || value.length!==length || !value.every(Number.isFinite)) invalid(field);
+}
+if(typeof cfg.name!=="string" || !/^[A-Za-z][A-Za-z0-9_]*$/.test(cfg.name)) invalid("name");
+for(const field of ["segment","armLength","footDepth","stride","scale","cycle","rest"]) finite(cfg[field],field,true);
+for(const field of ["armSwing","lean","stance","breath","headLayer"]) finite(cfg[field],field);
+for(const field of ["head","headOffset","torso","waist"]) tuple(cfg[field],2,field);
+if(!Array.isArray(cfg.torsoUV) || cfg.torsoUV.length<6 || cfg.torsoUV.length%2 || !cfg.torsoUV.every(Number.isFinite)) invalid("torsoUV");
+tuple(cfg.leg,4,"leg");
+if(cfg.leg.slice(0,2).some(value=>value<=0)) invalid("leg dimensions");
+for(const side of ["R","L"]) {
+  tuple(cfg.shoulders?.[side],2,`shoulders.${side}`);
+  tuple(cfg.arms?.[side],4,`arms.${side}`);
+  if(cfg.arms[side].slice(0,2).some(value=>value<=0)) invalid(`arms.${side} dimensions`);
+  finite(cfg.hemLift?.[side],`hemLift.${side}`);
+  if(!Array.isArray(soles?.[side]) || !soles[side].length) invalid(`soles.${side}`);
+  soles[side].forEach((point,index)=>tuple(point,2,`soles.${side}[${index}]`));
+  if(!cfg.integratedFeet) tuple(cfg.feet?.[side],2,`feet.${side}`);
+}
+if(!cfg.integratedFeet) {
+  tuple(leftScale,2,"leftScale");
+  if(leftScale.some(value=>value<=0)) invalid("leftScale");
+}
+if(!Array.isArray(cfg.hipProfile) || !cfg.hipProfile.length) invalid("hipProfile");
+for(const [index,row] of cfg.hipProfile.entries()) {
+  if(!Array.isArray(row) || row.length!==2) invalid(`hipProfile[${index}]`);
+  finite(row[0],`hipProfile[${index}].y`);
+  tuple(row[1],2,`hipProfile[${index}].weightWidth`);
+}
+if(!Array.isArray(cfg.ankleRows) || !cfg.ankleRows.length) invalid("ankleRows");
+for(const [index,row] of cfg.ankleRows.entries()) {
+  if(!Array.isArray(row) || ![5,6].includes(row.length)) invalid(`ankleRows[${index}]`);
+  tuple(row.slice(0,5),5,`ankleRows[${index}]`);
+  if(row.length===6) tuple(row[5],3,`ankleRows[${index}].light`);
+}
+for(const field of ["hipShift","sway","hipDrop"]) if(field in cfg) finite(cfg[field],field);
+if(cfg.dropCurve!==undefined) tuple(cfg.dropCurve,12,"dropCurve");
+if(cfg.recovery!==undefined) {
+  if(!Array.isArray(cfg.recovery) || cfg.recovery.length!==10) invalid("recovery");
+  cfg.recovery.forEach((point,index)=>tuple(point,3,`recovery[${index}]`));
+}
+if(cfg.toe) {
+  tuple(cfg.toe.pivot,2,"toe.pivot");
+  tuple(cfg.toe.roll,4,"toe.roll");
+  tuple(cfg.toe.release,3,"toe.release");
+  if(cfg.toe.flexLimit!==undefined) {
+    finite(cfg.toe.flexLimit,"toe.flexLimit");
+    if(cfg.toe.flexLimit<0) invalid("toe.flexLimit");
+  }
+}
+
+const clips=[{id:"idle",duration:cfg.rest,poses:16},{id:"walk",duration:cfg.cycle,poses:24}];
 
 // Source pixels, origin on the floor below the hip. Local +Y along each limb.
 const {PI, sin, cos, acos, atan2, hypot} = Math;
-const fmt = n => +n.toFixed(5);
+const fmt = n => {
+  if(!Number.isFinite(n)) throw Error(`${id}: non-finite value in generated rig or animation`);
+  return +n.toFixed(5);
+};
 const vec = (x,y) => `Vector2(${fmt(x)}, ${fmt(y)})`;
 const parts = ["head","torso","arm_right","arm_left","leg","leg_left","shoe","shoe_left"];
+const requiredParts=parts.filter(p=>!cfg.integratedFeet || !p.startsWith("shoe"));
+for(const part of [...requiredParts,...(cfg.oppositeLeg?["leg_reverse"]:[]),...(cfg.oppositeHead?["head_reverse"]:[])])
+  if(!existsSync(new URL(`parts/${part}.png`,out))) throw Error(`${id}: missing prepared part '${part}.png'`);
 let scene = "[gd_scene format=3]\n";
-for (const part of parts.filter(p=>!cfg.integratedFeet || !p.startsWith("shoe")))
+for (const part of requiredParts)
   scene += `\n[ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/${part}.png" id="${part}"]\n`;
 
 if(cfg.oppositeLeg) scene+=`
@@ -262,8 +324,7 @@ ${tr}/keys = {"times": PackedFloat32Array(${times}), "transitions": PackedFloat3
 `;
   });
 }
-clip("idle",cfg.rest,16,false);
-clip("walk",cfg.cycle,24,true);
+for(const definition of clips) clip(definition.id,definition.duration,definition.poses,definition.id==="walk");
 scene+=`
 [sub_resource type="AnimationLibrary" id="clips"]
 _data = {&"idle": SubResource("idle"), &"walk": SubResource("walk")}
@@ -273,8 +334,7 @@ libraries = {&"": SubResource("clips")}
 autoplay = "idle"
 playback_default_blend_time = 0.15
 `;
-writeFileSync(new URL(id+".tscn",out),scene);
-writeFileSync(new URL("demo.tscn",out),`[gd_scene format=3]
+const demo=`[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://assets/sprites/${id}/${id}.tscn" id="1"]
 [ext_resource type="Script" path="res://assets/sprites/demo.gd" id="2"]
@@ -284,4 +344,15 @@ script = ExtResource("2")
 stride = ${fmt(stride*cfg.scale)}
 
 [node name="Actor" parent="." instance=ExtResource("1")]
-`);
+`;
+const outputs=[[id+".tscn",scene],["demo.tscn",demo]];
+if(verify) {
+  for(const [name,content] of outputs) {
+    const path=new URL(name,out);
+    if(!existsSync(path) || readFileSync(path,"utf8").replace(/\r\n/g,"\n")!==content)
+      throw Error(`${id}: generated scene '${name}' differs or is missing; review local changes before rebuilding`);
+  }
+  console.log(`OK: ${id} scenes reproducible; idle=${cfg.rest}s, walk=${cfg.cycle}s, loop, right/left mirror, ground=(0,0), no markers`);
+} else {
+  for(const [name,content] of outputs) writeFileSync(new URL(name,out),content);
+}

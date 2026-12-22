@@ -1,6 +1,7 @@
 """Inspect real Godot renders. No source assets or reference data are written."""
 import argparse
 import json
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -12,6 +13,33 @@ TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parents[1]
 FLOOR = 520
 KEYS = [f"{clip}_{i:02}" for clip, count in (("idle", 16), ("walk", 24)) for i in range(count)]
+
+
+def validate_scene_contract(name):
+    profile = json.loads((TOOLS / "profiles" / f"{name}.json").read_text(encoding="utf-8"))
+    for field in ("rest", "cycle", "stride", "scale"):
+        value = profile.get(field)
+        if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+            raise ValueError(f"Invalid profile field '{field}'")
+    folder = ROOT / "game/assets/sprites" / name
+    scene = (folder / f"{name}.tscn").read_text(encoding="utf-8")
+    clips = re.findall(r'^\[sub_resource type="Animation" id="([^"]+)"\]\n(.*?)(?=^\[|\Z)', scene, re.M | re.S)
+    if len(clips) != 2 or {clip for clip, _ in clips} != {"idle", "walk"}:
+        raise ValueError("Scene must contain exactly idle and walk animations")
+    for clip, block in clips:
+        duration = re.search(r'^length = ([^\n]+)$', block, re.M)
+        expected = profile["rest" if clip == "idle" else "cycle"]
+        if (f'resource_name = "{clip}"\n' not in block or "loop_mode = 1\n" not in block
+                or not duration or not math.isclose(float(duration[1]), expected, rel_tol=1e-7, abs_tol=1e-7)):
+            raise ValueError(f"Scene clip '{clip}' has an invalid name, duration or loop mode")
+    library = '[sub_resource type="AnimationLibrary" id="clips"]\n_data = {&"idle": SubResource("idle"), &"walk": SubResource("walk")}\n'
+    if library not in scene or 'libraries = {&"": SubResource("clips")}\n' not in scene:
+        raise ValueError("AnimationPlayer library does not expose idle and walk")
+    demo = (folder / "demo.tscn").read_text(encoding="utf-8")
+    stride = re.search(r'^stride = ([^\n]+)$', demo, re.M)
+    if not stride or not math.isclose(float(stride[1]), profile["stride"] * profile["scale"], rel_tol=0, abs_tol=1e-5):
+        raise ValueError("Demo stride differs from profile scale and stride")
+    print(f"OK: {name} idle/walk durations and loops, animation library and demo stride")
 
 
 def silhouette(mask):
@@ -134,19 +162,35 @@ def main():
     parser.add_argument("id", type=str.lower)
     parser.add_argument("--godot", type=Path, default=ROOT / "Godot/Godot_v4.8-stable_mono_win64_console.exe")
     parser.add_argument("--output", type=Path, help="Keep the captures in a new directory")
+    parser.add_argument("--metadata-only", action="store_true", help="Validate the generated clip contract without Godot")
     args = parser.parse_args()
     if not re.fullmatch("[a-z][a-z0-9_]*", args.id):
         parser.error("Invalid character id")
-    with tempfile.TemporaryDirectory() as temp:
-        folder = (args.output or Path(temp) / "frames").resolve()
-        folder.mkdir(parents=True)
-        result = subprocess.run([args.godot, "--path", ROOT / "game", "--disable-vsync",
-                                 "--quit-after", "360", "--script", TOOLS / "render.gd",
-                                 "--", args.id, folder], timeout=90, check=True,
-                                capture_output=True, text=True)
-        if "ERROR:" in result.stderr or not (folder / "joints.json").exists():
-            raise SystemExit(result.stderr or "Missing Godot captures")
-        inspect(folder, args.id)
+    try:
+        validate_scene_contract(args.id)
+        if args.metadata_only:
+            return
+        with tempfile.TemporaryDirectory() as temp:
+            folder = (args.output or Path(temp) / "frames").resolve()
+            folder.mkdir(parents=True)
+            result = subprocess.run([args.godot, "--path", ROOT / "game", "--disable-vsync",
+                                     "--quit-after", "360", "--script", TOOLS / "render.gd",
+                                     "--", args.id, folder], timeout=90, check=True,
+                                    capture_output=True, text=True)
+            if "ERROR:" in result.stderr or "ERROR:" in result.stdout:
+                raise ValueError(result.stderr + result.stdout)
+            expected = ["joints.json"] + [f"{key}{suffix}.png" for key in KEYS
+                                             for suffix in ("", "_reverse", "_footR", "_footL")]
+            missing = [file for file in expected if not (folder / file).is_file()]
+            if missing:
+                raise ValueError(f"Missing Godot captures ({len(missing)}): {', '.join(missing[:8])}")
+            inspect(folder, args.id)
+    except subprocess.CalledProcessError as error:
+        parser.exit(1, f"{args.id}: Godot exited with {error.returncode}\n{error.stderr}\n{error.stdout}\n")
+    except subprocess.TimeoutExpired:
+        parser.exit(1, f"{args.id}: Godot render timed out after 90 seconds\n")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.exit(1, f"{args.id}: {error}\n")
 
 
 if __name__ == "__main__":
