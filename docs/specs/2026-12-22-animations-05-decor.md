@@ -92,4 +92,3 @@ Attendus : code retour 0, contrôles OK, aucune erreur moteur, étalon Bernard p
 |---|---|---|
 | 2026-12-22 | Proposition | Spec rédigée ; accord humain attendu ; reprendre 05.1 après décision et dépendances |
 | 2026-12-22 | Approbation | Accord humain reçu ; attendre les dépendances avant 05.1 |
-

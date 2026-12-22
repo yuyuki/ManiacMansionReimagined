@@ -6,8 +6,8 @@
 | Statut | Approuvée le 22 décembre 2026 ; mise en œuvre autorisée selon les dépendances |
 | Approbation | Utilisateur, 22 décembre 2026 : « oui » à « Valides-tu les six specs pour commencer le développement ? » |
 | Dépendances | Aucune |
-| État | 3/6 tâches terminées ; 01.1 à 01.3 validées par l’utilisateur |
-| Prochaine tâche | 01.4 — Aligner consignes et documentation |
+| État | 4/6 tâches terminées ; 01.1 à 01.4 validées |
+| Prochaine tâche | 01.5 — Revue James |
 | Reprise | [Point d’entrée commun](2026-12-22-animations-01-architecture.md) |
 
 ## Contexte
@@ -62,7 +62,7 @@ Contrat partagé : appliquer [01](2026-12-22-animations-01-architecture.md). Les
   - Fichiers : `tools/sprite/build.mjs, tools/sprite/prepare_parts.py, tools/sprite/check.py`.
   - Acceptation : Profils existants reconstruits sans changement de rendu attendu ; validation des données et diagnostics.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
-- [ ] **01.4 — Aligner consignes et documentation** — R2D2 ; après 01.3.
+- [x] **01.4 — Aligner consignes et documentation** — R2D2 ; après 01.3.
   - Fichiers : `AGENTS.md, .agents/skills/sprite/SKILL.md, .agents/skills/game-animation/SKILL.md, .agents/skills/asset-pipeline/SKILL.md, .agents/skills/testing/SKILL.md, tools/sprite/README.md, docs/architecture.md, docs/agents/roles.md`.
   - Acceptation : Diff proposé et approuvé pour toute modification d'instructions ; même contrat et mêmes règles de poses/contrôles partout.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
@@ -95,18 +95,18 @@ Attendus : code retour 0, contrôles OK, aucune erreur moteur, étalon Bernard p
 
 ## Point d’entrée pour reprise des six specs
 
-Modèle choisi par l’utilisateur : GPT-6.2 Sol pour spécification et développement. Bob transmet ce choix explicitement lors des délégations correspondantes ; si indisponible, demander décision humaine. Développement local. Décision utilisateur du 22 décembre 2026 : créer une PR par spec complète et validée, dès la clôture de la spec 01 puis pour chacune des specs suivantes. Empiler les PR sur la branche de la spec précédente si elle n’est pas encore fusionnée et si cela facilite l’intégration. Fusion et tag restent soumis aux règles de livraison du projet. Ouvrir cette page après interruption, consulter l’état Git et les approbations écrites, puis les journaux liés. Reprendre la première tâche incomplète dont les prérequis sont satisfaits ; ne pas refaire les tâches déjà vérifiées.
+Modèle choisi par l’utilisateur : GPT-6.2 Sol pour spécification et développement. Bob transmet ce choix explicitement lors des délégations correspondantes ; si indisponible, demander décision humaine. Développement local. Décision utilisateur du 22 décembre 2026 : créer une PR par spec complète et validée, dès la clôture de la spec 01 puis pour chacune des specs suivantes. La première PR peut inclure les six fichiers de spécifications approuvés. Les PR suivantes couvrent les modifications de mise en œuvre de leur spec respective. Empiler les PR sur la branche de la spec précédente si elle n’est pas encore fusionnée et si cela facilite l’intégration. Fusion et tag restent soumis aux règles de livraison du projet. Ouvrir cette page après interruption, consulter l’état Git et les approbations écrites, puis les journaux liés. Reprendre la première tâche incomplète dont les prérequis sont satisfaits ; ne pas refaire les tâches déjà vérifiées.
 
 | Ordre | Spec | Prérequis | État initial |
 |---|---|---|---|
-| 1 | [architecture commune](2026-12-22-animations-01-architecture.md) | Aucune | Approuvée ; 3/6 ; 01.1 à 01.3 validées, démarrer 01.4 |
+| 1 | [architecture commune](2026-12-22-animations-01-architecture.md) | Aucune | Approuvée ; 4/6 ; 01.1 à 01.4 validées, démarrer 01.5 |
 | 2 | [Orientations et expressions](2026-12-22-animations-02-orientations.md) | 01 architecture validée et vérifiée | Approuvée ; 0/6 ; dépendances en attente |
 | 3 | [Interactions des personnages](2026-12-22-animations-03-interactions.md) | 01 et 02 validées et vérifiées | Approuvée ; 0/6 ; dépendances en attente |
 | 4 | [Variantes et situations particulières](2026-12-22-animations-04-situations.md) | 01 à 03 validées et vérifiées | Approuvée ; 0/6 ; dépendances en attente |
 | 5 | [Animations du décor](2026-12-22-animations-05-decor.md) | 01 et 03 validées ; 04 si acteur en situation particulière | Approuvée ; 0/6 ; dépendances en attente |
 | 6 | [Cinématiques et fins](2026-12-22-animations-06-cinematiques.md) | 01, 02, 04 et 05 validées ; 03 pour gestes utilisés | Approuvée ; 0/6 ; dépendances en attente |
 
-**Prochaine action globale :** démarrer 01.4 — Aligner consignes et documentation, après validation utilisateur de 01.3. Accord humain explicite sur les six specs reçu et consigné le 22 décembre 2026. Après chaque tâche, inscrire fichiers touchés, décisions, commandes et résultats fournis, blocage éventuel et prochaine tâche ; cocher uniquement après critères vérifiés et mettre à jour le compteur et la prochaine tâche dans la spec ainsi que le tableau global. Si crédits interrompus en cours de tâche, noter travail partiel et reprendre après contrôle du diff. Aucun statut fictif. Aucun dépôt de capture temporaire.
+**Prochaine action globale :** démarrer 01.5 — Revue James, après validation de 01.4. Accord humain explicite sur les six specs reçu et consigné le 22 décembre 2026. Après chaque tâche, inscrire fichiers touchés, décisions, commandes et résultats fournis, blocage éventuel et prochaine tâche ; cocher uniquement après critères vérifiés et mettre à jour le compteur et la prochaine tâche dans la spec ainsi que le tableau global. Si crédits interrompus en cours de tâche, noter travail partiel et reprendre après contrôle du diff. Aucun statut fictif. Aucun dépôt de capture temporaire.
 
 ```mermaid
 flowchart TD
@@ -143,3 +143,5 @@ Le contrat C# pur `ClipDefinition` et `ClipCatalog` associe identifiant stable e
 | 2026-12-22 | 01.1 — validation utilisateur | `pwsh -NoProfile -File ./tests/AnimationContract.ps1` : 55 OK, code retour 0. Démonstrations F6 validées par l’utilisateur (« oui tout est passé »), correction des épaules L de Dave et Jeff acceptée. 01.1 terminée ; démarrage de 01.2 autorisé. |
 | 2026-12-22 | 01.2 — validation utilisateur | Lecteur par instance dans `game/scripts/Animations/ClipPlayback.cs`, intégration dans `game/scripts/Characters/CharacterView.cs`, démo `game/scripts/Animations/AnimationPlaybackDemo.tscn` et `AnimationPlaybackDemo.cs`. Contrôles `pwsh -NoProfile -File ./tests/AnimationPlayback.ps1`, F6 et `pwsh -NoProfile -File ./tests/RoomMovement.ps1` déclarés réussis par l’utilisateur (« ok pour tout »), sorties détaillées non communiquées. 01.2 terminée, prochaine tâche 01.3. |
 | 2026-12-22 | 01.3 — validation utilisateur | Pipeline adapté dans `tools/sprite/build.mjs`, `tools/sprite/prepare_parts.py` et `tools/sprite/check.py`. Test `tests/SpritePipeline.py`, contrôles et rendus des profils Bernard, Dave, Jeff et Razor déclarés réussis par l’utilisateur (« tout est ok »), sorties détaillées non communiquées. 01.3 terminée, prochaine tâche 01.4. |
+| 2026-12-22 | 01.4 — proposition | Proposition de mise à jour des consignes et de la documentation préparée par R2D2, relue favorablement par James. Approbation explicite de l’utilisateur requise avant toute modification des fichiers concernés. 01.4 en attente. |
+| 2026-12-22 | 01.4 — approbation et réalisation | Approbation explicite de l’utilisateur reçue. R2D2 a appliqué le diff approuvé dans `AGENTS.md`, les skills `sprite`, `game-animation`, `asset-pipeline`, `testing`, `tools/sprite/README.md`, `docs/architecture.md` et `docs/agents/roles.md`. Diff relu, liens vérifiés et `git diff --check` code retour 0. Aucun test requis ni exécuté pour cette mise à jour documentaire. 01.4 terminée, prochaine tâche 01.5. |

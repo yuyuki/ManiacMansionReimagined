@@ -17,8 +17,9 @@ Une pose de référence ne fournit pas les surfaces cachées. Pour reconstruire 
 
 - [Bernard](profiles/bernard.json) et [Dave](profiles/dave.json) utilisent huit pièces finales, dont la jambe éloignée dérivée de la proche.
 - [Jeff](profiles/jeff.json) en utilise sept. Ses pieds font partie des jambes. La troisième jambe est une texture de remplacement sans poche pour le sens gauche.
+- [Razor](profiles/razor.json) utilise sept pièces, dont une seconde tête et des jambes avec pieds intégrés ; le script de robe adapte l’ourlet aux genoux.
 
-Le miroir inverse tout le personnage. Seule la texture de la jambe proche peut être remplacée automatiquement avec `oppositeLeg`. Pour une coiffure, une manche ou un accessoire asymétrique, prévoir la variante et son changement de côté dans la scène avant de valider les deux sens.
+Le miroir inverse tout le personnage. `oppositeLeg` remplace la jambe proche de Jeff et `oppositeHead` la tête de Razor. Pour tout autre accessoire asymétrique, prévoir la variante et son changement de côté dans la scène avant de valider les deux sens. Voir le [contrat commun](../../docs/architecture.md#contrat-commun-des-animations).
 
 ### Poses à vérifier dans Godot
 
@@ -38,6 +39,20 @@ En mode direct, exécuter les contrôles disponibles. Avec un agent nommé, tran
 
 Depuis la racine avec Python 3.12, Pillow 12.2, Node.js 24 et Godot .NET 4.8. Le contrôle utilise une carte graphique et la fenêtre Godot, sans option headless. Pour un autre exécutable, ajouter `--godot <chemin>` à la commande de contrôle.
 
+### Vérification des dérivés sans écriture ni Godot
+
+```powershell
+$id = 'jeff'
+python tools/sprite/prepare_parts.py $id --verify
+node tools/sprite/build.mjs $id --verify
+python tools/sprite/check.py $id --metadata-only
+python tests/SpritePipeline.py
+```
+
+Les trois premières commandes comparent les pixels RGBA, les scènes reconstruites et les métadonnées du clip. `SpritePipeline.py` vérifie les quatre profils dans une copie temporaire, y compris les refus et la reproductibilité. Attendus : code retour 0, aucune écriture des dérivés livrés ; le test affiche `SpritePipeline: OK`.
+
+### Reconstruction et contrôle visuel
+
 ```powershell
 $id = 'jeff'
 python tools/sprite/prepare_parts.py $id
@@ -47,15 +62,29 @@ python tools/sprite/check.py $id
 python tools/sprite/check.py bernard
 ```
 
-Les deux premières commandes réécrivent les PNG de `parts/`, puis `<id>.tscn` et `demo.tscn`. Avant de les lancer, vérifier les retouches locales. Corriger les sources, le profil ou le générateur pour que les modifications survivent à la reconstruction. Pour changer uniquement le rythme, commencer à `build.mjs` si les PNG sont à jour. Pour une simple vérification, conserver les fichiers livrés et passer à l’import. Si le générateur commun change, reconstruire et contrôler les trois profils concernés séparément. Arrêter la séquence à la première erreur pour éviter de tester d’anciens fichiers.
+Les deux premières commandes réécrivent les PNG de `parts/`, puis `<id>.tscn` et `demo.tscn`. Avant de les lancer, vérifier les retouches locales. Corriger les sources, le profil ou le générateur pour que les modifications survivent à la reconstruction. Pour changer uniquement le rythme, commencer à `build.mjs` si les PNG sont à jour. Pour une simple vérification, utiliser les commandes ci-dessus puis importer pour les contrôles visuels. Si le générateur commun change, contrôler la reproductibilité et les rendus de Bernard, Dave, Jeff et Razor séparément. Arrêter la séquence à la première erreur pour éviter de tester d’anciens fichiers.
 
 Ouvrir `game/assets/sprites/<id>/demo.tscn` et lancer F6. F5 conserve Bernard. Pour garder les captures, ajouter `--output <nouveau-dossier>` hors du projet. En cas d’échec, indiquer le personnage, le sens, le clip, l’indice, la mesure obtenue et la capture si disponible.
+
+### Contrôles du lecteur commun
+
+```powershell
+pwsh -NoProfile -File ./tests/AnimationContract.ps1
+pwsh -NoProfile -File ./tests/AnimationPlayback.ps1
+pwsh -NoProfile -File ./tests/RoomMovement.ps1
+```
+
+F6 sur `game/scripts/Animations/AnimationPlaybackDemo.tscn` vérifie deux instances, refus, interruption, annulation et réentrée. Un avertissement de clip absent y est intentionnel. Attendus : messages `OK` et aucune erreur moteur. En F5, vérifier clic, inversion pendant la marche, arrêt et resize de Bernard. Les démos de profil restent les contrôles visuels des silhouettes et appuis.
 
 ```mermaid
 flowchart LR
     A[Sources RGBA] --> B[prepare_parts.py]
     C[Profil JSON] --> B
     C --> D[build.mjs]
+    B --> V[Vérification des pixels et scènes]
+    D --> V
+    V --> M[Contrat de métadonnées]
+    M --> G
     B --> E[Pièces]
     D --> F[Personnage et démo]
     E --> G[Import Godot]
