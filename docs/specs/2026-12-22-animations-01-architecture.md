@@ -6,8 +6,8 @@
 | Statut | Approuvée le 22 décembre 2026 ; mise en œuvre autorisée selon les dépendances |
 | Approbation | Utilisateur, 22 décembre 2026 : « oui » à « Valides-tu les six specs pour commencer le développement ? » |
 | Dépendances | Aucune |
-| État | 2/6 tâches terminées ; 01.1 et 01.2 validées par l’utilisateur |
-| Prochaine tâche | 01.3 — Adapter le pipeline de génération |
+| État | 3/6 tâches terminées ; 01.1 à 01.3 validées par l’utilisateur |
+| Prochaine tâche | 01.4 — Aligner consignes et documentation |
 | Reprise | [Point d’entrée commun](2026-12-22-animations-01-architecture.md) |
 
 ## Contexte
@@ -58,7 +58,7 @@ Contrat partagé : appliquer [01](2026-12-22-animations-01-architecture.md). Les
   - Fichiers : `game/scripts/Characters/CharacterView.cs, game/scripts/Animations/`.
   - Acceptation : Lecture de clips, orientation, priorité, annulation et retour au repos ; deux instances isolées.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
-- [ ] **01.3 — Adapter le pipeline de génération** — R2D2 ; après 01.2.
+- [x] **01.3 — Adapter le pipeline de génération** — R2D2 ; après 01.2.
   - Fichiers : `tools/sprite/build.mjs, tools/sprite/prepare_parts.py, tools/sprite/check.py`.
   - Acceptation : Profils existants reconstruits sans changement de rendu attendu ; validation des données et diagnostics.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
@@ -84,7 +84,7 @@ python tools/sprite/check.py jeff
 python tools/sprite/check.py razor
 ```
 
-Attendus : code retour 0, contrôles OK, aucune erreur moteur, étalon Bernard préservé. F6 sur `game/assets/sprites/<id>/demo.tscn`, deux boucles dans chaque sens, contacts 1/13, passages 7/19, retour au repos, asymétries, appuis ; F5 clic, inversion et resize. Exécuter les contrôles nouveaux préparés par R2D2 pour les lignes du tableau. Arrêter à la première erreur, transmettre commande, sortie, cas et capture. Résultats de 01.1 et 01.2 consignés dans le journal ; autres tests en attente.
+Attendus : code retour 0, contrôles OK, aucune erreur moteur, étalon Bernard préservé. F6 sur `game/assets/sprites/<id>/demo.tscn`, deux boucles dans chaque sens, contacts 1/13, passages 7/19, retour au repos, asymétries, appuis ; F5 clic, inversion et resize. Exécuter les contrôles nouveaux préparés par R2D2 pour les lignes du tableau. Arrêter à la première erreur, transmettre commande, sortie, cas et capture. Résultats de 01.1 à 01.3 consignés dans le journal ; autres tests en attente.
 
 ## Journal de reprise
 
@@ -99,14 +99,14 @@ Modèle choisi par l’utilisateur : GPT-6.2 Sol pour spécification et dévelop
 
 | Ordre | Spec | Prérequis | État initial |
 |---|---|---|---|
-| 1 | [architecture commune](2026-12-22-animations-01-architecture.md) | Aucune | Approuvée ; 2/6 ; 01.1 et 01.2 validées, démarrer 01.3 |
+| 1 | [architecture commune](2026-12-22-animations-01-architecture.md) | Aucune | Approuvée ; 3/6 ; 01.1 à 01.3 validées, démarrer 01.4 |
 | 2 | [Orientations et expressions](2026-12-22-animations-02-orientations.md) | 01 architecture validée et vérifiée | Approuvée ; 0/6 ; dépendances en attente |
 | 3 | [Interactions des personnages](2026-12-22-animations-03-interactions.md) | 01 et 02 validées et vérifiées | Approuvée ; 0/6 ; dépendances en attente |
 | 4 | [Variantes et situations particulières](2026-12-22-animations-04-situations.md) | 01 à 03 validées et vérifiées | Approuvée ; 0/6 ; dépendances en attente |
 | 5 | [Animations du décor](2026-12-22-animations-05-decor.md) | 01 et 03 validées ; 04 si acteur en situation particulière | Approuvée ; 0/6 ; dépendances en attente |
 | 6 | [Cinématiques et fins](2026-12-22-animations-06-cinematiques.md) | 01, 02, 04 et 05 validées ; 03 pour gestes utilisés | Approuvée ; 0/6 ; dépendances en attente |
 
-**Prochaine action globale :** démarrer 01.3 — Adapter le pipeline de génération, après validation utilisateur de 01.2. Accord humain explicite sur les six specs reçu et consigné le 22 décembre 2026. Après chaque tâche, inscrire fichiers touchés, décisions, commandes et résultats fournis, blocage éventuel et prochaine tâche ; cocher uniquement après critères vérifiés et mettre à jour le compteur et la prochaine tâche dans la spec ainsi que le tableau global. Si crédits interrompus en cours de tâche, noter travail partiel et reprendre après contrôle du diff. Aucun statut fictif. Aucun dépôt de capture temporaire.
+**Prochaine action globale :** démarrer 01.4 — Aligner consignes et documentation, après validation utilisateur de 01.3. Accord humain explicite sur les six specs reçu et consigné le 22 décembre 2026. Après chaque tâche, inscrire fichiers touchés, décisions, commandes et résultats fournis, blocage éventuel et prochaine tâche ; cocher uniquement après critères vérifiés et mettre à jour le compteur et la prochaine tâche dans la spec ainsi que le tableau global. Si crédits interrompus en cours de tâche, noter travail partiel et reprendre après contrôle du diff. Aucun statut fictif. Aucun dépôt de capture temporaire.
 
 ```mermaid
 flowchart TD
@@ -142,3 +142,4 @@ Le contrat C# pur `ClipDefinition` et `ClipCatalog` associe identifiant stable e
 | 2026-12-22 | 01.1 — reprise Spock (GPT-6.2 Sol) | Constat utilisateur F6 : épaules L de Dave et Jeff trop avancées. Correction de 20 px vers l’arrière dans les profils `tools/sprite/profiles/dave.json` (25 → 5) et `tools/sprite/profiles/jeff.json` (19 → −1) ; scènes correspondantes régénérées. Validation F6 après correction et test contractuel toujours en attente. |
 | 2026-12-22 | 01.1 — validation utilisateur | `pwsh -NoProfile -File ./tests/AnimationContract.ps1` : 55 OK, code retour 0. Démonstrations F6 validées par l’utilisateur (« oui tout est passé »), correction des épaules L de Dave et Jeff acceptée. 01.1 terminée ; démarrage de 01.2 autorisé. |
 | 2026-12-22 | 01.2 — validation utilisateur | Lecteur par instance dans `game/scripts/Animations/ClipPlayback.cs`, intégration dans `game/scripts/Characters/CharacterView.cs`, démo `game/scripts/Animations/AnimationPlaybackDemo.tscn` et `AnimationPlaybackDemo.cs`. Contrôles `pwsh -NoProfile -File ./tests/AnimationPlayback.ps1`, F6 et `pwsh -NoProfile -File ./tests/RoomMovement.ps1` déclarés réussis par l’utilisateur (« ok pour tout »), sorties détaillées non communiquées. 01.2 terminée, prochaine tâche 01.3. |
+| 2026-12-22 | 01.3 — validation utilisateur | Pipeline adapté dans `tools/sprite/build.mjs`, `tools/sprite/prepare_parts.py` et `tools/sprite/check.py`. Test `tests/SpritePipeline.py`, contrôles et rendus des profils Bernard, Dave, Jeff et Razor déclarés réussis par l’utilisateur (« tout est ok »), sorties détaillées non communiquées. 01.3 terminée, prochaine tâche 01.4. |
