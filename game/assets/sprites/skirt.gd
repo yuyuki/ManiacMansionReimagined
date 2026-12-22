@@ -10,6 +10,7 @@ extends Polygon2D
 @onready var left_foot: Bone2D = $"../../ThighL/ShinL/FootL"
 @export var left_facing: Texture2D
 @export var long_coat := false
+@export var long_dress := false
 var right_facing: Texture2D
 var rest_points := PackedVector2Array()
 
@@ -20,6 +21,9 @@ func _ready() -> void:
     # Keep a separate strip along the fastening so the buttons don't widen.
     var columns := [0.0, 0.18, 0.44, 0.68, 1.0] if long_coat else [0.0, 1.0]
     var rows := [0.0, 0.41, 0.49, 0.58, 0.67, 0.76, 0.84, 0.92, 1.0] if long_coat else [0.0, 0.41, 0.54, 0.64, 0.76, 0.88, 1.0]
+    if long_dress:
+        columns = [0.0, 0.25, 0.5, 0.75, 1.0]
+        rows = [0.0, 0.41, 0.49, 0.58, 0.67, 0.76, 0.84, 0.92, 1.0]
     for fraction in rows:
         var start := coords.size()
         for u in columns:
@@ -55,6 +59,9 @@ func fit_skirt() -> void:
     if long_coat:
         fit_coat(a, b)
         return
+    if long_dress:
+        fit_dress(a, b)
+        return
     var spread := absf(a.x - b.x)
     var points := rest_points.duplicate()
     for i in range(4, points.size()):
@@ -71,6 +78,36 @@ func leg_x_at_height(y: float, pelvis: Vector2, knee: Vector2, ankle: Vector2) -
     var finish := knee if y <= knee.y else ankle
     var fraction := clampf((y - start.y) / maxf(1.0, finish.y - start.y), 0.0, 1.0)
     return lerpf(start.x, finish.x, fraction)
+
+# The dress already covers part of each stride. Ease the cloth over the
+# leading knee and out towards the trailing shin without tracing the joint.
+func fit_dress(a: Vector2, b: Vector2) -> void:
+    var pelvis := to_local(hip.global_position)
+    var hem_y := rest_points[-1].y - 42.0
+    var ankle_r := to_local(right_foot.global_position)
+    var ankle_l := to_local(left_foot.global_position)
+    var r := leg_x_at_height(hem_y, pelvis, a, ankle_r)
+    var l := leg_x_at_height(hem_y, pelvis, b, ankle_l)
+    var knees := Vector2(-minf(a.x, b.x), maxf(a.x, b.x))
+    var shins := Vector2(-minf(r, l), maxf(r, l))
+    var knee := (knees - Vector2(70, 48)).max(Vector2.ZERO)
+    var hem := (shins - Vector2(43, 68)).max(knee * 0.78)
+    # Leave space for the shoe as the heel rises behind the body.
+    var heel := maxf(0.0, rest_points[-1].y + 61.0 - minf(ankle_r.y, ankle_l.y))
+    var rear_lift := 0.55 * heel * smoothstep(0.0, 110.0, shins.x)
+    var points := rest_points.duplicate()
+    var size := texture.get_size()
+    for i in points.size():
+        var t := (uv[i].y / size.y - 0.41) / 0.59
+        if t <= 0.0:
+            continue
+        var u := uv[i].x / size.x
+        var spread := knee * smoothstep(0.0, 0.5, t)
+        spread += (hem - knee) * smoothstep(0.24, 1.12, t)
+        points[i].x += lerpf(-spread.x, spread.y, u)
+        var lift := lerpf(hem.x, hem.y, u) * (0.08 + 0.24 * absf(2.0 * u - 1.0))
+        points[i].y -= t * t * (lift + rear_lift * (1.0 - u))
+    polygon = points
 
 func coat_spread(y: float, pelvis: Vector2, knee_r: Vector2, knee_l: Vector2, ankle_r: Vector2, ankle_l: Vector2) -> Vector2:
     var r := leg_x_at_height(y, pelvis, knee_r, ankle_r)

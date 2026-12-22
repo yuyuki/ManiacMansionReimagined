@@ -112,6 +112,7 @@ Dupliquer uniquement [bernard.json](profiles/bernard.json) ou [jeff.json](profil
 | `oppositeLeg` | Active la variante extérieure `leg_reverse` dans le sens gauche. La dessiner orientée vers la droite avant le miroir Godot. La jambe éloignée reste la face intérieure. |
 | `scale`, `stride`, `cycle`, `rest` | Échelle, longueur de deux pas en pixels de dessin, secondes par cycle de marche et de repos. Dans CharacterView, régler Stride à `stride × scale`. |
 | `armSwing`, `lean`, `stance`, `breath`, `hipDrop` | Amplitude des bras et inclinaison en radians, demi-écart des pieds au repos, respiration et abaissement supplémentaire en marche en pixels de dessin. |
+| `frontElbowFlex` | Flexion supplémentaire du coude en radians quand le bras avance. Maximale au sommet du balancement avant, nulle au repos et en arrière. Valeur par défaut de 0. |
 
 Le modèle commun reste celui d’un bipède de profil en 24 poses, avec 16 poses de repos. Pour un costume ou des membres de structure différente, étendre les maillages et la cinématique avant de réutiliser le générateur.
 
@@ -131,7 +132,9 @@ Les 40 poses sont rendues dans chaque sens sur fond transparent. Contrôler le c
 
 `bernard-reference.json` contient les empreintes des 40 silhouettes du profil droit approuvé, prises avant la généralisation sur fond transparent à 480 × 560. Chaque bloc de 8 × 8 pixels vaut un bit selon son opacité moyenne. Tolérance de cinq blocs par pose. Cette référence est indépendante des builds. Les contrôles ne jugent ni l’identité ni la qualité du dessin. Vérifier les mains, le naturel des appuis et les accessoires sur la vidéo.
 
-## Robe et marche de [Razor](profiles/razor.json)
+## Robe et marche de [Razor](profiles/razor.json) et [Nurse Edna](profiles/nurse_edna.json)
+
+Pour la robe longue d’Edna, activer `skirt` et `longDress` ensemble. La ceinture reste fixe sur le buste. Les genoux guident le volume médian et les tibias guident chaque bord de l’ourlet. Le talon arrière soulève le tissu pendant le retour du pied. Vérifier les poses 02 à 06 et 14 à 18 dans les deux sens. Les marges de tissu sont calibrées sur le dessin d’Edna. Le mode `longCoat` reste réservé à la blouse de Fred.
 
 Avec `skirt`, le torse rectangulaire inclut la robe. [Le script](../../game/assets/sprites/skirt.gd) conserve le haut, puis adapte la largeur et la hauteur de l’ourlet aux genoux après chaque mélange. Avec `oppositeHead`, fournir `head_reverse` sur le même canevas, orientée à droite avant le miroir.
 

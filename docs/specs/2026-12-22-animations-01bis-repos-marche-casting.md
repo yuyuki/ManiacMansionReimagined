@@ -4,10 +4,11 @@
 |---|---|
 | Source | Demande directe du 22 décembre 2026, parcours Bob local |
 | Décision de périmètre | Utilisateur, 22 décembre 2026 : « ok. vas y » à la proposition de prioriser Dr Fred, Nurse Edna et Weird Ed, puis ajout explicite de Syd et Wendy. Reprendre Bernard ensuite. Tentacules dans une tranche distincte. |
-| Statut | Critères détaillés approuvés par l’utilisateur le 22 décembre 2026 ; mise en œuvre autorisée |
+| Approbation | Utilisateur, 22 décembre 2026 : approbation explicite de la spec 01bis et de ses critères détaillés. |
+| Statut | Approuvée le 22 décembre 2026 ; mise en œuvre autorisée |
 | Dépendances | [01 architecture commune](2026-12-22-animations-01-architecture.md), clôturée, PR #23 fusionnée |
-| État | 0/7 tâches terminées ; dernière correction Fred en attente de tests et validation utilisateur |
-| Reprise | 01bis.1 Fred : valider la dernière correction ; 01bis.2 Edna ensuite ; reprendre [02 orientations](2026-12-22-animations-02-orientations.md) après clôture |
+| État | 2/7 tâches terminées ; Fred et Edna validés par l’utilisateur le 22 décembre 2026 |
+| Reprise | 01bis.3 Weird Ed ; reprendre [02 orientations](2026-12-22-animations-02-orientations.md) après clôture |
 
 ## Contexte
 
@@ -92,4 +93,7 @@ Ouvrir `game/assets/sprites/<id>/demo.tscn` avec F6 et appliquer les critères v
 | 2026-12-22 | 01bis.1 Fred — deuxième correction de l’ourlet | Nouveau retour F6 : pantalon non conforme à la référence V3. Contours des pièces inspectés, ourlet repositionné sur la tige avec une pente vers les lacets et un évasement modéré ; scène régénérée (`node tools/sprite/build.mjs dr_fred`, code 0). `render.gd` et `check.py` préparent une comparaison de chaque chaussure isolée et recouverte par son propre pantalon, sur trois colonnes dans le repère du pied, pour contrôler le recouvrement et l’empeigne restant visible. Vérification des captures et validation F6 par l’utilisateur en attente ; Fred reste en cours. |
 | 2026-12-22 | 01bis.1 Fred — ourlet et dessus de la chaussure | Nouveau retour F6 : pantalon encore trop bas. D’après les contours des pièces, ourlet remonté de 13 à 15 px source (`hemLift` R 29/L 31), légèrement reculé et incliné vers les lacets. Recouvrement estimé de 4 à 10 px source sur le col de chaussure. Scène régénérée (`node tools/sprite/build.mjs dr_fred`, code 0). Contrôle préparé sur les masques alpha isolés : chevauchement limité au col et au moins 85 % de la zone lacée visible, pour chaque pied sur les 40 poses. Résultats de rendu et F6 utilisateur en attente. |
 | 2026-12-22 | 01bis.1 Fred — validation finale utilisateur | Après la dernière remontée de l’ourlet, l’utilisateur confirme que tous les tests sont passés et que la démo est correcte. Sorties détaillées non fournies. 01bis.1 terminée ; prochaine tâche 01bis.2 Edna. |
-| 2026-12-22 | 01bis.1 Fred — dernière correction | Après le retour de validation précédent, l’utilisateur demande encore de remonter l’ourlet pour dégager le dessus de la chaussure. `hemLift` R/L ajusté de 16/16 à 29/31 px source, avec une pente vers les lacets. Recouvrement estimé de 4–10 px sur le col et contrôle préparé exigeant au moins 85 % de la zone lacée visible. Scène régénérée (`node tools/sprite/build.mjs dr_fred`, code 0). Cette dernière version attend tests et validation F6 utilisateur ; ne pas passer à Edna avant ce retour. |
+| 2026-12-22 | 01bis — approbation de la spec | Approbation explicite de l’utilisateur reçue pour la spec 01bis et ses critères détaillés ; reprise dans l’ordre Fred puis Edna. |
+| 2026-12-22 | 01bis.1 Fred — validation utilisateur | L’utilisateur confirme explicitement « Fred est validé ». 01bis.1 terminée ; prochaine tâche 01bis.2 Edna. Aucun résultat de commande ni détail de tests supplémentaires consigné. |
+| 2026-12-22 | 01bis.2 Edna — préparation initiale | Profil, atlas source généré, six pièces RGBA et démo Godot créés dans les chemins Edna attribués. `python tools/sprite/prepare_parts.py nurse_edna` code 0 ; `node tools/sprite/build.mjs nurse_edna` code 0 après réglage segment 235 / footDepth 88 pour garder les appuis atteignables. Import Godot 4.8 headless code 0. Aucun test ni F6 exécuté ; validation visuelle utilisateur en attente. Prochaine étape : F6 et contrôles utilisateur, puis corrections Edna. |
+| 2026-12-22 | 01bis.2 Edna — validation utilisateur | L’utilisateur confirme que l’animation Nurse Edna est OK. 01bis.2 terminée ; prochaine tâche 01bis.3 Weird Ed. Résultats détaillés de tests et F6 non consignés. |
