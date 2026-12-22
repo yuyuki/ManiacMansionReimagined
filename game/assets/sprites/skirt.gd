@@ -114,7 +114,17 @@ func coat_spread(y: float, pelvis: Vector2, knee_r: Vector2, knee_l: Vector2, an
     var l := leg_x_at_height(y, pelvis, knee_l, ankle_l)
     # The painted coat is wider than a leg. Retain the original contour
     # until a leg moves beyond its allowance, then let that edge follow it.
-    return Vector2(maxf(0.0, -minf(r, l) - 12.0), maxf(0.0, maxf(r, l) - 12.0))
+    var rear_r := coat_calf_x(y, r, knee_r, ankle_r)
+    var rear_l := coat_calf_x(y, l, knee_l, ankle_l)
+    return Vector2(maxf(0.0, -minf(rear_r, rear_l) - 12.0), maxf(0.0, maxf(r, l) - 12.0))
+
+# The back of a raised calf reaches the cloth before the shin centre does.
+# Offset the sample by the vertical projection of the trouser half-width.
+func coat_calf_x(y: float, centre: float, knee: Vector2, ankle: Vector2) -> float:
+    var slope := maxf(0.0, (knee - ankle).normalized().x)
+    var offset := 52.0 * slope
+    var fraction := clampf((y + offset - knee.y) / maxf(1.0, ankle.y - knee.y), 0.0, 1.0)
+    return minf(centre, lerpf(knee.x, ankle.x, fraction))
 
 func fit_coat(a: Vector2, b: Vector2) -> void:
     var pelvis := to_local(hip.global_position)

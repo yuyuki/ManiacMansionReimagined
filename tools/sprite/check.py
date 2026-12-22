@@ -118,6 +118,12 @@ def check_coat(image, joints, label, errors):
         kx, ky = joints["Shin" + side]
         if not fabric_patch(kx + 0.2 * (x-kx), ky + 0.2 * (y-ky), light=True):
             errors.append(f"{label}: upper shin {side} not covered by the coat")
+        # On the upswing, probe the rear edge perpendicular to the shin.
+        dx, dy = x - kx, y - ky
+        if -dx > 1.5 * dy and not fabric_patch(
+            kx + 0.75 * dx - 0.17 * dy, ky + 0.75 * dy + 0.17 * dx, light=True
+        ):
+            errors.append(f"{label}: raised calf {side} protrudes through the coat")
 
 
 def check_cuff_overlap(shoe, trouser, joints, side, scale, label, errors):
@@ -216,6 +222,14 @@ def inspect(folder, name):
                 with Image.open(folder / f"{key}_foot{side}.png") as shoe, Image.open(folder / f"{key}_trouser{side}.png") as trouser:
                     check_cuff_overlap(shoe, trouser, joints[key], side, profile["scale"], key, errors)
             phase = (int(key[-2:]) + (12 if side == "L" else 0)) % 24
+            if profile.get("squareSwingFoot") and key.startswith("walk") and 15 <= phase <= 18:
+                pose = joints[key]
+                kx, ky = pose["Shin" + side]
+                ax, ay = pose["Foot" + side]
+                shin = math.atan2(kx - ax, ay - ky)
+                error = math.degrees(pose["Foot" + side + "_angle"] - shin)
+                if abs(error) > 0.1 or abs(pose.get("Toe" + side + "_flex", 0)) > 0.001:
+                    errors.append(f"{key}: {side} swing foot not square, deviation {error:.2f} degrees or bent toes")
             if profile.get("toe"):
                 toe = "Toe" + side
                 flex = joints[key][toe + "_flex"]

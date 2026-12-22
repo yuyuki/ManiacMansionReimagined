@@ -4,6 +4,9 @@
   "cycle": 0.96,
   "rest": 3,
   "stride": 768,
+  "preserveKnee": true,
+  "trouserEase": 78,
+  "squareSwingFoot": true,
   "segment": 260,
   "armLength": 195,
   "armSwing": 0.51,
@@ -11,7 +14,7 @@
   "stance": 24,
   "breath": 5,
   "footDepth": 87,
-  "toe": {"pivot": [115,68], "roll": [0.05,0.18,0.4,0.61], "release": [0.46,0.25,0.09]},
+  "toe": {"pivot": [115,68], "roll": [0.05,0.18,0.4,0.61], "release": [0.2,0,0]},
   "atlas": [2172,724],
   "crops": {
     "torso": [501,80,721,550],

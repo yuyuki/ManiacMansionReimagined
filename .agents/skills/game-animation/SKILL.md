@@ -17,6 +17,8 @@ Appliquer le [contrat commun](../../../docs/architecture.md#contrat-commun-des-a
 
 ## Animation par squelette 2D
 
+En marche de profil, maintenir le volume du genou. Adapter la profondeur du pli à la raideur du pantalon et conserver le creux anatomique sur une jambe nue. Au milieu du retour libre, orienter le pied à 90° du tibia. Préserver le déroulé au sol. Voir les [contrôles de profil](../sprite/SKILL.md#genou-et-pied-de-profil).
+
 Pour un nouveau personnage, suivre la [fiche de fabrication](../../../docs/specs/2026-12-20-animation-personnages-2d.md). Les références validées sont dans `game/assets/sprites/references/`. Vérifier le chemin complet en présence de fichiers homonymes.
 
 - Distinguer planche de référence et pièces réellement utilisées. Comparer proportions, profil, mains et accessoires. Valider une orientation avant de multiplier les vues.

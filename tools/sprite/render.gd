@@ -40,7 +40,7 @@ func capture():
                 joints[bone.name] = [p.x, p.y]
                 if bone.name.begins_with("Toe"):
                     joints[bone.name + "_flex"] = -bone.rotation
-                if id == "dr_fred" and bone.name.begins_with("Foot"):
+                if bone.name.begins_with("Foot"):
                     joints[bone.name + "_angle"] = bone.global_rotation
             points[key] = joints
             if view.get_texture().get_image().save_png(folder + "/" + key + ".png") != OK:
