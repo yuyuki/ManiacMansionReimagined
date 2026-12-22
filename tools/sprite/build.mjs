@@ -18,6 +18,8 @@ function tuple(value,length,field) {
 if(typeof cfg.name!=="string" || !/^[A-Za-z][A-Za-z0-9_]*$/.test(cfg.name)) invalid("name");
 for(const field of ["segment","armLength","footDepth","stride","scale","cycle","rest"]) finite(cfg[field],field,true);
 for(const field of ["armSwing","lean","stance","breath","headLayer"]) finite(cfg[field],field);
+const frontElbowFlex = cfg.frontElbowFlex ?? 0;
+finite(frontElbowFlex,"frontElbowFlex");
 for(const field of ["head","headOffset","torso","waist"]) tuple(cfg[field],2,field);
 if(!Array.isArray(cfg.torsoUV) || cfg.torsoUV.length<6 || cfg.torsoUV.length%2 || !cfg.torsoUV.every(Number.isFinite)) invalid("torsoUV");
 tuple(cfg.leg,4,"leg");
@@ -50,6 +52,7 @@ for(const [index,row] of cfg.ankleRows.entries()) {
 for(const field of ["hipShift","sway","hipDrop"]) if(field in cfg) finite(cfg[field],field);
 if(cfg.dropCurve!==undefined) tuple(cfg.dropCurve,12,"dropCurve");
 if(cfg.longCoat && !cfg.skirt) invalid("longCoat requires skirt");
+if(cfg.longDress && (!cfg.skirt || cfg.longCoat)) invalid("longDress requires skirt without longCoat");
 if(cfg.recovery!==undefined) {
   if(!Array.isArray(cfg.recovery) || cfg.recovery.length!==10) invalid("recovery");
   cfg.recovery.forEach((point,index)=>tuple(point,3,`recovery[${index}]`));
@@ -230,6 +233,7 @@ uv = PackedVector2Array(${cfg.torsoUV})
 `;
 if(cfg.skirt) nodes+='script = ExtResource("skirt")\n';
 if(cfg.longCoat) nodes+='long_coat = true\n';
+if(cfg.longDress) nodes+='long_dress = true\n';
 if(cfg.oppositeTorso) {
   if(!cfg.skirt) nodes+='script = ExtResource("side")\n';
   nodes+='left_facing = ExtResource("reverse_torso")\n';
@@ -305,7 +309,10 @@ function pose(t,walk) {
     p["Shin"+s+":rotation"]=2*bend;
     p["Foot"+s+":rotation"]=pitch-thigh-2*bend;
     p["Arm"+s+":rotation"]=(walk?0.13+side*cfg.armSwing*cos(a-0.15):0.075+side*0.068+0.02*breath)-chest;
-    p["Forearm"+s+":rotation"]=walk?-0.24+side*0.15*cos(a-0.58):-0.14-0.03*breath;
+    const forward = Math.max(0,-side*cos(a-0.15));
+    p["Forearm"+s+":rotation"]=walk
+      ? -0.24+side*0.15*cos(a-0.58)-frontElbowFlex*forward**2
+      : -0.14-0.03*breath;
   }
   return p;
 }
