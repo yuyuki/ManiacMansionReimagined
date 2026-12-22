@@ -68,6 +68,10 @@ def prepare(name):
     required = {"head", "torso", "leg", "leg_left", "arm_left", "arm_right", "shoe", "shoe_left"}
     if config.get("integratedFeet"):
         required -= {"shoe", "shoe_left"}
+    if config.get("oppositeHead"):
+        required.add("head_reverse")
+        if parts["head_reverse"].size != parts["head"].size:
+            raise ValueError("Both heads must share the same canvas")
     if config.get("oppositeLeg"):
         required.add("leg_reverse")
         if parts["leg_reverse"].size != parts["leg"].size:

@@ -20,8 +20,10 @@ for (const part of parts.filter(p=>!cfg.integratedFeet || !p.startsWith("shoe"))
 
 if(cfg.oppositeLeg) scene+=`
 [ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/leg_reverse.png" id="reverse"]
-[ext_resource type="Script" path="res://assets/sprites/side_texture.gd" id="side"]
 `;
+if(cfg.oppositeHead) scene+='[ext_resource type="Texture2D" path="res://assets/sprites/'+id+'/parts/head_reverse.png" id="reverse_head"]\n';
+if(cfg.oppositeHead || cfg.oppositeLeg) scene+='[ext_resource type="Script" path="res://assets/sprites/side_texture.gd" id="side"]\n';
+if(cfg.skirt) scene+='[ext_resource type="Script" path="res://assets/sprites/skirt.gd" id="skirt"]\n';
 
 let nodes = `
 [node name="${cfg.name}" type="Node2D"]
@@ -92,7 +94,10 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
   const front=foot==="FootR";
   const columns=foot?[0,px-52,px,px+52,w]:[0,w];
   const bareToes=foot && cfg.integratedFeet && toe;
-  if(bareToes) columns.splice(-1,0,...toeColumns().map(u=>px+u-cfg.ankleRows.at(-1)[2]));
+  if(bareToes) {
+    columns.push(...toeColumns().map(u=>px+u-cfg.ankleRows.at(-1)[2]));
+    columns.sort((a,b)=>a-b);
+  }
   const rows=[0,joint-80,joint-40,joint,joint+40,joint+80].map(dy=>[dy]);
   // The top of the visible thigh follows the belt, then blends into the swinging leg.
   // Texture row -> belt weight and width relative to the original thigh.
@@ -102,20 +107,25 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
   const hemLift=foot?cfg.hemLift[foot.at(-1)]:0;
   if(foot) rows.push(...cfg.ankleRows);
   else rows.push([h]);
+  let previousY=-1;
   for(const [dy,influence=0,shift=0,flare=1,slope=0,light=[1,1,1]] of rows) {
+    // Align the painted kneecap to the joint without moving the ankle.
+    const [v,center]=(foot ? cfg.legUV?.[dy] : null) ?? [dy,px];
     const start=weights.length;
-    if(dy<0 || dy>h || (start && dy<=uv.at(-1))) throw Error("Invalid mesh row "+part+" "+dy);
+    if(dy<=previousY || dy>h || v<0 || v>h || (start && v<=uv.at(-1)))
+      throw Error("Invalid mesh row "+part+" "+dy);
+    previousY=dy;
     const [waist,width]=front && hipProfile.has(dy)?hipProfile.get(dy):[0,flare];
     for(const dx of columns) {
       const side=Math.max(-1,Math.min(1,(dx-px)/52));
       const shade=light[1+Math.sign(side)];
       const lift=foot?hemLift*Math.max(0,Math.min(1,(dy-394)/160)):0;
       const instep=slope*Math.max(0,side);
-      const offsetX=shift+(dx-px)*width-waist*cfg.waist[0];
+      const offsetX=shift+(dx-center)*width-waist*cfg.waist[0];
       const offsetY=dy-py-lift+instep-waist*cfg.waist[1];
       points.push(fmt(x+offsetX),fmt(y+offsetY));
       waistWeights.push(waist);
-      uv.push(dx,dy);
+      uv.push(dx,v);
       colors.push(shade,shade,shade,1);
       footWeights.push(influence);
       weights.push(Math.max(0,Math.min(1,0.5+(dy-joint)/120)));
@@ -154,7 +164,9 @@ texture = ExtResource("torso")
 polygon = PackedVector2Array(${cfg.torsoUV.map((v,i)=>v-cfg.torso[i%2])})
 uv = PackedVector2Array(${cfg.torsoUV})
 `;
+if(cfg.skirt) nodes+='script = ExtResource("skirt")\n';
 sprite("Head","head",...cfg.head,cfg.headLayer);
+if(cfg.oppositeHead) nodes+='script = ExtResource("side")\nleft_facing = ExtResource("reverse_head")\n';
 for(const near of [false,true]) {
   const s=near?"R":"L";
   bone("Thigh"+s,"Hip",0,0,segment);
@@ -183,8 +195,8 @@ const recovery=[
   [213,18,-.23],[207,10,-.30]
 ];
 function step(frame,s) {
-  let [x,lift,pitch]=recovery[frame-contact.length] ?? [stride*(.25-frame/24),0,contact[frame]];
-  if(frame>=contact.length) x*=stride/816;
+  let [x,lift,pitch]=(cfg.recovery ?? recovery)[frame-contact.length] ?? [stride*(.25-frame/24),0,contact[frame]];
+  if(frame>=contact.length && !cfg.recovery) x*=stride/816;
   if(toe && frame>=10 && frame<14) pitch=toe.roll[frame-10];
   const flex=toe && frame>=10 ? (frame<14 ? Math.min(pitch,toe.flexLimit??pitch) : toe.release[frame-14]??0) : 0;
   const depth=Math.max(...soles[s].map(([u,v])=>{
@@ -205,14 +217,17 @@ function step(frame,s) {
 function pose(t,walk) {
   const a=2*PI*t, breath=sin(a);
   const frame=Math.round(t*24);
-  const hip=-(2*segment+footDepth)+(walk?595-pelvis[frame%12]+(cfg.hipDrop??0):2);
-  const chest=walk?cfg.lean+0.016*sin(2*a):0.012*breath;
-  const p={"Hip:position":vec(0,hip),"Chest:position":vec(0,-55+(walk?0:-cfg.breath*breath)),
+  const drop=cfg.dropCurve?.[frame%12] ?? (595-pelvis[frame%12]+(cfg.hipDrop??0));
+  const hip=-(2*segment+footDepth)+(walk?drop:2);
+  const shift=walk?(cfg.hipShift??0)*sin(a-0.6):0;
+  const chest=walk?cfg.lean+0.016*sin(2*a)+(cfg.sway??0)*sin(a-0.6):0.012*breath;
+  const p={"Hip:position":vec(shift,hip),"Chest:position":vec(0,-55+(walk?0:-cfg.breath*breath)),
     "Chest:rotation":chest,"Head:rotation":walk?-0.045+0.023*sin(2*a-1):0.022*sin(a-0.8)};
   for(const s of ["R","L"]) {
     const side=s==="R"?1:-1;
     const phase=(frame+(side<0?12:0))%24;
-    const [x,y,pitch,flex=0]=walk?step(phase,s):[-side*cfg.stance,-footDepth,0];
+    const [target,y,pitch,flex=0]=walk?step(phase,s):[-side*cfg.stance,-footDepth,0];
+    const x=target-shift;
     if(toe) p["Toe"+s+":rotation"]=-flex;
     if(hypot(x,y-hip)>2*segment) throw Error(`Unreachable ankle: ${s} frame ${phase}`);
     const dy=y-hip, bend=acos(Math.min(1,hypot(x,dy)/(2*segment)));

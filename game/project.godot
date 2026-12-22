@@ -25,6 +25,10 @@ window/stretch/mode="canvas_items"
 
 project/assembly_name="ManiacMansionReimagined"
 
+[editor]
+
+movie_writer/movie_file="e:/Projets/ManiacMansionReimagined/bernard.avi"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

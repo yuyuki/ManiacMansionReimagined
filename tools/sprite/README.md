@@ -88,8 +88,24 @@ Le modèle commun reste celui d’un bipède de profil en 24 poses, avec 16 pose
 
 ## Contrôles visuels
 
+### Raccord cou et épaule
+
+1. Comparer les deux profils au modèle, au repos et aux deux extrêmes du balancement des bras. Repérer toute bosse supplémentaire entre le cou et la poitrine.
+2. Garder la pose fixe et masquer temporairement `Skeleton/arm_left` dans Godot. Si la bosse disparaît, ajuster `shoulders.L` dans le profil avant de régénérer la scène. Mesurer le recul et la hauteur sur le personnage concerné. Si elle persiste, isoler les autres pièces avant de modifier le dessin.
+3. Rétablir le bras et comparer les mêmes poses. Vérifier que l’épaule reste raccordée au buste et que le bras ne traverse pas le cou. Les contrôles automatiques des pivots ne détectent pas ce défaut de silhouette.
+
+### Appuis et silhouettes
+
 Avec `toe`, les os ToeR et ToeL déforment la chaussure de Dave et Bernard ou le pied intégré de Jeff. Pendant la poussée, le talon se lève et le pivot de l’avant-pied reste en place dans le décor. Le contrôle mesure son déplacement horizontal entre les phases 9 et 13 (tolérance 1,1 px), vérifie la flexion aux phases 12 et 13 puis le retour de la flexion locale à zéro dès la phase 17, même si le pied reste incliné en vol. Examiner aussi la courbure de la semelle sur la vidéo.
 
 Les 40 poses sont rendues dans chaque sens sur fond transparent. Contrôler le cadre, la présence de matière à 3 px des pivots, la continuité de la silhouette et la hauteur au sol. Isoler ensuite les deux pieds du profil source. Tolérance de 1 px pour les 60 appuis, de 1,1 px de glissement horizontal pendant l’appui à plat. Avec `oppositeLeg`, le contrôle de la face opposée compare les limites visibles à 2 px près et sept sections à 4 px près, puis vérifie que la cuisse change après réflexion.
 
 `bernard-reference.json` contient les empreintes des 40 silhouettes du profil droit approuvé, prises avant la généralisation sur fond transparent à 480 × 560. Chaque bloc de 8 × 8 pixels vaut un bit selon son opacité moyenne. Tolérance de cinq blocs par pose. Cette référence est indépendante des builds. Les contrôles ne jugent ni l’identité ni la qualité du dessin. Vérifier les mains, le naturel des appuis et les accessoires sur la vidéo.
+
+## Robe et marche de [Razor](profiles/razor.json)
+
+Avec `skirt`, le torse rectangulaire inclut la robe. [Le script](../../game/assets/sprites/skirt.gd) conserve le haut, puis adapte la largeur et la hauteur de l’ourlet aux genoux après chaque mélange. Avec `oppositeHead`, fournir `head_reverse` sur le même canevas, orientée à droite avant le miroir.
+
+- `legUV` associe à une hauteur du maillage le couple [ligne de texture, centre X]. Aligner la rotule sur le pivot du genou. Conserver les lignes de texture croissantes et les points de semelle inchangés.
+- `hipShift` règle le déplacement horizontal en pixels de dessin, compensé dans le calcul des appuis. `sway` règle le balancement du buste en radians.
+- `dropCurve` donne les douze abaissements du bassin par pas. `recovery` donne les dix triplets [X, hauteur libre, angle] du retour du pied, en pixels de dessin et radians, sans remise à l’échelle.
