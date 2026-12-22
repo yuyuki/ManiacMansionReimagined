@@ -76,11 +76,31 @@ Structure cible à créer au premier usage dans le projet existant. Un dossier r
 | `game/scripts/Application/` | Cas d’usage traversant plusieurs concepts | UseItem, MoveCharacter |
 | `game/scripts/Characters/` | Nœuds et configuration Godot | CharacterView, CharacterDefinition |
 | `game/scripts/Rooms/` | Affichage et conversion des coordonnées | RoomView |
-| `game/scripts/Animations/` | Lecture et construction des clips | SpriteFramesFactory |
+| `game/scripts/Animations/` | Contrat et état de lecture des clips | ClipDefinition, ClipCatalog, ClipPlayback |
 | `game/scenes/`, `game/assets/` | Scènes .tscn, ressources et médias importés | Une scène de personnage réutilisable |
 | `tests/` à la racine | Scénarios et scripts de vérification hors export | Règles d’inventaire |
 
 Les dépendances vont des adaptateurs vers Application puis Core. Core est du C# pur, sans Godot, fichiers, horloge globale ou client IA. Une pièce existe dans les règles du jeu même quand sa scène est déchargée. Les animations traduisent un état en images. Si une action exige un délai métier, modéliser ce délai explicitement et tester son interruption. Éviter les couches qui ne feraient que transmettre un appel.
+
+## Contrat commun des animations
+
+Le [contrat C# pur](../game/scripts/Animations/ClipDefinition.cs) associe ID de clip et orientation (face, dos, droite, gauche) à une ressource, une durée positive en secondes, une boucle, un miroir, des ancrages relatifs en pixels pièce, des marqueurs nommés en secondes et une politique de remplacement explicite. `ClipCatalog.Supports` indique la capacité déclarée. `CharacterView` vérifie que la ressource, la durée et la boucle concordent avec le catalogue avant lecture. `ClipPlayback` possède l’état de chaque instance. Les définitions peuvent être partagées.
+
+Existant : les profils JSON produisent les clips `idle` et `walk` en boucle, droite/gauche via miroir et variantes, origine `ground` (0,0), sans marqueurs. `CharacterView` calcule le déplacement à partir de `Stride` et de la durée de marche ; `AnimationPlayer` lit le squelette. Les règles de progression et d’inventaire restent dans Core/Application. Les marqueurs sont des données de présentation, pas des décisions de jeu.
+
+```mermaid
+flowchart LR
+    P[Profil JSON et pièces RGBA] --> G[Générateur sprite]
+    G --> R[Rig et AnimationPlayer]
+    C[ClipCatalog partagé] --> S[ClipPlayback par instance]
+    I[RoomView] --> V[CharacterView]
+    V --> M[MoveCharacter]
+    V --> S
+    S --> V
+    V --> R
+```
+
+Cible : ajouter orientations, actions, décors et cinématiques au même contrat sans déplacer les règles de jeu dans les clips. Utiliser AnimationPlayer pour les clips articulés, SpriteFrames pour les séquences image par image et AnimationTree seulement si nécessaire. Les [règles de réalisation](../.agents/skills/game-animation/SKILL.md), les [contrôles](../tools/sprite/README.md#commandes) et la [spec de reprise](specs/2026-12-22-animations-01-architecture.md) décrivent les étapes et validations.
 
 ## Réduire Main progressivement
 
