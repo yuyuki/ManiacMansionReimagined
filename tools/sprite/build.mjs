@@ -7,8 +7,17 @@ if(!id || !/^[a-z][a-z0-9_]*$/.test(id) || options.length>1 || options.some(opti
 const verify=options.includes("--verify");
 const cfg=JSON.parse(readFileSync(new URL(`profiles/${id}.json`,import.meta.url)));
 const {segment,armLength,footDepth,stride,soles,leftScale}=cfg;
+const {preserveKnee=false,squareSwingFoot=false}=cfg;
 const out=new URL(`../../game/assets/sprites/${id}/`,import.meta.url);
 const invalid=field=>{throw Error(`${id}: invalid profile field '${field}'`)};
+for(const field of ["preserveKnee","squareSwingFoot"])
+  if(field in cfg && typeof cfg[field]!=="boolean") invalid(field);
+const trouserEase=cfg.trouserEase ?? 0;
+const calfVolume=cfg.calfVolume ?? 0;
+finite(calfVolume,"calfVolume");
+if(calfVolume<0 || (calfVolume && (!preserveKnee || trouserEase))) invalid("calfVolume");
+finite(trouserEase,"trouserEase");
+if(trouserEase<0 || (trouserEase && !preserveKnee)) invalid("trouserEase");
 function finite(value,field,positive=false) {
   if(!Number.isFinite(value) || (positive && value<=0)) invalid(field);
 }
@@ -155,6 +164,9 @@ bones = [${bind("Foot"+s,weights.map(w=>1-w))}, ${bind("Toe"+s,weights)}]
 }
 
 // Horizontal strips, blended across the joint. Rest vertices in skeleton space.
+// Mesh rows in drawing pixels from the knee. The calf tapers towards the shorts.
+const fabricWeights={0:0.5,40:0.41,80:0.18};
+const calfWeights={"-40":0.23,"-20":0.5,0:1,20:0.76,40:0.48,80:0.12};
 function skin(upper,lower,part,w,h,px,py,z,foot=null) {
   const [x,y] = origins[upper], joint = origins[lower][1]-y+py;
   const points=[], uv=[], strips=[], weights=[], footWeights=[], colors=[], waistWeights=[];
@@ -165,7 +177,10 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
     columns.push(...toeColumns().map(u=>px+u-cfg.ankleRows.at(-1)[2]));
     columns.sort((a,b)=>a-b);
   }
-  const rows=[0,joint-80,joint-40,joint,joint+40,joint+80].map(dy=>[dy]);
+  // Extra rows round the exposed kneecap without filling its natural fold.
+  const exposed=foot && preserveKnee && !trouserEase;
+  const offsets=exposed ? [-80,-40,-20,0,20,40,80] : [-80,-40,0,40,80];
+  const rows=[0,...offsets.map(offset=>joint+offset)].map(dy=>[dy]);
   // The top of the visible thigh follows the belt, then blends into the swinging leg.
   // Texture row -> belt weight and width relative to the original thigh.
   const hipProfile=new Map(cfg.hipProfile);
@@ -174,6 +189,7 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
   const hemLift=foot?cfg.hemLift[foot.at(-1)]:0;
   if(foot) rows.push(...cfg.ankleRows);
   else rows.push([h]);
+  const knee=[], rearWeights=[];
   let previousY=-1;
   for(const [dy,influence=0,shift=0,flare=1,slope=0,light=[1,1,1]] of rows) {
     // Align the painted kneecap to the joint without moving the ankle.
@@ -195,14 +211,33 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
       uv.push(dx,v);
       colors.push(shade,shade,shade,1);
       footWeights.push(influence);
-      weights.push(Math.max(0,Math.min(1,0.5+(dy-joint)/120)));
+      // Rotate the central row at half bend to keep its width. Round the
+      // kneecap more than the fabric folding behind the joint.
+      if(foot && preserveKnee) {
+        const distance=Math.abs(dy-joint);
+        const rear=side<0;
+        // Spread the fold over the rows 40 and 80 px either side of the knee.
+        const clothWeight=rear && trouserEase ? (fabricWeights[distance] ?? 0) : 0;
+        const calfWeight=rear && calfVolume ? (calfWeights[dy-joint] ?? 0) : 0;
+        const jointWeight=distance===20 ? (side>0 ? 0.85 : 0.62)
+          : distance===40 ? (side>0 ? 0.6 : 0.25) : 0;
+        knee.push(distance===0 ? 1 : clothWeight || calfWeight || jointWeight);
+        rearWeights.push(clothWeight || calfWeight);
+        weights.push(dy>joint ? 1-knee.at(-1) : 0);
+      } else {
+        weights.push(Math.max(0,Math.min(1,0.5+(dy-joint)/120)));
+      }
       const i=weights.length-1, prev=i-columns.length;
       if(start && i>start) strips.push(`PackedInt32Array(${prev-1},${prev},${i},${i-1})`);
     }
   }
   if(weights.some((v,i)=>v<footWeights[i] || v+waistWeights[i]>1))
     throw Error("Overlapping joint weights: "+part);
-  const bindings=[bind(upper,weights.map((v,i)=>1-v-waistWeights[i])),bind(lower,weights.map((v,i)=>v-footWeights[i]))];
+  const bindings=[bind(upper,weights.map((v,i)=>1-v-waistWeights[i]-(knee[i]??0))),
+    bind(lower,weights.map((v,i)=>v-footWeights[i]))];
+  if(foot && preserveKnee) bindings.push(bind("Knee"+foot.at(-1),knee.map((v,i)=>v-rearWeights[i])));
+  if(foot && trouserEase) bindings.push(bind("Fabric"+foot.at(-1),rearWeights));
+  if(foot && calfVolume) bindings.push(bind("Calf"+foot.at(-1),rearWeights));
   if(front) bindings.push(bind("Chest",waistWeights));
   if(bareToes) {
     const toes=footWeights.map((v,i)=>v*toeWeight(points[2*i]-x));
@@ -244,6 +279,9 @@ for(const near of [false,true]) {
   const s=near?"R":"L";
   bone("Thigh"+s,"Hip",0,0,segment);
   bone("Shin"+s,"Thigh"+s,0,segment,segment);
+  if(preserveKnee) bone("Knee"+s,"Thigh"+s,0,segment,40);
+  if(trouserEase) bone("Fabric"+s,"Knee"+s,0,0,40);
+  if(calfVolume) bone("Calf"+s,"Knee"+s,0,0,40);
   bone("Foot"+s,"Shin"+s,0,segment,footDepth);
   if(toe) bone("Toe"+s,"Foot"+s,...toe.pivot,48);
   if(!cfg.integratedFeet) {
@@ -267,12 +305,12 @@ const recovery=[
   [-38,64,.46],[45,58,.28],[122,43,.08],[181,29,-.10],
   [213,18,-.23],[207,10,-.30]
 ];
-function step(frame,s) {
+function step(frame,s,hip,shift) {
   let [x,lift,pitch]=(cfg.recovery ?? recovery)[frame-contact.length] ?? [stride*(.25-frame/24),0,contact[frame]];
   if(frame>=contact.length && !cfg.recovery) x*=stride/816;
   if(toe && frame>=10 && frame<14) pitch=toe.roll[frame-10];
   const flex=toe && frame>=10 ? (frame<14 ? Math.min(pitch,toe.flexLimit??pitch) : toe.release[frame-14]??0) : 0;
-  const depth=Math.max(...soles[s].map(([u,v])=>{
+  const depth=()=>Math.max(...soles[s].map(([u,v])=>{
     const rigid=u*sin(pitch)+v*cos(pitch);
     if(!flex) return rigid;
     const [a,b]=toe.pivot;
@@ -284,7 +322,25 @@ function step(frame,s) {
     const [a,b]=toe.pivot;
     x+=a*(1-cos(pitch))+b*sin(pitch);
   } else if(frame<contact.length) x+=pitch*(footDepth+Math.abs(pitch)*(pitch<0?30:82));
-  return [x,-depth-lift,pitch,flex];
+  // The toe clearance changes the ankle height, which changes the shin angle.
+  // Ease out of toe-off and back into the forward heel strike.
+  if(squareSwingFoot && frame>=contact.length && frame<=20) {
+    const blend=frame===14 || frame===19 ? 0.7 : frame===20 ? 0.45 : 1;
+    const original=pitch;
+    for(let i=0;i<16;i++) {
+      const shin=legAngles(x-shift,-depth()-lift-hip).shin;
+      const next=original+blend*(shin-original);
+      if(Math.abs(next-pitch)<1e-6) break;
+      pitch=next;
+    }
+  }
+  return [x,-depth()-lift,pitch,flex];
+}
+
+function legAngles(x,dy) {
+  const bend=acos(Math.min(1,hypot(x,dy)/(2*segment)));
+  const axis=-atan2(x,dy);
+  return {thigh:axis-bend,shin:axis+bend,bend};
 }
 
 function pose(t,walk) {
@@ -299,12 +355,16 @@ function pose(t,walk) {
   for(const s of ["R","L"]) {
     const side=s==="R"?1:-1;
     const phase=(frame+(side<0?12:0))%24;
-    const [target,y,pitch,flex=0]=walk?step(phase,s):[-side*cfg.stance,-footDepth,0];
+    const [target,y,pitch,flex=0]=walk?step(phase,s,hip,shift):[-side*cfg.stance,-footDepth,0];
     const x=target-shift;
     if(toe) p["Toe"+s+":rotation"]=-flex;
     if(hypot(x,y-hip)>2*segment) throw Error(`Unreachable ankle: ${s} frame ${phase}`);
-    const dy=y-hip, bend=acos(Math.min(1,hypot(x,dy)/(2*segment)));
-    const thigh=-atan2(x,dy)-bend;
+    const {thigh,bend}=legAngles(x,y-hip);
+    if(preserveKnee) p["Knee"+s+":rotation"]=bend;
+    // Stiff trousers bridge the hollow behind the bent knee. Only the
+    // rear edge moves along the bisector. The centre row takes half the offset.
+    if(trouserEase) p["Fabric"+s+":position"]=vec(walk ? -2*trouserEase*sin(bend)**2 : 0,0);
+    if(calfVolume) p["Calf"+s+":scale"]=vec(1+calfVolume*sin(bend)**2,1);
     p["Thigh"+s+":rotation"]=thigh;
     p["Shin"+s+":rotation"]=2*bend;
     p["Foot"+s+":rotation"]=pitch-thigh-2*bend;

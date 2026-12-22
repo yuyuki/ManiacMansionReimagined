@@ -33,6 +33,15 @@ Les captures de `check.py` commencent à zéro. Les poses 1 et 13 correspondent 
 
 Pour une démarche spéciale, une action ou une morphologie différente, identifier d’abord ce que le squelette doit faire. Demander uniquement les appuis, contacts avec l’objet ou silhouettes impossibles à déduire.
 
+### Genou et retour du pied
+
+Les phases sont numérotées de 0 à 23 par jambe, avec un décalage de 12 pour la gauche.
+
+- `preserveKnee` ajoute un os à mi-angle entre cuisse et tibia. Il conserve la largeur du genou en flexion.
+- `calfVolume` règle l’élargissement du mollet en flexion sur une jambe nue. Les poids sont plus forts sous le genou pour ne pas entraîner le short. Voir [Jeff](profiles/jeff.json). Ce réglage exige `preserveKnee` et exclut `trouserEase`.
+- `trouserEase` exige `preserveKnee`. Le recul du bord arrière au centre du genou vaut ce nombre de pixels de dessin multiplié par le carré du sinus de la demi-flexion. Le pli s’étale sur les rangées voisines. Prendre [Michael](profiles/michael.json) comme référence pour un pantalon raide. Omettre le champ pour une jambe nue comme celle de Jeff.
+- `squareSwingFoot` ajuste ensemble l’angle du pied et la hauteur de cheville pour conserver la garde au sol. Vérifier 90° entre tibia et semelle ou plante aux phases 15 à 18. Avec `toe`, mettre les deux dernières valeurs de `release` à zéro. Examiner les transitions 14 et 19 à 20, le pli arrière et le col des chaussures dans les deux sens.
+
 ## Commandes
 
 En mode direct, exécuter les contrôles disponibles. Avec un agent nommé, transmettre les commandes de test et la démo à l’utilisateur. Distinguer les résultats mesurés des vérifications en attente.

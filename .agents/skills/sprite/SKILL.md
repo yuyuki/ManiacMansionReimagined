@@ -15,6 +15,12 @@ Pour les autres orientations et actions, suivre le [contrat commun](../../../doc
 - Rechercher les sources fournies dans le dossier `Sprites/` des ressources originales (vérifier la casse), les indications des scripts et `game/assets/sprites/references/`. Vérifier l’identité sur les images. Pour des fichiers homonymes, privilégier les chemins exacts fournis. Si aucune référence d’identité n’est disponible pour un personnage existant, demander le dessin pertinent. Préserver les originaux.
 - Sur un personnage déjà livré, partir de son profil JSON et de ses images retenues. Pour une correction de main, conserver le reste des pièces et des poses. Modifier la source de la pièce ou sa variante JSON. Les PNG de `parts/` et les scènes générées sont réécrits à la reconstruction. Éviter de régénérer l’atlas entier.
 
+## Genou et pied de profil
+
+- Préserver le volume du genou en flexion avec `preserveKnee`. Distinguer le contour de la rotule et le creux arrière. Comparer les phases 14 à 20 des deux jambes en gros plan dans les deux sens.
+- Pantalon raide — suivre [Michael](../../../tools/sprite/profiles/michael.json). Régler `trouserEase` selon le tissu pour élargir le pli et réduire le creux sans bosse ni trou. Jambe nue comme chez Jeff — omettre ce réglage, ajuster `calfVolume` pour garder le relief du genou et vérifier le raccord du short.
+- Avec `squareSwingFoot`, vérifier les 90° entre le tibia et la semelle ou la plante du pied aux phases 15 à 18. Pour un avant-pied articulé, terminer la flexion avant la phase 15. Conserver la poussée, les transitions et la garde au sol.
+
 ## Fabriquer
 
 1. Suivre les [poses utiles](../../../tools/sprite/README.md#poses-utiles). Partir du profil droit au repos. Utiliser le contact si disponible et limiter les vues complémentaires aux ambiguïtés visibles. Reprendre le niveau de finition de Bernard, en conservant la morphologie et la palette propres au sujet. Examiner particulièrement mains et pouces, épaules, hanches, pieds et accessoires asymétriques.

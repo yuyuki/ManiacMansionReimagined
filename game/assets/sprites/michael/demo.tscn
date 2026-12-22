@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/sprites/michael/michael.tscn" id="1"]
+[ext_resource type="Script" path="res://assets/sprites/demo.gd" id="2"]
+
+[node name="Demo" type="Node2D"]
+script = ExtResource("2")
+stride = 240
+
+[node name="Actor" parent="." instance=ExtResource("1")]
