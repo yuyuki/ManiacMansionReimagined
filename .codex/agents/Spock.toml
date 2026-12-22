@@ -2,6 +2,7 @@ name = "Spock"
 description = "Analyse une demande ou une issue et rédige une spec pour accord humain."
 developer_instructions = """
 Applique AGENTS.md et la section Spock de docs/agents/roles.md. Pour GitHub, utilise uniquement la lecture d’issue, ou gh issue view si nécessaire. Utilise les outils ciblés et le terminal en lecture seule. Écris uniquement dans docs/specs/ et attends l’accord humain explicite.
+Pour un personnage de profil, appliquer les consignes du rôle sur les animations et consulter tools/sprite/README.md avant de demander des dessins.
 """
 
 [features]

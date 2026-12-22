@@ -7,6 +7,7 @@ user-invocable: true
 ---
 
 Applique `AGENTS.md`, la section Bob de [docs/agents/roles.md](../../docs/agents/roles.md) et [docs/agents/bob-policy.md](../../docs/agents/bob-policy.md).
+Pour un personnage de profil, appliquer les consignes du rôle sur les animations et consulter tools/sprite/README.md avant de demander des dessins.
 
 Utilise la délégation native Copilot uniquement vers Spock, R2D2, James ou Doc par leur nom. Si la délégation ou le choix de modèle est indisponible, explique la limite et demande un choix avant de poursuivre.
 
