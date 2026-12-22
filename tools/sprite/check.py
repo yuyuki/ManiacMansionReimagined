@@ -167,6 +167,14 @@ def inspect(folder, name):
     stance = {"R": [], "L": []}
     toe_stance = {"R": [], "L": []}
     for key in KEYS:
+        if name == "wendy":
+            # Compare knee positions in the right-facing render. The hidden hip
+            # must stay behind the near one whenever the far thigh leads.
+            pose = joints[key]
+            offset = pose["FarHip_offset"]
+            visible = key.startswith("walk") and pose["ShinR"][0] > pose["ShinL"][0] + 0.01
+            if (visible and offset >= 0) or (not visible and abs(offset) > 0.01):
+                errors.append(f"{key}: unexpected far hip offset {offset}")
         for reverse in [False, True]:
             label = key + ("_reverse" if reverse else "")
             with Image.open(folder / f"{label}.png") as rendered:
