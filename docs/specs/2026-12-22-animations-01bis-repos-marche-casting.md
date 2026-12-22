@@ -7,12 +7,12 @@
 | Approbation | Utilisateur, 22 décembre 2026 : approbation explicite de la spec 01bis et de ses critères détaillés. |
 | Statut | Approuvée le 22 décembre 2026 ; mise en œuvre autorisée |
 | Dépendances | [01 architecture commune](2026-12-22-animations-01-architecture.md), clôturée, PR #23 fusionnée |
-| État | 2/7 tâches terminées ; Fred et Edna validés par l’utilisateur le 22 décembre 2026 |
-| Reprise | 01bis.3 à 5 préparées, validation groupée des trois démos attendue ; reprendre [02 orientations](2026-12-22-animations-02-orientations.md) après clôture |
+| État | 2/8 tâches terminées ; Fred et Edna validés par l’utilisateur le 22 décembre 2026 |
+| Reprise | 01bis.3 à 6 préparées, validation groupée des quatre démos attendue ; reprendre [02 orientations](2026-12-22-animations-02-orientations.md) après clôture |
 
 ## Contexte
 
-Les quatre profils livrés sont Bernard, Dave, Jeff et Razor. Dr Fred, Nurse Edna, Weird Ed, Syd et Wendy disposent chacun d’une planche de référence avec profil droit et contact, mais d'aucun profil JSON, atlas de pièces ou rig livré. Le générateur commun produit actuellement des boucles idle et walk, avec ancrage au sol, miroir et variantes. Les planches de Fred, Syd et Wendy comportent également le profil gauche et son contact.
+Les quatre profils livrés sont Bernard, Dave, Jeff et Razor. Dr Fred, Nurse Edna, Weird Ed, Syd, Wendy et Sandy disposent chacun d'une planche de référence avec profil droit et contact. Aucun profil JSON, atlas de pièces ou rig de ces six personnages n'était livré au début de cette tranche. Le générateur commun produit des boucles idle et walk, avec ancrage au sol, miroir et variantes. Les planches de Fred, Syd et Wendy comportent également le profil gauche et son contact.
 
 ## 1. Fonctionnement
 
@@ -22,6 +22,7 @@ Les quatre profils livrés sont Bernard, Dave, Jeff et Razor. Dr Fred, Nurse Edn
 - Weird Ed : silhouette élancée, lunettes, cheveux noirs, uniforme vert et bottes. Préserver les deux poches, épaulettes, ceinture et raccords entre pantalons et bottes. Prévoir variante de tête si la vue gauche exige de corriger les détails asymétriques visibles.
 - Syd : banane blonde asymétrique, lunettes de soleil, veste noire ouverte, tee-shirt et chaussures jaunes. Utiliser les deux profils pour conserver le sens de la mèche, mesurer les épaules et les raccords de manches de la veste.
 - Wendy : cheveux bruns bouclés et coiffure asymétrique, boucles d'oreilles bleues, haut rose à manches bouffantes, pantalon foncé et baskets blanches. Respecter les proportions adultes (23 ans) et le volume du buste de V3 ; utiliser les deux profils pour la mèche et contrôler les raccords des manches, de la taille et des chaussures.
+- Sandy : adulte (23 ans), cheveux blonds au carré avec barrettes rouges, bandeau vert, ventre visible, short noir et baskets blanches. Préserver le pli du genou nu, la forme du short au bassin et l'angle de la basket pendant le retour libre.
 - Repos avec respiration discrète et pieds fixes. Marche à partir des contacts fournis, alternance des membres, transitions et demi-tours sans redémarrage intempestif. Les différences de démarche découlent du modèle et de ses appuis ; validation visuelle par personnage.
 
 ## 2. Critères de réussite
@@ -57,8 +58,9 @@ Fred d'abord pour la blouse asymétrique et sa variante de sens, Edna ensuite po
 | 3 | Weird Ed, bottes et démo | R2D2 | `tools/sprite/profiles/weird_ed.json`, `game/assets/sprites/references/weird_ed_sources/`, `game/assets/sprites/weird_ed/` | 2 validée |
 | 4 | Syd, variante de tête et démo | R2D2 | `tools/sprite/profiles/syd.json`, `game/assets/sprites/references/syd_sources/`, `game/assets/sprites/syd/` | 3 validée |
 | 5 | Wendy, variante de tête et démo | R2D2 | `tools/sprite/profiles/wendy.json`, `game/assets/sprites/references/wendy_sources/`, `game/assets/sprites/wendy/` | 4 validée |
-| 6 | Revue statique et corrections | James puis R2D2 | Diff, critères et résultats utilisateur | 5 validée |
-| 7 | Guides et clôture | Doc, Bob | `tools/sprite/README.md`, `game/assets/sprites/README.md`, `docs/personnages-v1.md`, specs de reprise | 6 validée |
+| 6 | Sandy, short et genou nu | R2D2 | `tools/sprite/profiles/sandy.json`, `game/assets/sprites/references/sandy_sources/`, `game/assets/sprites/sandy/` | 5 validée |
+| 7 | Revue statique et corrections | James puis R2D2 | Diff, critères et résultats utilisateur | 6 validée |
+| 8 | Guides et clôture | Doc, Bob | `tools/sprite/README.md`, `game/assets/sprites/README.md`, `docs/personnages-v1.md`, specs de reprise | 7 validée |
 
 ### Contrat partagé
 
@@ -97,4 +99,4 @@ Ouvrir `game/assets/sprites/<id>/demo.tscn` avec F6 et appliquer les critères v
 | 2026-12-22 | 01bis.1 Fred — validation utilisateur | L’utilisateur confirme explicitement « Fred est validé ». 01bis.1 terminée ; prochaine tâche 01bis.2 Edna. Aucun résultat de commande ni détail de tests supplémentaires consigné. |
 | 2026-12-22 | 01bis.2 Edna — préparation initiale | Profil, atlas source généré, six pièces RGBA et démo Godot créés dans les chemins Edna attribués. `python tools/sprite/prepare_parts.py nurse_edna` code 0 ; `node tools/sprite/build.mjs nurse_edna` code 0 après réglage segment 235 / footDepth 88 pour garder les appuis atteignables. Import Godot 4.8 headless code 0. Aucun test ni F6 exécuté ; validation visuelle utilisateur en attente. Prochaine étape : F6 et contrôles utilisateur, puis corrections Edna. |
 | 2026-12-22 | 01bis.2 Edna — validation utilisateur | L’utilisateur confirme que l’animation Nurse Edna est OK. 01bis.2 terminée ; prochaine tâche 01bis.3 Weird Ed. Résultats détaillés de tests et F6 non consignés. |
-| 2026-12-22 | 01bis.3 à 5 — mode direct | Accord utilisateur pour préparer les trois démos ensemble. Weird Ed seul porte les bottes avec pantalon rentré. Cheville légèrement visible chez Syd et davantage chez Wendy. [Aperçu](../casting-profiles.png). Build, import, démos headless, SpritePipeline, AnimationContract, AnimationPlayback, RoomMovement et contrôles de rendu des trois profils réussis. Écarts de silhouette de Bernard reproduits sur HEAD avant changements, étalon intact. Validation visuelle F6 des trois personnages en attente. |
+| 2026-12-22 | 01bis.3 à 6 — mode direct | Accord utilisateur pour préparer les démos ensemble. Weird Ed seul porte les bottes avec pantalon rentré. Cheville légèrement visible chez Syd et davantage chez Wendy. Sandy complète le casting avec sa tenue, le pli du genou nu et ses appuis spécifiques. [Aperçu](../casting-profiles.png). Build, import, démos headless, SpritePipeline, AnimationContract, AnimationPlayback, RoomMovement et contrôles de rendu des quatre profils réussis. Écarts de silhouette de Bernard reproduits sur HEAD avant changements, étalon intact. Validation visuelle F6 des quatre personnages en attente. |
