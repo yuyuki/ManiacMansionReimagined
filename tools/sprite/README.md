@@ -4,6 +4,12 @@ Dans Codex, demander `$sprite Jeff`. Le projet reconnaît aussi le texte `/sprit
 
 ## Poses utiles
 
+`idleArmAngle` fixe l’angle de repos des deux bras en radians avant respiration. Chez [Sandy](profiles/sandy.json), la main tombe devant le short pour dégager le contour de la hanche. Sans ce champ, les bras gardent leur décalage habituel.
+
+`walkArmAngle` fixe l’angle moyen du balancement en radians (0,13 par défaut). Le réduire avance les deux bras sans changer l’amplitude `armSwing` ni l’alternance avec les jambes. Vérifier la position des mains aux deux contacts et au passage.
+
+Sur une épaule nue comme celle de [Sandy](profiles/sandy.json), conserver le modelé peint sur le buste. Les réglages optionnels `shoulderFade` (bras proche) et `neckFade` (buste devant le cou) indiquent les hauteurs de transition de transparent à opaque en pixels de texture. Pour le cou, placer des sommets de `torsoUV` aux deux hauteurs sur chaque bord. Pour le bras, terminer le fondu avant la première rangée du coude. Vérifier la jonction sous le menton et le contour extérieur du bras aux deux extrêmes du balancement.
+
 Pour un bipède comme Bernard, Dave ou Jeff, commencer par vérifier le profil JSON et les sources retenues. Une reconstruction à l’identique ne demande aucune nouvelle pose. Pour une correction, conserver les sources validées et isoler la zone concernée. Pour un nouveau personnage, réutiliser les vues disponibles et préparer uniquement ce qui manque.
 
 | Dessin | Quand le préparer | Ce qui doit être visible |
@@ -39,6 +45,8 @@ Les phases sont numérotées de 0 à 23 par jambe, avec un décalage de 12 pour 
 
 - `preserveKnee` ajoute un os à mi-angle entre cuisse et tibia. Il conserve la largeur du genou en flexion.
 - `calfVolume` règle l’élargissement du mollet en flexion sur une jambe nue. Les poids sont plus forts sous le genou pour ne pas entraîner le short. Voir [Jeff](profiles/jeff.json). Ce réglage exige `preserveKnee` et exclut `trouserEase`.
+- `calfBlend` répartit ce volume de façon symétrique à 20, 40 et 80 px de part et d’autre du pli. Les trois poids décroissent entre 1 et 0. [Sandy](profiles/sandy.json) utilise cette option pour adoucir le creux sans déplacer la rotule.
+- `kneeWeights` règle l’influence de l’os du genou à 20 et 40 px de l’articulation. Les paires `front` et `rear` sont décroissantes et comprises entre 0 et 1. Pour le legging de [Wendy](profiles/wendy.json), contrôler la continuité de la courbe de la cuisse à la rotule aux phases 5 à 8 et 17 à 20, y compris entre deux clés.
 - `trouserEase` exige `preserveKnee`. Le recul du bord arrière au centre du genou vaut ce nombre de pixels de dessin multiplié par le carré du sinus de la demi-flexion. Le pli s’étale sur les rangées voisines. Prendre [Michael](profiles/michael.json) comme référence pour un pantalon raide. Omettre le champ pour une jambe nue comme celle de Jeff.
 - `squareSwingFoot` ajuste ensemble l’angle du pied et la hauteur de cheville pour conserver la garde au sol. Vérifier 90° entre tibia et semelle ou plante aux phases 15 à 18. Avec `toe`, mettre les deux dernières valeurs de `release` à zéro. Examiner les transitions 14 et 19 à 20, le pli arrière et le col des chaussures dans les deux sens.
 
@@ -114,6 +122,7 @@ Dupliquer uniquement [bernard.json](profiles/bernard.json) ou [jeff.json](profil
 | `head`, `torso`, `torsoUV` | Pivots locaux XY dans les PNG et contour du torse sous forme de couples UV successifs en pixels. `headOffset` est relatif au buste. `headLayer` est relatif au niveau 4. |
 | `arms`, `leg` | Largeur, hauteur, pivot X et Y. Même canevas pour les jambes. `shoulders` donne les attaches au buste, `armLength` la longueur jusqu’au coude, `segment` la longueur commune cuisse et tibia. R désigne le côté proche du profil source, L le côté éloigné. |
 | `hipProfile`, `waist` | Rangées de texture, poids du buste et largeur relative. Décalage XY à soustraire en fonction du poids du buste. Les rangées doivent précéder le genou moins 80 px. |
+| `farHipOffset` | Facultatif, 0 par défaut. Une valeur positive applique aussi le profil de taille à la jambe éloignée. L’os `FarHip` recule proportionnellement à l’avance du genou proche, avec un coefficient en pixels source. Comparer les contacts 0 et 12 de Wendy. |
 | `ankleRows`, `hemLift` | Chaque rangée indique Y, poids du pied, décalage X, largeur, pente avant et trois luminosités facultatives. Monter l’ourlet côté lacets. Pour une jambe continue, monter le poids du pied jusqu’à 1 à hauteur de cheville et garder ce poids jusqu’aux orteils. |
 | `feet`, `leftScale`, `soles`, `footDepth` | Pivots des pieds, échelle de la variante arrière, points de contact XY autour de chaque cheville après mise à l’échelle et profondeur au repos. Supprimer `feet` et `leftScale` si le pied est intégré. |
 | `toe` | Option de flexion commune aux deux pieds. `pivot` en pixels XY depuis la cheville après mise à l’échelle. `roll` donne les quatre angles du pied aux phases 10 à 13 en radians. Les orteils compensent cette rotation jusqu’à `flexLimit` si présent. `release` donne les trois flexions résiduelles en vol aux phases 14 à 16. |

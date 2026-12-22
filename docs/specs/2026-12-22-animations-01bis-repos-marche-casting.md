@@ -8,7 +8,7 @@
 | Statut | Approuvée le 22 décembre 2026 ; mise en œuvre autorisée |
 | Dépendances | [01 architecture commune](2026-12-22-animations-01-architecture.md), clôturée, PR #23 fusionnée |
 | État | 2/7 tâches terminées ; Fred et Edna validés par l’utilisateur le 22 décembre 2026 |
-| Reprise | 01bis.3 Weird Ed ; reprendre [02 orientations](2026-12-22-animations-02-orientations.md) après clôture |
+| Reprise | 01bis.3 à 5 préparées, validation groupée des trois démos attendue ; reprendre [02 orientations](2026-12-22-animations-02-orientations.md) après clôture |
 
 ## Contexte
 
@@ -97,3 +97,4 @@ Ouvrir `game/assets/sprites/<id>/demo.tscn` avec F6 et appliquer les critères v
 | 2026-12-22 | 01bis.1 Fred — validation utilisateur | L’utilisateur confirme explicitement « Fred est validé ». 01bis.1 terminée ; prochaine tâche 01bis.2 Edna. Aucun résultat de commande ni détail de tests supplémentaires consigné. |
 | 2026-12-22 | 01bis.2 Edna — préparation initiale | Profil, atlas source généré, six pièces RGBA et démo Godot créés dans les chemins Edna attribués. `python tools/sprite/prepare_parts.py nurse_edna` code 0 ; `node tools/sprite/build.mjs nurse_edna` code 0 après réglage segment 235 / footDepth 88 pour garder les appuis atteignables. Import Godot 4.8 headless code 0. Aucun test ni F6 exécuté ; validation visuelle utilisateur en attente. Prochaine étape : F6 et contrôles utilisateur, puis corrections Edna. |
 | 2026-12-22 | 01bis.2 Edna — validation utilisateur | L’utilisateur confirme que l’animation Nurse Edna est OK. 01bis.2 terminée ; prochaine tâche 01bis.3 Weird Ed. Résultats détaillés de tests et F6 non consignés. |
+| 2026-12-22 | 01bis.3 à 5 — mode direct | Accord utilisateur pour préparer les trois démos ensemble. Weird Ed seul porte les bottes avec pantalon rentré. Cheville légèrement visible chez Syd et davantage chez Wendy. [Aperçu](../casting-profiles.png). Build, import, démos headless, SpritePipeline, AnimationContract, AnimationPlayback, RoomMovement et contrôles de rendu des trois profils réussis. Écarts de silhouette de Bernard reproduits sur HEAD avant changements, étalon intact. Validation visuelle F6 des trois personnages en attente. |

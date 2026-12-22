@@ -38,6 +38,8 @@ func capture():
                 var bone = skeleton.get_bone(n)
                 var p = bone.global_position
                 joints[bone.name] = [p.x, p.y]
+                if bone.name == "FarHip":
+                    joints["FarHip_offset"] = bone.position.x
                 if bone.name.begins_with("Toe"):
                     joints[bone.name + "_flex"] = -bone.rotation
                 if bone.name.begins_with("Foot"):

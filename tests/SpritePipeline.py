@@ -11,7 +11,7 @@ from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILES = ("bernard", "dave", "jeff", "razor", "dr_fred")
+PROFILES = ("bernard", "dave", "jeff", "razor", "dr_fred", "nurse_edna", "weird_ed", "syd", "wendy", "sandy")
 SPRITES = Path("game/assets/sprites")
 TOOLS = Path("tools/sprite")
 
@@ -86,6 +86,22 @@ def main():
             generate(workspace, name)
             check(snapshot(workspace, name) == first, f"{name} repeated regeneration identical")
 
+        for name in ("syd", "wendy"):
+            invalid_profile(workspace, f"{name} missing left head", lambda p: p["variants"].pop("head_reverse"),
+                            "prepare_parts.py", "Part names: missing=['head_reverse']", name=name)
+        invalid_profile(workspace, "negative hip separation", lambda p: p.update(farHipOffset=-1),
+                        "build.mjs", "invalid profile field 'farHipOffset'", name="wendy")
+        invalid_profile(workspace, "inverted kneecap weights", lambda p: p["kneeWeights"].update(front=[0.2, 0.8]),
+                        "build.mjs", "invalid profile field 'kneeWeights.front'", name="wendy")
+        invalid_profile(workspace, "non-numeric arm angle", lambda p: p.update(walkArmAngle="forward"),
+                        "build.mjs", "invalid profile field 'walkArmAngle'", name="sandy")
+        for field in ("neckFade", "shoulderFade"):
+            invalid_profile(workspace, f"inverted {field}", lambda p: p.update({field: [80, 40]}),
+                            "build.mjs", f"invalid profile field '{field}'", name="sandy")
+        invalid_profile(workspace, "inverted calf weights", lambda p: p.update(calfBlend=[0.6, 0.8, 0.1]),
+                        "build.mjs", "invalid profile field 'calfBlend'", name="sandy")
+        invalid_profile(workspace, "separate boots on the integrated leg", lambda p: p.update(integratedFeet=False),
+                        "prepare_parts.py", "Part names: missing=['shoe', 'shoe_left']", name="weird_ed")
         invalid_profile(workspace, "walk duration", lambda p: p.update(cycle=0), "build.mjs", "invalid profile field 'cycle'")
         invalid_profile(workspace, "shoulder geometry", lambda p: p["shoulders"].update(L=[None, -258]),
                         "build.mjs", "invalid profile field 'shoulders.L'")
@@ -123,7 +139,7 @@ def main():
         run(workspace, "prepare_parts.py", "dave", "--verify", failure="Prepared part head.png differs")
         check(snapshot(workspace, "dave", include_mtime=True) == changed, "Changed pixel diagnosed without overwriting the PNG")
 
-    print("SpritePipeline: OK (20 checks)")
+    print(f"SpritePipeline: OK ({len(PROFILES)} profiles)")
 
 
 if __name__ == "__main__":

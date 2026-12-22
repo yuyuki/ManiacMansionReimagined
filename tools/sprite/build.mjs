@@ -8,6 +8,7 @@ const verify=options.includes("--verify");
 const cfg=JSON.parse(readFileSync(new URL(`profiles/${id}.json`,import.meta.url)));
 const {segment,armLength,footDepth,stride,soles,leftScale}=cfg;
 const {preserveKnee=false,squareSwingFoot=false}=cfg;
+const kneeWeights=cfg.kneeWeights ?? {front:[0.85,0.6],rear:[0.62,0.25]};
 const out=new URL(`../../game/assets/sprites/${id}/`,import.meta.url);
 const invalid=field=>{throw Error(`${id}: invalid profile field '${field}'`)};
 for(const field of ["preserveKnee","squareSwingFoot"])
@@ -24,14 +25,34 @@ function finite(value,field,positive=false) {
 function tuple(value,length,field) {
   if(!Array.isArray(value) || value.length!==length || !value.every(Number.isFinite)) invalid(field);
 }
+for(const side of ["front","rear"]) {
+  tuple(kneeWeights[side],2,`kneeWeights.${side}`);
+  const [inner,outer]=kneeWeights[side];
+  if(inner>1 || outer<0 || outer>inner) invalid(`kneeWeights.${side}`);
+}
 if(typeof cfg.name!=="string" || !/^[A-Za-z][A-Za-z0-9_]*$/.test(cfg.name)) invalid("name");
 for(const field of ["segment","armLength","footDepth","stride","scale","cycle","rest"]) finite(cfg[field],field,true);
 for(const field of ["armSwing","lean","stance","breath","headLayer"]) finite(cfg[field],field);
 const frontElbowFlex = cfg.frontElbowFlex ?? 0;
+if(cfg.idleArmAngle!==undefined) finite(cfg.idleArmAngle,"idleArmAngle");
+const walkArmAngle=cfg.walkArmAngle ?? 0.13;
+finite(walkArmAngle,"walkArmAngle");
 finite(frontElbowFlex,"frontElbowFlex");
+const farHipOffset=cfg.farHipOffset ?? 0;
+finite(farHipOffset,"farHipOffset");
+if(farHipOffset<0) invalid("farHipOffset");
 for(const field of ["head","headOffset","torso","waist"]) tuple(cfg[field],2,field);
 if(!Array.isArray(cfg.torsoUV) || cfg.torsoUV.length<6 || cfg.torsoUV.length%2 || !cfg.torsoUV.every(Number.isFinite)) invalid("torsoUV");
 tuple(cfg.leg,4,"leg");
+for(const key of ["shoulderFade","neckFade"]) {
+  if(cfg[key]===undefined) continue;
+  tuple(cfg[key],2,key);
+  const [start,end]=cfg[key];
+  if(start<0 || end<=start) invalid(key);
+}
+function opacityAt(y,[start,end]) {
+  return Math.max(0,Math.min(1,(y-start)/(end-start)));
+}
 if(cfg.leg.slice(0,2).some(value=>value<=0)) invalid("leg dimensions");
 for(const side of ["R","L"]) {
   tuple(cfg.shoulders?.[side],2,`shoulders.${side}`);
@@ -167,10 +188,23 @@ bones = [${bind("Foot"+s,weights.map(w=>1-w))}, ${bind("Toe"+s,weights)}]
 // Mesh rows in drawing pixels from the knee. The calf tapers towards the shorts.
 const fabricWeights={0:0.5,40:0.41,80:0.18};
 const calfWeights={"-40":0.23,"-20":0.5,0:1,20:0.76,40:0.48,80:0.12};
+if(cfg.calfBlend!==undefined) {
+  tuple(cfg.calfBlend,3,"calfBlend");
+  const [inner,middle,outer]=cfg.calfBlend;
+  if(!calfVolume || inner>1 || middle>inner || outer>middle || outer<0) invalid("calfBlend");
+  // Spread the extra volume across both sides of the knee crease.
+  for(const sign of [-1,1]) {
+    calfWeights[sign*20]=inner;
+    calfWeights[sign*40]=middle;
+    calfWeights[sign*80]=outer;
+  }
+}
 function skin(upper,lower,part,w,h,px,py,z,foot=null) {
   const [x,y] = origins[upper], joint = origins[lower][1]-y+py;
   const points=[], uv=[], strips=[], weights=[], footWeights=[], colors=[], waistWeights=[];
   const front=foot==="FootR";
+  const farHip=foot==="FootL" && farHipOffset>0;
+  const followWaist=front || farHip;
   const columns=foot?[0,px-52,px,px+52,w]:[0,w];
   const bareToes=foot && cfg.integratedFeet && toe;
   if(bareToes) {
@@ -181,10 +215,15 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
   const exposed=foot && preserveKnee && !trouserEase;
   const offsets=exposed ? [-80,-40,-20,0,20,40,80] : [-80,-40,0,40,80];
   const rows=[0,...offsets.map(offset=>joint+offset)].map(dy=>[dy]);
+  const fade=part==="arm_right" && cfg.shoulderFade;
+  if(fade) {
+    if(fade[1]>=rows[1][0]) invalid("shoulderFade");
+    rows.splice(1,0,...fade.filter(v=>v>0).map(v=>[v]));
+  }
   // The top of the visible thigh follows the belt, then blends into the swinging leg.
   // Texture row -> belt weight and width relative to the original thigh.
   const hipProfile=new Map(cfg.hipProfile);
-  if(front) rows.splice(0,1,...Array.from(hipProfile.keys(),v=>[v]));
+  if(followWaist) rows.splice(0,1,...Array.from(hipProfile.keys(),v=>[v]));
   // UV row, foot influence, side shift, flare, slope, rear/centre/front light.
   const hemLift=foot?cfg.hemLift[foot.at(-1)]:0;
   if(foot) rows.push(...cfg.ankleRows);
@@ -198,7 +237,7 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
     if(dy<=previousY || dy>h || v<0 || v>h || (start && v<=uv.at(-1)))
       throw Error("Invalid mesh row "+part+" "+dy);
     previousY=dy;
-    const [waist,width]=front && hipProfile.has(dy)?hipProfile.get(dy):[0,flare];
+    const [waist,width]=followWaist && hipProfile.has(dy)?hipProfile.get(dy):[0,flare];
     for(const dx of columns) {
       const side=Math.max(-1,Math.min(1,(dx-px)/52));
       const shade=light[1+Math.sign(side)];
@@ -209,7 +248,7 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
       points.push(fmt(x+offsetX),fmt(y+offsetY));
       waistWeights.push(waist);
       uv.push(dx,v);
-      colors.push(shade,shade,shade,1);
+      colors.push(shade,shade,shade,fade ? opacityAt(dy,fade) : 1);
       footWeights.push(influence);
       // Rotate the central row at half bend to keep its width. Round the
       // kneecap more than the fabric folding behind the joint.
@@ -219,8 +258,8 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
         // Spread the fold over the rows 40 and 80 px either side of the knee.
         const clothWeight=rear && trouserEase ? (fabricWeights[distance] ?? 0) : 0;
         const calfWeight=rear && calfVolume ? (calfWeights[dy-joint] ?? 0) : 0;
-        const jointWeight=distance===20 ? (side>0 ? 0.85 : 0.62)
-          : distance===40 ? (side>0 ? 0.6 : 0.25) : 0;
+        const [inner,outer]=side>0 ? kneeWeights.front : kneeWeights.rear;
+        const jointWeight=distance===20 ? inner : distance===40 ? outer : 0;
         knee.push(distance===0 ? 1 : clothWeight || calfWeight || jointWeight);
         rearWeights.push(clothWeight || calfWeight);
         weights.push(dy>joint ? 1-knee.at(-1) : 0);
@@ -238,7 +277,7 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
   if(foot && preserveKnee) bindings.push(bind("Knee"+foot.at(-1),knee.map((v,i)=>v-rearWeights[i])));
   if(foot && trouserEase) bindings.push(bind("Fabric"+foot.at(-1),rearWeights));
   if(foot && calfVolume) bindings.push(bind("Calf"+foot.at(-1),rearWeights));
-  if(front) bindings.push(bind("Chest",waistWeights));
+  if(followWaist) bindings.push(bind(farHip?"FarHip":"Chest",waistWeights));
   if(bareToes) {
     const toes=footWeights.map((v,i)=>v*toeWeight(points[2*i]-x));
     bindings.push(bind(foot,footWeights.map((v,i)=>v-toes[i])),bind("Toe"+foot.at(-1),toes));
@@ -252,11 +291,12 @@ polygon = PackedVector2Array(${points})
 uv = PackedVector2Array(${uv})
 polygons = [${strips}]
 bones = [${bindings}]
-${front && cfg.oppositeLeg?'script = ExtResource("side")\nleft_facing = ExtResource("reverse")\n':""}${foot?`vertex_colors = PackedColorArray(${colors})`:""}
+${front && cfg.oppositeLeg?'script = ExtResource("side")\nleft_facing = ExtResource("reverse")\n':""}${foot || fade?`vertex_colors = PackedColorArray(${colors})`:""}
 `;
 }
 bone("Hip","Skeleton",0,-(2*segment+footDepth-7),80);
 bone("Chest","Hip",0,-55,-355);
+if(farHipOffset) bone("FarHip","Chest",0,55,40);
 bone("Head","Chest",...cfg.headOffset,-300);
 // Follow the slanted lower edge of the belt. The thigh supplies the pocket.
 nodes+=`
@@ -266,6 +306,10 @@ texture = ExtResource("torso")
 polygon = PackedVector2Array(${cfg.torsoUV.map((v,i)=>v-cfg.torso[i%2])})
 uv = PackedVector2Array(${cfg.torsoUV})
 `;
+if(cfg.neckFade) {
+  const colors=cfg.torsoUV.filter((_,i)=>i%2).flatMap(y=>[1,1,1,opacityAt(y,cfg.neckFade)]);
+  nodes+=`vertex_colors = PackedColorArray(${colors})\n`;
+}
 if(cfg.skirt) nodes+='script = ExtResource("skirt")\n';
 if(cfg.longCoat) nodes+='long_coat = true\n';
 if(cfg.longDress) nodes+='long_dress = true\n';
@@ -368,11 +412,18 @@ function pose(t,walk) {
     p["Thigh"+s+":rotation"]=thigh;
     p["Shin"+s+":rotation"]=2*bend;
     p["Foot"+s+":rotation"]=pitch-thigh-2*bend;
-    p["Arm"+s+":rotation"]=(walk?0.13+side*cfg.armSwing*cos(a-0.15):0.075+side*0.068+0.02*breath)-chest;
+    const restAngle=cfg.idleArmAngle ?? (0.075+side*0.068);
+    p["Arm"+s+":rotation"]=(walk?walkArmAngle+side*cfg.armSwing*cos(a-0.15):restAngle+0.02*breath)-chest;
     const forward = Math.max(0,-side*cos(a-0.15));
     p["Forearm"+s+":rotation"]=walk
       ? -0.24+side*0.15*cos(a-0.58)-frontElbowFlex*forward**2
       : -0.14-0.03*breath;
+  }
+  if(farHipOffset) {
+    // Reveal the far hip only as the near thigh swings ahead. The waist
+    // weights taper to zero along the thigh, leaving the foot target intact.
+    const lead=sin(p["ThighL:rotation"])-sin(p["ThighR:rotation"]);
+    p["FarHip:position"]=vec(walk ? -farHipOffset*Math.max(0,lead) : 0,55);
   }
   return p;
 }
