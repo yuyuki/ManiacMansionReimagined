@@ -20,8 +20,10 @@ for (const part of parts.filter(p=>!cfg.integratedFeet || !p.startsWith("shoe"))
 
 if(cfg.oppositeLeg) scene+=`
 [ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/leg_reverse.png" id="reverse"]
-[ext_resource type="Script" path="res://assets/sprites/side_texture.gd" id="side"]
 `;
+if(cfg.oppositeHead) scene+='[ext_resource type="Texture2D" path="res://assets/sprites/'+id+'/parts/head_reverse.png" id="reverse_head"]\n';
+if(cfg.oppositeHead || cfg.oppositeLeg) scene+='[ext_resource type="Script" path="res://assets/sprites/side_texture.gd" id="side"]\n';
+if(cfg.skirt) scene+='[ext_resource type="Script" path="res://assets/sprites/skirt.gd" id="skirt"]\n';
 
 let nodes = `
 [node name="${cfg.name}" type="Node2D"]
@@ -92,7 +94,10 @@ function skin(upper,lower,part,w,h,px,py,z,foot=null) {
   const front=foot==="FootR";
   const columns=foot?[0,px-52,px,px+52,w]:[0,w];
   const bareToes=foot && cfg.integratedFeet && toe;
-  if(bareToes) columns.splice(-1,0,...toeColumns().map(u=>px+u-cfg.ankleRows.at(-1)[2]));
+  if(bareToes) {
+    columns.push(...toeColumns().map(u=>px+u-cfg.ankleRows.at(-1)[2]));
+    columns.sort((a,b)=>a-b);
+  }
   const rows=[0,joint-80,joint-40,joint,joint+40,joint+80].map(dy=>[dy]);
   // The top of the visible thigh follows the belt, then blends into the swinging leg.
   // Texture row -> belt weight and width relative to the original thigh.
@@ -154,7 +159,9 @@ texture = ExtResource("torso")
 polygon = PackedVector2Array(${cfg.torsoUV.map((v,i)=>v-cfg.torso[i%2])})
 uv = PackedVector2Array(${cfg.torsoUV})
 `;
+if(cfg.skirt) nodes+='script = ExtResource("skirt")\n';
 sprite("Head","head",...cfg.head,cfg.headLayer);
+if(cfg.oppositeHead) nodes+='script = ExtResource("side")\nleft_facing = ExtResource("reverse_head")\n';
 for(const near of [false,true]) {
   const s=near?"R":"L";
   bone("Thigh"+s,"Hip",0,0,segment);
@@ -206,7 +213,7 @@ function pose(t,walk) {
   const a=2*PI*t, breath=sin(a);
   const frame=Math.round(t*24);
   const hip=-(2*segment+footDepth)+(walk?595-pelvis[frame%12]+(cfg.hipDrop??0):2);
-  const chest=walk?cfg.lean+0.016*sin(2*a):0.012*breath;
+  const chest=walk?cfg.lean+0.016*sin(2*a)+(cfg.sway??0)*sin(a-0.6):0.012*breath;
   const p={"Hip:position":vec(0,hip),"Chest:position":vec(0,-55+(walk?0:-cfg.breath*breath)),
     "Chest:rotation":chest,"Head:rotation":walk?-0.045+0.023*sin(2*a-1):0.022*sin(a-0.8)};
   for(const s of ["R","L"]) {
