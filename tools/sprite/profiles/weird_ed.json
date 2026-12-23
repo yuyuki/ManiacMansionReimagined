@@ -20,6 +20,7 @@
     "roll": [0.05,0.18,0.4,0.61],
     "release": [0.2,0,0]
   },
+  "idleExpressions": {"opaqueGlasses":true,"breathRow":761},
   "orientationViews": {
     "front": {"part":"front_idle","ground":[163,1369]},
     "back": {"part":"back_idle","ground":[170,1369]}

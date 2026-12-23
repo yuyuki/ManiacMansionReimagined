@@ -11,6 +11,12 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/razor/parts/leg.png" id="leg"]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/razor/parts/leg_left.png" id="leg_left"]
+[ext_resource type="Texture2D" path="res://assets/sprites/razor/parts/front_idle.png" id="front_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/razor/parts/back_idle.png" id="back_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/razor/parts/head_blink.png" id="head_blink"]
+[ext_resource type="Texture2D" path="res://assets/sprites/razor/parts/front_blink.png" id="front_blink"]
+[ext_resource type="Texture2D" path="res://assets/sprites/razor/parts/head_reverse_blink.png" id="head_reverse_blink"]
+[ext_resource type="Shader" path="res://assets/sprites/bernard/idle_breath.gdshader" id="breath_shader"]
 [ext_resource type="Texture2D" path="res://assets/sprites/razor/parts/head_reverse.png" id="reverse_head"]
 [ext_resource type="Script" path="res://assets/sprites/side_texture.gd" id="side"]
 [ext_resource type="Script" path="res://assets/sprites/skirt.gd" id="skirt"]
@@ -83,6 +89,22 @@ tracks/15/type = "value"
 tracks/15/path = NodePath("Skeleton/Hip/Chest/ArmL/ForearmL:rotation")
 tracks/15/interp = 1
 tracks/15/keys = {"times": PackedFloat32Array(0,0.1875,0.375,0.5625,0.75,0.9375,1.125,1.3125,1.5,1.6875,1.875,2.0625,2.25,2.4375,2.625,2.8125,3), "transitions": PackedFloat32Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1), "update": 0, "values": [-0.14,-0.15148,-0.16121,-0.16772,-0.17,-0.16772,-0.16121,-0.15148,-0.14,-0.12852,-0.11879,-0.11228,-0.11,-0.11228,-0.11879,-0.12852,-0.14]}
+tracks/16/type = "value"
+tracks/16/path = NodePath("Skeleton:visible")
+tracks/16/interp = 1
+tracks/16/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [true]}
+tracks/17/type = "value"
+tracks/17/path = NodePath("Front:visible")
+tracks/17/interp = 1
+tracks/17/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/18/type = "value"
+tracks/18/path = NodePath("Back:visible")
+tracks/18/interp = 1
+tracks/18/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/19/type = "value"
+tracks/19/path = NodePath("Skeleton/Hip/Chest/Head/Art:blinking")
+tracks/19/interp = 1
+tracks/19/keys = {"times": PackedFloat32Array(0,1.18,1.33), "transitions": PackedFloat32Array(1,1,1), "update": 1, "values": [false,true,false]}
 
 [sub_resource type="Animation" id="walk"]
 resource_name = "walk"
@@ -152,9 +174,83 @@ tracks/15/type = "value"
 tracks/15/path = NodePath("Skeleton/Hip/Chest/ArmL/ForearmL:rotation")
 tracks/15/interp = 1
 tracks/15/keys = {"times": PackedFloat32Array(0,0.04083,0.08167,0.1225,0.16333,0.20417,0.245,0.28583,0.32667,0.3675,0.40833,0.44917,0.49,0.53083,0.57167,0.6125,0.65333,0.69417,0.735,0.77583,0.81667,0.8575,0.89833,0.93917,0.98), "transitions": PackedFloat32Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1), "update": 0, "values": [-0.36547,-0.38247,-0.38976,-0.38685,-0.37393,-0.35188,-0.3222,-0.28693,-0.24846,-0.20941,-0.17244,-0.14008,-0.11453,-0.09753,-0.09024,-0.09315,-0.10607,-0.12812,-0.1578,-0.19307,-0.23154,-0.27059,-0.30756,-0.33992,-0.36547]}
+tracks/16/type = "value"
+tracks/16/path = NodePath("Skeleton:visible")
+tracks/16/interp = 1
+tracks/16/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [true]}
+tracks/17/type = "value"
+tracks/17/path = NodePath("Front:visible")
+tracks/17/interp = 1
+tracks/17/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/18/type = "value"
+tracks/18/path = NodePath("Back:visible")
+tracks/18/interp = 1
+tracks/18/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/19/type = "value"
+tracks/19/path = NodePath("Skeleton/Hip/Chest/Head/Art:blinking")
+tracks/19/interp = 1
+tracks/19/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+
+[sub_resource type="Animation" id="idle_front"]
+resource_name = "idle_front"
+length = 3
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath("Skeleton:visible")
+tracks/0/interp = 1
+tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Front:visible")
+tracks/1/interp = 1
+tracks/1/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [true]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Back:visible")
+tracks/2/interp = 1
+tracks/2/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/3/type = "value"
+tracks/3/path = NodePath("Front:material:shader_parameter/breath_pixels")
+tracks/3/interp = 1
+tracks/3/keys = {"times": PackedFloat32Array(0,0.1875,0.375,0.5625,0.75,0.9375,1.125,1.3125,1.5,1.6875,1.875,2.0625,2.25,2.4375,2.625,2.8125,3), "transitions": PackedFloat32Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1), "update": 0, "values": [0.00000,0.15224,0.58579,1.23463,2.00000,2.76537,3.41421,3.84776,4.00000,3.84776,3.41421,2.76537,2.00000,1.23463,0.58579,0.15224,0.00000]}
+tracks/4/type = "value"
+tracks/4/path = NodePath("Front:texture")
+tracks/4/interp = 1
+tracks/4/keys = {"times": PackedFloat32Array(0,1.18,1.33), "transitions": PackedFloat32Array(1,1,1), "update": 1, "values": [ExtResource("front_idle"),ExtResource("front_blink"),ExtResource("front_idle")]}
+
+[sub_resource type="ShaderMaterial" id="breath_front"]
+resource_local_to_scene = true
+shader = ExtResource("breath_shader")
+shader_parameter/breath_pixels = 0.0
+shader_parameter/fixed_row = 0.52795
+
+[sub_resource type="Animation" id="idle_back"]
+resource_name = "idle_back"
+length = 3
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath("Skeleton:visible")
+tracks/0/interp = 1
+tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Front:visible")
+tracks/1/interp = 1
+tracks/1/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Back:visible")
+tracks/2/interp = 1
+tracks/2/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [true]}
+tracks/3/type = "value"
+tracks/3/path = NodePath("Back:material:shader_parameter/breath_pixels")
+tracks/3/interp = 1
+tracks/3/keys = {"times": PackedFloat32Array(0,0.1875,0.375,0.5625,0.75,0.9375,1.125,1.3125,1.5,1.6875,1.875,2.0625,2.25,2.4375,2.625,2.8125,3), "transitions": PackedFloat32Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1), "update": 0, "values": [0.00000,0.15224,0.58579,1.23463,2.00000,2.76537,3.41421,3.84776,4.00000,3.84776,3.41421,2.76537,2.00000,1.23463,0.58579,0.15224,0.00000]}
+
+[sub_resource type="ShaderMaterial" id="breath_back"]
+resource_local_to_scene = true
+shader = ExtResource("breath_shader")
+shader_parameter/breath_pixels = 0.0
+shader_parameter/fixed_row = 0.52795
 
 [sub_resource type="AnimationLibrary" id="clips"]
-_data = {&"idle": SubResource("idle"), &"walk": SubResource("walk")}
+_data = {&"idle": SubResource("idle"), &"walk": SubResource("walk"), &"idle_front": SubResource("idle_front"), &"idle_back": SubResource("idle_back")}
 
 [node name="Razor" type="Node2D"]
 
@@ -197,6 +293,8 @@ scale = Vector2(1, 1)
 position = Vector2(-157, -332)
 script = ExtResource("side")
 left_facing = ExtResource("reverse_head")
+right_blink = ExtResource("head_blink")
+left_blink = ExtResource("head_reverse_blink")
 
 [node name="ThighL" type="Bone2D" parent="Skeleton/Hip"]
 position = Vector2(0, 0)
@@ -321,6 +419,22 @@ uv = PackedVector2Array(0,0,128,0,0,209,128,209,0,249,128,249,0,289,128,289,0,32
 polygons = [PackedInt32Array(0,1,3,2),PackedInt32Array(2,3,5,4),PackedInt32Array(4,5,7,6),PackedInt32Array(6,7,9,8),PackedInt32Array(8,9,11,10),PackedInt32Array(10,11,13,12)]
 bones = [NodePath("Hip/Chest/ArmR"), PackedFloat32Array(1,1,1,1,0.83333,0.83333,0.5,0.5,0.16667,0.16667,0,0,0,0),NodePath("Hip/Chest/ArmR/ForearmR"), PackedFloat32Array(0,0,0,0,0.16667,0.16667,0.5,0.5,0.83333,0.83333,1,1,1,1)]
 
+
+[node name="Front" type="Sprite2D" parent="."]
+visible = false
+material = SubResource("breath_front")
+position = Vector2(-58.404, -403.176)
+scale = Vector2(0.314, 0.314)
+texture = ExtResource("front_idle")
+centered = false
+
+[node name="Back" type="Sprite2D" parent="."]
+visible = false
+material = SubResource("breath_back")
+position = Vector2(-57.776, -402.862)
+scale = Vector2(0.314, 0.314)
+texture = ExtResource("back_idle")
+centered = false
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {&"": SubResource("clips")}

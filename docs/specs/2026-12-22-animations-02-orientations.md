@@ -6,8 +6,8 @@
 | Statut | Périmètre initial approuvé le 22 décembre 2026. Cadence collective demandée le 23 décembre. Extension fonctionnelle du déplacement à valider avant mise en œuvre |
 | Approbation | Utilisateur, 22 décembre 2026 : « oui » à « Valides-tu les six specs pour commencer le développement ? ». Décision du 23 décembre : appliquer chaque étape à tout le casting, puis validation commune |
 | Dépendances | 01 architecture validée et vérifiée |
-| État | 02.1 et 02.2 Bernard validées. 02.1 collective préparée, seconde revue James favorable, validation utilisateur en attente. 0/6 phases collectives clôturées |
-| Prochaine tâche | Obtenir la validation utilisateur de 02.1 collective, puis préparer 02.2 collective |
+| État | 02.1 collective validée. 02.2 Bernard validée individuellement, 02.2 collective préparée et seconde revue James favorable. Validation utilisateur en attente. 1/6 phases collectives clôturées |
+| Prochaine tâche | Obtenir la validation utilisateur commune de 02.2, puis reprendre 02.3 |
 | Reprise | [Point d’entrée commun](2026-12-22-animations-01-architecture.md) |
 
 ## Contexte
@@ -66,13 +66,13 @@ Contrat partagé : appliquer [01](2026-12-22-animations-01-architecture.md). Les
 
 Bernard sert de premier personnage pour chaque phase. Après sa réalisation, appliquer la même phase aux douze autres personnages, avec revue James, démos F6 et contrôles utilisateur du lot complet. L’accord explicite de l’utilisateur pour l’ensemble du lot clôture la phase et autorise la suivante. Consigner les résultats par personnage. Adapter les critères aux Tentacules selon leur morphologie et justifier chaque animation ou expression inapplicable.
 
-Transition : les étapes 02.1 et 02.2 de Bernard sont validées individuellement. Les orientations des douze autres personnages sont préparées. Après revue et validation collective de 02.1, compléter et valider 02.2 sur le reste du casting. Le travail de Bernard est réutilisé dans ces lots et 02.3 démarre après leur validation commune.
+Transition : les étapes 02.1 et 02.2 de Bernard sont validées individuellement. Le lot 02.1 est validé pour tout le casting. Compléter et valider 02.2 sur le reste du casting. Le travail de Bernard est réutilisé dans ce lot et 02.3 démarre après sa validation commune.
 
-- [ ] **02.1 — Préparer orientations à partir des modèles** — Lot préparé par R2D2, seconde revue James favorable, validation utilisateur collective en attente. Bernard déjà validé.
+- [x] **02.1 — Préparer orientations à partir des modèles** — Lot préparé par R2D2, seconde revue James favorable, validation utilisateur collective reçue.
   - Fichiers : `game/assets/sprites/references/`, `tools/sprite/profiles/`, `tools/sprite/`, `game/assets/sprites/`, `tests/`.
   - Acceptation : Face, dos, deux profils : même identité, échelle et origine au sol ; asymétries correctes.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
-- [ ] **02.2 — Repos et clignements** — R2D2, après validation collective de 02.1. Bernard déjà validé individuellement.
+- [ ] **02.2 — Repos et clignements** — Lot préparé par R2D2 Astra sur les douze personnages restants. Seconde revue James favorable, validation collective en attente. Bernard déjà validé individuellement.
   - Fichiers : `tools/sprite/`, `game/assets/sprites/`, `tests/`.
   - Acceptation : Pieds ou appuis stables, clignement bref sans redémarrage du repos ; dos sans yeux visibles selon la morphologie. Validation collective du repos et des clignements applicables.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
@@ -107,7 +107,7 @@ Les quatre commandes `check.py` ci-dessus contrôlent les profils historiques. P
 
 Attendus : code retour 0, contrôles OK, aucune erreur moteur, étalon Bernard préservé. F6 sur `game/assets/sprites/<id>/demo.tscn`, deux boucles dans chaque sens, pour les marches de profil à 24 poses, contacts 1/13 et passages 7/19, retour au repos, asymétries, appuis ; F5 clic, inversion et resize. Exécuter les contrôles nouveaux préparés par R2D2 pour les lignes du tableau. Arrêter à la première erreur, transmettre commande, sortie, cas et capture.
 
-### Lot 02.1 collectif — contrôles en attente
+### Lot 02.1 collectif — procédure de contrôle
 
 ```powershell
 python tests/SpritePipeline.py
@@ -125,7 +125,20 @@ foreach ($id in $ids) {
 }
 ```
 
-Ouvrir en F6 `game/assets/sprites/<id>/orientation_demo.tscn` pour les onze identifiants ci-dessus ainsi que `green_tentacle` et `purple_tentacle`. Les deux profils latéraux des bipèdes réutilisent les squelettes historiques. Les Tentacules utilisent les vues adaptées à leur morphologie, avec profil miroir. Vérifier pour chaque personnage identité, proportions, échelle, ligne du sol, asymétries et silhouette, notamment les contours de face et de dos sur fond sombre (cheveux, mains, espace entre les membres, absence de frange blanche). Examiner les mèches claires de Fred et d’Edna à l’échelle du jeu. Transmettre le résultat par personnage et valider le lot. Tests, import Godot et F6 collectifs en attente.
+Ouvrir en F6 `game/assets/sprites/<id>/orientation_demo.tscn` pour les onze identifiants ci-dessus ainsi que `green_tentacle` et `purple_tentacle`. Les deux profils latéraux des bipèdes réutilisent les squelettes historiques. Les Tentacules utilisent les vues adaptées à leur morphologie, avec profil miroir. Vérifier pour chaque personnage identité, proportions, échelle, ligne du sol, asymétries et silhouette, notamment les contours de face et de dos sur fond sombre (cheveux, mains, espace entre les membres, absence de frange blanche). Examiner les mèches claires de Fred et d’Edna à l’échelle du jeu. Transmettre le résultat par personnage et valider le lot. Validation collective confirmée le 23 décembre, sorties détaillées non communiquées.
+
+### Lot 02.2 collectif — contrôles en attente
+
+Reprendre les commandes du lot 02.1 (pipeline, import Godot, `orientation_test.gd` et les onze contrôles de profil `check.py`), puis exécuter depuis la racine :
+
+```powershell
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --script res://assets/sprites/idle_cast_test.gd
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --script res://assets/sprites/bernard/idle_test.gd
+pwsh -NoProfile -File ./tests/RoomMovement.ps1
+pwsh -NoProfile -File ./tests/AnimationPlayback.ps1
+```
+
+Attendus : `IdleCast: OK`, `OrientationIdle: OK`, code retour 0, aucune erreur Godot, déplacements historiques préservés en F5. Pour les treize personnages, ouvrir `game/assets/sprites/<id>/idle_demo.tscn` avec F6 et observer deux boucles dans les quatre orientations. Vérifier respiration, pieds ou base immobiles, absence de dérive, clignement de 150 ms sur les vues de face et de profil qui montrent les yeux, continuité de la respiration pendant le clignement, réouverture et asymétries, notamment à gauche. Contrôler aussi les contours après redimensionnement et l’interruption du repos par la marche chez les bipèdes, avec réouverture des yeux. Les yeux derrière des lunettes opaques (Syd, Nurse Edna, Weird Ed), les ventouses des deux Tentacules et les vues de dos ne nécessitent pas de clignement visible. Consigner le résultat par personnage et valider le lot. Tests, import Godot et F6 collectifs en attente.
 
 ## Journal de reprise
 
@@ -145,3 +158,6 @@ Ouvrir en F6 `game/assets/sprites/<id>/orientation_demo.tscn` pour les onze iden
 | 2026-12-23 | 02.2 — validation Bernard | L’utilisateur confirme « c'est ok ». 02.2 Bernard validée individuellement. Sorties détaillées non communiquées. Reprise de 02.1 collective. |
 | 2026-12-23 | 02.1 collective — préparation et correction du détourage | R2D2 (GPT-6.2 Sol) a préparé les profils, les vues et démos des douze personnages restants. Détourage signalé visuellement mauvais (liserés blancs, interstices). R2D2 (GPT-6.3 Astra) a corrigé le pipeline alpha et les masques pour 26 vues, examinées sur fond sombre. Génération nominale Python des douze personnages réussie. Cas de régression préparés dans `tests/SpritePipeline.py` et `game/assets/sprites/orientation_test.gd`. |
 | 2026-12-23 | 02.1 collective — corrections et seconde revue | James (GPT-6.3 Astra) a relevé deux P3. R2D2 Astra a ajouté dans `build.mjs` le refus de `idleExpressions` pour les Tentacules, avec un cas de régression dans `SpritePipeline.py`, et complété `orientation_test.gd` pour vérifier les échelles des profils et des squelettes. Seconde revue James (GPT-6.3 Astra) favorable, aucun défaut résiduel identifié. Tests, import Godot et F6 non exécutés par les agents. Contrôles utilisateur du lot ci-dessus à exécuter, notamment les mèches fines de Fred et Edna. 02.2 collective attend la validation de 02.1 collective. Extension fonctionnelle du déplacement 02.4 toujours soumise à accord. |
+| 2026-12-23 | 02.1 collective — validation utilisateur et reprise de 02.2 | L’utilisateur confirme « c'est ok ». Lot 02.1 validé, sorties détaillées non communiquées. R2D2 (GPT-6.3 Astra) prépare 02.2 collective sur les douze personnages après Bernard, dont les deux Tentacules. Bernard 02.2 déjà validée individuellement. Tests, import Godot et F6 non exécutés par les agents. 02.2 collective en cours, validation commune attendue avant 02.3. Extension 02.4 toujours soumise à accord. |
+| 2026-12-23 | 02.2 collective — préparation et première revue | R2D2 (GPT-6.3 Astra) a préparé douze repos et démos, ainsi que seize variantes de paupières pour les sept bipèdes restants aux yeux visibles (Dave, Jeff, Michael, Razor, Wendy, Sandy, Dr Fred). Syd, Nurse Edna et Weird Ed portent des lunettes opaques, tandis que les deux Tentacules ont des ventouses : le clignement visible est inapplicable. Bernard préservé. Première revue James (GPT-6.3 Astra) favorable avec un P3 dans `game/assets/sprites/idle_cast_test.gd:22` : un prérequis manquant peut laisser un faux `IdleCast: OK`. Correction R2D2 en cours. Tests, import et F6 non exécutés par les agents. Validation collective attendue avant 02.3. Extension 02.4 toujours soumise à accord. |
+| 2026-12-23 | 02.2 collective — correction et seconde revue | R2D2 (GPT-6.3 Astra) a corrigé le P3 dans `game/assets/sprites/idle_cast_test.gd:20` pour détecter les prérequis manquants. Seconde revue statique James (GPT-6.3 Astra) favorable, aucun défaut résiduel ni régression de clignement, miroir ou Bernard identifié. Implémentation et revue techniques terminées. Aucun test, import Godot ni F6 exécuté par les agents. Validation utilisateur collective en attente, préalable à 02.3. Extension 02.4 toujours soumise à accord. |

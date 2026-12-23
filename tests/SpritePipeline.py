@@ -31,11 +31,10 @@ def run(workspace, tool, name, *options, failure=None):
 
 def snapshot(workspace, name, include_mtime=False):
     folder = workspace / SPRITES / name
-    files = [folder / "orientation_demo.tscn", *sorted((folder / "parts").glob("*.png"))]
+    files = [folder / "orientation_demo.tscn", folder / "idle_demo.tscn", folder / f"{name}.tscn",
+             *sorted((folder / "parts").glob("*.png"))]
     if name not in TENTACLES:
-        files.extend((folder / f"{name}.tscn", folder / "demo.tscn"))
-    if (folder / "idle_demo.tscn").exists():
-        files.append(folder / "idle_demo.tscn")
+        files.append(folder / "demo.tscn")
     return {path.relative_to(folder): (hashlib.sha256(path.read_bytes()).digest(), path.stat().st_mtime_ns if include_mtime else None)
             for path in files}
 
@@ -104,6 +103,26 @@ def inspect_cast_views(workspace, name, profile):
               f"{name}: profile mirror uses the same base texture")
 
 
+def inspect_cast_idle(workspace, name, profile):
+    folder = workspace / SPRITES / name
+    expected = {}
+    if name not in (*TENTACLES, "syd", "weird_ed", "nurse_edna"):
+        expected = {"head_blink": "head", "front_blink": "front_idle"}
+        if name in ("razor", "wendy"):
+            expected["head_reverse_blink"] = "head_reverse"
+    check({p.stem for p in (folder / "parts").glob("*_blink.png")} == set(expected),
+          f"{name}: blink variants only where eyes are visible")
+    for closed, opened in expected.items():
+        with Image.open(folder / "parts" / f"{opened}.png") as base, \
+                Image.open(folder / "parts" / f"{closed}.png") as blink:
+            check(base.size == blink.size and base.getchannel("A").tobytes() == blink.getchannel("A").tobytes()
+                  and base.tobytes() != blink.tobytes(), f"{name} {closed}: stable canvas and silhouette")
+            bottom = max(y for eye in profile["variants"][closed]["eyelids"] for _, y in eye["outline"]) + 8
+            lower = (0, bottom, base.width, base.height)
+            check(bottom < base.height and base.crop(lower).tobytes() == blink.crop(lower).tobytes(),
+                  f"{name} {closed}: unchanged below eyelids")
+
+
 def inspect_cutouts(workspace):
     # Reference landmarks inside the painted shapes and the narrow paper gaps.
     # Keep these independent of the flood-fill seeds in the editable profiles.
@@ -147,10 +166,21 @@ def main():
             verify(workspace, name)
             generate(workspace, name)
             check(snapshot(workspace, name) == first, f"{name} repeated regeneration identical")
+            inspect_cast_idle(workspace, name, profile)
             if name != "bernard":
                 inspect_cast_views(workspace, name, profile)
 
         inspect_cutouts(workspace)
+        invalid_profile(workspace, "missing left blink", lambda p: p["variants"].pop("head_reverse_blink"),
+                        "prepare_parts.py", "Part names: missing=['head_reverse_blink']", name="wendy")
+        invalid_profile(workspace, "wrong left blink source", lambda p: p["variants"]["head_reverse_blink"].update({"from": "head"}),
+                        "prepare_parts.py", "invalid eyelid source", name="razor")
+        invalid_profile(workspace, "blink behind opaque glasses", lambda p: p["idleExpressions"].update(blinkStart=1),
+                        "build.mjs", "invalid profile field 'idleExpressions.opaqueGlasses'", name="syd")
+        invalid_profile(workspace, "blink behind opaque glasses", lambda p: p["idleExpressions"].update(blinkStart=1),
+                        "prepare_parts.py", "Blink timing incompatible with opaque glasses", name="syd")
+        invalid_profile(workspace, "moving base", lambda p: p.update(breathRow=690),
+                        "build.mjs", "invalid profile field 'breathRow'", name="purple_tentacle")
         invalid_profile(workspace, "invalid pale hair region", lambda p: p["variants"]["front_idle"].update(paleHairUntil=700),
                         "prepare_parts.py", "invalid pale hair row", name="dr_fred")
         invalid_profile(workspace, "orientation sheet outside own reference", lambda p: p["variants"]["front_idle"].update(sheet="../other.png"),

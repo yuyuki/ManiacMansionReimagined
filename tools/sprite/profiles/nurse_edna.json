@@ -44,6 +44,7 @@
       0.11
     ]
   },
+  "idleExpressions": {"opaqueGlasses":true,"breathRow":570},
   "orientationViews": {
     "front": {"part":"front_idle","ground":[242,1120]},
     "back": {"part":"back_idle","ground":[260,1120]}

@@ -11,6 +11,9 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/nurse_edna/parts/leg.png" id="leg"]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/nurse_edna/parts/leg_left.png" id="leg_left"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nurse_edna/parts/front_idle.png" id="front_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nurse_edna/parts/back_idle.png" id="back_idle"]
+[ext_resource type="Shader" path="res://assets/sprites/bernard/idle_breath.gdshader" id="breath_shader"]
 [ext_resource type="Script" path="res://assets/sprites/skirt.gd" id="skirt"]
 
 [sub_resource type="Animation" id="idle"]
@@ -81,6 +84,18 @@ tracks/15/type = "value"
 tracks/15/path = NodePath("Skeleton/Hip/Chest/ArmL/ForearmL:rotation")
 tracks/15/interp = 1
 tracks/15/keys = {"times": PackedFloat32Array(0,0.1875,0.375,0.5625,0.75,0.9375,1.125,1.3125,1.5,1.6875,1.875,2.0625,2.25,2.4375,2.625,2.8125,3), "transitions": PackedFloat32Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1), "update": 0, "values": [-0.14,-0.15148,-0.16121,-0.16772,-0.17,-0.16772,-0.16121,-0.15148,-0.14,-0.12852,-0.11879,-0.11228,-0.11,-0.11228,-0.11879,-0.12852,-0.14]}
+tracks/16/type = "value"
+tracks/16/path = NodePath("Skeleton:visible")
+tracks/16/interp = 1
+tracks/16/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [true]}
+tracks/17/type = "value"
+tracks/17/path = NodePath("Front:visible")
+tracks/17/interp = 1
+tracks/17/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/18/type = "value"
+tracks/18/path = NodePath("Back:visible")
+tracks/18/interp = 1
+tracks/18/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
 
 [sub_resource type="Animation" id="walk"]
 resource_name = "walk"
@@ -150,9 +165,75 @@ tracks/15/type = "value"
 tracks/15/path = NodePath("Skeleton/Hip/Chest/ArmL/ForearmL:rotation")
 tracks/15/interp = 1
 tracks/15/keys = {"times": PackedFloat32Array(0,0.04792,0.09583,0.14375,0.19167,0.23958,0.2875,0.33542,0.38333,0.43125,0.47917,0.52708,0.575,0.62292,0.67083,0.71875,0.76667,0.81458,0.8625,0.91042,0.95833,1.00625,1.05417,1.10208,1.15), "transitions": PackedFloat32Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1), "update": 0, "values": [-0.51212,-0.5306,-0.51978,-0.48401,-0.43229,-0.37591,-0.32555,-0.28693,-0.24846,-0.20941,-0.17244,-0.14008,-0.11453,-0.09753,-0.09024,-0.09315,-0.10607,-0.12812,-0.1578,-0.19494,-0.25152,-0.32343,-0.39919,-0.46589,-0.51212]}
+tracks/16/type = "value"
+tracks/16/path = NodePath("Skeleton:visible")
+tracks/16/interp = 1
+tracks/16/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [true]}
+tracks/17/type = "value"
+tracks/17/path = NodePath("Front:visible")
+tracks/17/interp = 1
+tracks/17/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/18/type = "value"
+tracks/18/path = NodePath("Back:visible")
+tracks/18/interp = 1
+tracks/18/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+
+[sub_resource type="Animation" id="idle_front"]
+resource_name = "idle_front"
+length = 3
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath("Skeleton:visible")
+tracks/0/interp = 1
+tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Front:visible")
+tracks/1/interp = 1
+tracks/1/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [true]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Back:visible")
+tracks/2/interp = 1
+tracks/2/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/3/type = "value"
+tracks/3/path = NodePath("Front:material:shader_parameter/breath_pixels")
+tracks/3/interp = 1
+tracks/3/keys = {"times": PackedFloat32Array(0,0.1875,0.375,0.5625,0.75,0.9375,1.125,1.3125,1.5,1.6875,1.875,2.0625,2.25,2.4375,2.625,2.8125,3), "transitions": PackedFloat32Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1), "update": 0, "values": [0.00000,0.15224,0.58579,1.23463,2.00000,2.76537,3.41421,3.84776,4.00000,3.84776,3.41421,2.76537,2.00000,1.23463,0.58579,0.15224,0.00000]}
+
+[sub_resource type="ShaderMaterial" id="breath_front"]
+resource_local_to_scene = true
+shader = ExtResource("breath_shader")
+shader_parameter/breath_pixels = 0.0
+shader_parameter/fixed_row = 0.50712
+
+[sub_resource type="Animation" id="idle_back"]
+resource_name = "idle_back"
+length = 3
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath("Skeleton:visible")
+tracks/0/interp = 1
+tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Front:visible")
+tracks/1/interp = 1
+tracks/1/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Back:visible")
+tracks/2/interp = 1
+tracks/2/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [true]}
+tracks/3/type = "value"
+tracks/3/path = NodePath("Back:material:shader_parameter/breath_pixels")
+tracks/3/interp = 1
+tracks/3/keys = {"times": PackedFloat32Array(0,0.1875,0.375,0.5625,0.75,0.9375,1.125,1.3125,1.5,1.6875,1.875,2.0625,2.25,2.4375,2.625,2.8125,3), "transitions": PackedFloat32Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1), "update": 0, "values": [0.00000,0.15224,0.58579,1.23463,2.00000,2.76537,3.41421,3.84776,4.00000,3.84776,3.41421,2.76537,2.00000,1.23463,0.58579,0.15224,0.00000]}
+
+[sub_resource type="ShaderMaterial" id="breath_back"]
+resource_local_to_scene = true
+shader = ExtResource("breath_shader")
+shader_parameter/breath_pixels = 0.0
+shader_parameter/fixed_row = 0.50712
 
 [sub_resource type="AnimationLibrary" id="clips"]
-_data = {&"idle": SubResource("idle"), &"walk": SubResource("walk")}
+_data = {&"idle": SubResource("idle"), &"walk": SubResource("walk"), &"idle_front": SubResource("idle_front"), &"idle_back": SubResource("idle_back")}
 
 [node name="NurseEdna" type="Node2D"]
 
@@ -318,6 +399,22 @@ uv = PackedVector2Array(0,0,192,0,0,163,192,163,0,203,192,203,0,243,192,243,0,28
 polygons = [PackedInt32Array(0,1,3,2),PackedInt32Array(2,3,5,4),PackedInt32Array(4,5,7,6),PackedInt32Array(6,7,9,8),PackedInt32Array(8,9,11,10),PackedInt32Array(10,11,13,12)]
 bones = [NodePath("Hip/Chest/ArmR"), PackedFloat32Array(1,1,1,1,0.83333,0.83333,0.5,0.5,0.16667,0.16667,0,0,0,0),NodePath("Hip/Chest/ArmR/ForearmR"), PackedFloat32Array(0,0,0,0,0.16667,0.16667,0.5,0.5,0.83333,0.83333,1,1,1,1)]
 
+
+[node name="Front" type="Sprite2D" parent="."]
+visible = false
+material = SubResource("breath_front")
+position = Vector2(-89.54, -414.4)
+scale = Vector2(0.37, 0.37)
+texture = ExtResource("front_idle")
+centered = false
+
+[node name="Back" type="Sprite2D" parent="."]
+visible = false
+material = SubResource("breath_back")
+position = Vector2(-96.2, -414.4)
+scale = Vector2(0.37, 0.37)
+texture = ExtResource("back_idle")
+centered = false
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {&"": SubResource("clips")}

@@ -182,8 +182,11 @@ def close_eyelids(image, eyes, key):
                 any(not isinstance(rgb, list) or len(rgb) != 3 or
                     any(type(v) is not int or not 0 <= v <= 255 for v in rgb) for rgb in skin)):
             raise ValueError(f"Variant {key}: invalid eyelid colors")
-        x0, y0 = (min(p[i] for p in outline) - 2 for i in (0, 1))
-        x1, y1 = (max(p[i] for p in outline) + 3 for i in (0, 1))
+        feather = eye.get("feather", 0)
+        if type(feather) is not int or not 0 <= feather <= 4:
+            raise ValueError(f"Variant {key}: invalid eyelid feather")
+        x0, y0 = (min(p[i] for p in outline) - 2 - feather for i in (0, 1))
+        x1, y1 = (max(p[i] for p in outline) + 3 + feather for i in (0, 1))
         if not (0 <= x0 < x1 <= image.width and 0 <= y0 < y1 <= image.height):
             raise ValueError(f"Variant {key}: invalid eyelid bounds")
         scale = 4
@@ -191,6 +194,8 @@ def close_eyelids(image, eyes, key):
         mask = Image.new("L", size)
         local = lambda p: ((p[0]-x0)*scale, (p[1]-y0)*scale)
         ImageDraw.Draw(mask).polygon([local(p) for p in outline], fill=255)
+        if feather:
+            mask = mask.filter(ImageFilter.GaussianBlur(feather * scale / 2))
         paint = Image.new("RGB", size)
         draw = ImageDraw.Draw(paint)
         for y in range(size[1]):
@@ -234,11 +239,19 @@ def prepare(name, verify=False):
     views = config.get("orientationViews", {})
     directions = {"front", "back", "right"} if tentacle else {"front", "back"}
     if tentacle and ("orientationViews" not in config or "idleExpressions" in config):
-        raise ValueError("Tentacle requires static orientation views")
+        raise ValueError("Tentacle requires orientation views without eyelids")
     if "idleExpressions" in config:
         if "orientationViews" not in config:
             raise ValueError("Idle expressions require orientation views")
-        required.update(("front_blink", "head_blink"))
+        expression = config["idleExpressions"]
+        if not isinstance(expression, dict) or type(expression.get("opaqueGlasses", False)) is not bool:
+            raise ValueError("Invalid idle expressions")
+        if expression.get("opaqueGlasses") and ("blinkStart" in expression or "blinkDuration" in expression):
+            raise ValueError("Blink timing incompatible with opaque glasses")
+        if not expression.get("opaqueGlasses"):
+            required.update(("front_blink", "head_blink"))
+            if config.get("oppositeHead"):
+                required.add("head_reverse_blink")
     if "orientationViews" in config:
         if not isinstance(views, dict) or set(views) != directions:
             raise ValueError("Orientation views require front, back and right" if tentacle else "Orientation views require front and back")
@@ -306,11 +319,11 @@ def prepare(name, verify=False):
         else:
             part = parts[spec["from"]].copy()
         if "eyelids" in spec:
-            if key not in ("head_blink", "front_blink") or spec.get("from") != (
-                    "head" if key == "head_blink" else "front_idle"):
+            source_part = {"head_blink": "head", "head_reverse_blink": "head_reverse", "front_blink": "front_idle"}.get(key)
+            if not source_part or spec.get("from") != source_part:
                 raise ValueError(f"Variant {key}: invalid eyelid source")
             part = close_eyelids(part, spec["eyelids"], key)
-        elif key in ("head_blink", "front_blink"):
+        elif key.endswith("_blink"):
             raise ValueError(f"Variant {key}: invalid eyelids")
         if spec.get("mirror"):
             part = ImageOps.mirror(part)

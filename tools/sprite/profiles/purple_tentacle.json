@@ -2,6 +2,9 @@
   "name": "PurpleTentacle",
   "scale": 0.62,
   "morphology": "tentacle",
+  "rest": 2.8,
+  "breath": 5,
+  "breathRow": 560,
   "crops": {},
   "variants": {
     "front_idle": {
