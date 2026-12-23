@@ -20,14 +20,37 @@ public partial class CharacterView : Node2D
 	private float _groundY;
 	private float _walkSpeed;
 	private bool _subscribed;
+	// Each opening owns a distinct handle, even for an immediately repeated line.
+	public sealed record DialogueLine(string Text);
+	public DialogueLine? CurrentLine { get; private set; }
 
-	public bool Initialize(float startX, ClipCatalog? catalog = null)
+	private void ResetReader()
 	{
 		SetProcess(false);
 		DisconnectPlayer();
+		_player?.Stop();
+		CurrentLine = null;
 		_playback = null;
 		_movement = null;
 		_player = Rig?.GetNodeOrNull<AnimationPlayer>("AnimationPlayer");
+	}
+
+	/// <summary>Display a rig at a fixed anchor, without requiring a walking cycle.</summary>
+	public bool InitializeStationary(Orientation orientation)
+	{
+		ResetReader();
+		if (_player == null) return false;
+		var catalog = RigClips.Read(_player);
+		if (!catalog.Supports("idle", orientation)) return false;
+		_playback = new ClipPlayback(catalog, orientation, IsAvailable);
+		ConnectPlayer();
+		ApplyClip(null);
+		return true;
+	}
+
+	public bool Initialize(float startX, ClipCatalog? catalog = null)
+	{
+		ResetReader();
 		if (_player == null || !_player.HasAnimation("idle") || !_player.HasAnimation("walk")
 			|| !float.IsFinite(Stride) || Stride <= 0)
 		{
@@ -43,7 +66,7 @@ public partial class CharacterView : Node2D
 			GD.PushError($"{GetPath()} requires positive, finite clip durations and walking speed.");
 			return false;
 		}
-		catalog ??= ClipCatalog.Profile(idleDuration, walkDuration);
+		catalog ??= RigClips.Read(_player);
 		foreach (var direction in new[] { Orientation.Right, Orientation.Left })
 		{
 			if (catalog.Find("idle", direction) is not { Loop: true } idle || !IsAvailable(idle)
@@ -106,6 +129,20 @@ public partial class CharacterView : Node2D
 			CancelPlayback();
 	}
 
+	/// <summary>The dialogue presenter supplies the localized text and closes this handle on dismissal.</summary>
+	public DialogueLine? BeginDialogue(string text)
+	{
+		if (!IsInsideTree() || _playback == null || string.IsNullOrWhiteSpace(text)) return null;
+		if (PlayClip("speak", _playback.Current.Orientation, AnimationPriority.Action, ClipFallback.Refuse)
+			!= ClipRequestResult.Played) return null;
+		return CurrentLine = new DialogueLine(text);
+	}
+
+	public void EndDialogue(DialogueLine line)
+	{
+		if (CurrentLine != null && ReferenceEquals(CurrentLine, line)) CancelPlayback();
+	}
+
 	/// <summary>Requests a clip for this actor. A refused request leaves its state untouched.</summary>
 	public ClipRequestResult PlayClip(string id, Orientation orientation, AnimationPriority priority, ClipFallback fallback)
 	{
@@ -158,10 +195,15 @@ public partial class CharacterView : Node2D
 			return;
 
 		var clip = _playback.Current;
+		if (clip.Id != "speak") CurrentLine = null;
 		Rig.Scale = new Vector2(clip.Mirror ? -1 : 1, 1);
 		if (ClipPlayback.RequiresRestart(previous, clip) || _player.CurrentAnimation != clip.ResourceName)
 		{
-			_player.Play(clip.ResourceName);
+			// Expression changes must release mouth/reaction parameters immediately.
+			var expression = previous?.Id is "speak" or "fear" or "surprise"
+				|| clip.Id is "speak" or "fear" or "surprise";
+			_player.Play(clip.ResourceName, expression ? 0.0 : -1.0);
+			if (expression) _player.Advance(0);
 			if (clip.Id == "walk")
 				_player.Seek(0.175, true);
 		}
@@ -203,6 +245,7 @@ public partial class CharacterView : Node2D
 
 	public override void _ExitTree()
 	{
+		CurrentLine = null;
 		DisconnectPlayer();
 		StopMovement();
 		_playback?.Cancel();

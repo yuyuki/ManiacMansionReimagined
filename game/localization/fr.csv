@@ -1,4 +1,10 @@
 key,text
+expressions.line,"Chut… Le papier peint nous écoute."
+expressions.help,"← / → Personnage     Espace Interrompre ou rejouer     L English"
+expressions.speak,Parole
+expressions.surprise,Surprise
+expressions.fear,Peur
+expressions.idle,Repos
 ui.ready,Pret.
 ui.look_around,Regarder autour
 prototype.room_name,Piece prototype

@@ -171,6 +171,10 @@ def main():
                 inspect_cast_views(workspace, name, profile)
 
         inspect_cutouts(workspace)
+        invalid_profile(workspace, "mouth outside face", lambda p: p["mouth"]["front"].__setitem__(2, 9999),
+                        "build.mjs", "invalid profile field 'mouth.front'")
+        invalid_profile(workspace, "missing reverse mouth", lambda p: p["mouth"].pop("head_reverse"),
+                        "build.mjs", "invalid profile field 'mouth.head_reverse'", name="razor")
         invalid_profile(workspace, "missing left blink", lambda p: p["variants"].pop("head_reverse_blink"),
                         "prepare_parts.py", "Part names: missing=['head_reverse_blink']", name="wendy")
         invalid_profile(workspace, "wrong left blink source", lambda p: p["variants"]["head_reverse_blink"].update({"from": "head"}),

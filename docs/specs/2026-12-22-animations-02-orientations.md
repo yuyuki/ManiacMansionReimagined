@@ -6,8 +6,8 @@
 | Statut | Périmètre initial approuvé le 22 décembre 2026. Cadence collective demandée le 23 décembre. Extension fonctionnelle du déplacement à valider avant mise en œuvre |
 | Approbation | Utilisateur, 22 décembre 2026 : « oui » à « Valides-tu les six specs pour commencer le développement ? ». Décision du 23 décembre : appliquer chaque étape à tout le casting, puis validation commune |
 | Dépendances | 01 architecture validée et vérifiée |
-| État | 02.1 collective validée. 02.2 Bernard validée individuellement, 02.2 collective préparée et seconde revue James favorable. Validation utilisateur en attente. 1/6 phases collectives clôturées |
-| Prochaine tâche | Obtenir la validation utilisateur commune de 02.2, puis reprendre 02.3 |
+| État | 02.1 et 02.2 collectives validées. 02.3 préparée et seconde revue James favorable; contrôles utilisateur en attente. 2/6 phases collectives clôturées |
+| Prochaine tâche | Validation utilisateur commune de 02.3. Extension 02.4 soumise à accord |
 | Reprise | [Point d’entrée commun](2026-12-22-animations-01-architecture.md) |
 
 ## Contexte
@@ -72,11 +72,11 @@ Transition : les étapes 02.1 et 02.2 de Bernard sont validées individuellement
   - Fichiers : `game/assets/sprites/references/`, `tools/sprite/profiles/`, `tools/sprite/`, `game/assets/sprites/`, `tests/`.
   - Acceptation : Face, dos, deux profils : même identité, échelle et origine au sol ; asymétries correctes.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
-- [ ] **02.2 — Repos et clignements** — Lot préparé par R2D2 Astra sur les douze personnages restants. Seconde revue James favorable, validation collective en attente. Bernard déjà validé individuellement.
+- [x] **02.2 — Repos et clignements** — Lot préparé par R2D2 Astra sur les douze personnages restants. Seconde revue James favorable, validation collective reçue. Bernard déjà validé individuellement.
   - Fichiers : `tools/sprite/`, `game/assets/sprites/`, `tests/`.
   - Acceptation : Pieds ou appuis stables, clignement bref sans redémarrage du repos ; dos sans yeux visibles selon la morphologie. Validation collective du repos et des clignements applicables.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
-- [ ] **02.3 — Parole, peur et surprise** — R2D2 ; après validation collective de 02.2.
+- [ ] **02.3 — Parole, peur et surprise** — Lot préparé par R2D2 Astra sur les treize personnages. Deux P3 James corrigés; seconde revue favorable. Validation collective en attente.
   - Fichiers : `game/assets/sprites/`, `tools/sprite/`, `game/scripts/Animations/`, `tests/`.
   - Acceptation : Parole démarre/s'arrête avec dialogue ; peur et surprise lisibles, retour au repos, interruption testée.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
@@ -127,7 +127,7 @@ foreach ($id in $ids) {
 
 Ouvrir en F6 `game/assets/sprites/<id>/orientation_demo.tscn` pour les onze identifiants ci-dessus ainsi que `green_tentacle` et `purple_tentacle`. Les deux profils latéraux des bipèdes réutilisent les squelettes historiques. Les Tentacules utilisent les vues adaptées à leur morphologie, avec profil miroir. Vérifier pour chaque personnage identité, proportions, échelle, ligne du sol, asymétries et silhouette, notamment les contours de face et de dos sur fond sombre (cheveux, mains, espace entre les membres, absence de frange blanche). Examiner les mèches claires de Fred et d’Edna à l’échelle du jeu. Transmettre le résultat par personnage et valider le lot. Validation collective confirmée le 23 décembre, sorties détaillées non communiquées.
 
-### Lot 02.2 collectif — contrôles en attente
+### Lot 02.2 collectif — procédure de contrôle
 
 Reprendre les commandes du lot 02.1 (pipeline, import Godot, `orientation_test.gd` et les onze contrôles de profil `check.py`), puis exécuter depuis la racine :
 
@@ -138,7 +138,17 @@ pwsh -NoProfile -File ./tests/RoomMovement.ps1
 pwsh -NoProfile -File ./tests/AnimationPlayback.ps1
 ```
 
-Attendus : `IdleCast: OK`, `OrientationIdle: OK`, code retour 0, aucune erreur Godot, déplacements historiques préservés en F5. Pour les treize personnages, ouvrir `game/assets/sprites/<id>/idle_demo.tscn` avec F6 et observer deux boucles dans les quatre orientations. Vérifier respiration, pieds ou base immobiles, absence de dérive, clignement de 150 ms sur les vues de face et de profil qui montrent les yeux, continuité de la respiration pendant le clignement, réouverture et asymétries, notamment à gauche. Contrôler aussi les contours après redimensionnement et l’interruption du repos par la marche chez les bipèdes, avec réouverture des yeux. Les yeux derrière des lunettes opaques (Syd, Nurse Edna, Weird Ed), les ventouses des deux Tentacules et les vues de dos ne nécessitent pas de clignement visible. Consigner le résultat par personnage et valider le lot. Tests, import Godot et F6 collectifs en attente.
+Attendus : `IdleCast: OK`, `OrientationIdle: OK`, code retour 0, aucune erreur Godot, déplacements historiques préservés en F5. Pour les treize personnages, ouvrir `game/assets/sprites/<id>/idle_demo.tscn` avec F6 et observer deux boucles dans les quatre orientations. Vérifier respiration, pieds ou base immobiles, absence de dérive, clignement de 150 ms sur les vues de face et de profil qui montrent les yeux, continuité de la respiration pendant le clignement, réouverture et asymétries, notamment à gauche. Contrôler aussi les contours après redimensionnement et l’interruption du repos par la marche chez les bipèdes, avec réouverture des yeux. Les yeux derrière des lunettes opaques (Syd, Nurse Edna, Weird Ed), les ventouses des deux Tentacules et les vues de dos ne nécessitent pas de clignement visible. Consigner le résultat par personnage et valider le lot. Validation collective confirmée le 23 décembre, sorties détaillées non communiquées. Conserver cette procédure pour les régressions.
+
+### Lot 02.3 collectif — procédure de contrôle
+
+Reprendre les commandes des lots 02.1 et 02.2, puis exécuter depuis la racine :
+
+```powershell
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game res://scripts/Animations/ExpressionDemo.tscn -- --verify-expressions
+```
+
+Attendu : `ExpressionCast: OK`. En F6 sur `game/scripts/Animations/ExpressionDemo.tscn`, flèches pour changer de personnage, Espace pour interrompre/rejouer, L pour basculer FR/EN. Vérifier lèvres/bouche sur les profils, gestes de buste de dos et des Tentacules, peur/surprise, retour au repos, appuis et isolation entre instances. Générations Node et compilation .NET Debug réussies; aucun test, import Godot ni F6 exécuté pour 02.3.
 
 ## Journal de reprise
 
@@ -161,3 +171,7 @@ Attendus : `IdleCast: OK`, `OrientationIdle: OK`, code retour 0, aucune erreur G
 | 2026-12-23 | 02.1 collective — validation utilisateur et reprise de 02.2 | L’utilisateur confirme « c'est ok ». Lot 02.1 validé, sorties détaillées non communiquées. R2D2 (GPT-6.3 Astra) prépare 02.2 collective sur les douze personnages après Bernard, dont les deux Tentacules. Bernard 02.2 déjà validée individuellement. Tests, import Godot et F6 non exécutés par les agents. 02.2 collective en cours, validation commune attendue avant 02.3. Extension 02.4 toujours soumise à accord. |
 | 2026-12-23 | 02.2 collective — préparation et première revue | R2D2 (GPT-6.3 Astra) a préparé douze repos et démos, ainsi que seize variantes de paupières pour les sept bipèdes restants aux yeux visibles (Dave, Jeff, Michael, Razor, Wendy, Sandy, Dr Fred). Syd, Nurse Edna et Weird Ed portent des lunettes opaques, tandis que les deux Tentacules ont des ventouses : le clignement visible est inapplicable. Bernard préservé. Première revue James (GPT-6.3 Astra) favorable avec un P3 dans `game/assets/sprites/idle_cast_test.gd:22` : un prérequis manquant peut laisser un faux `IdleCast: OK`. Correction R2D2 en cours. Tests, import et F6 non exécutés par les agents. Validation collective attendue avant 02.3. Extension 02.4 toujours soumise à accord. |
 | 2026-12-23 | 02.2 collective — correction et seconde revue | R2D2 (GPT-6.3 Astra) a corrigé le P3 dans `game/assets/sprites/idle_cast_test.gd:20` pour détecter les prérequis manquants. Seconde revue statique James (GPT-6.3 Astra) favorable, aucun défaut résiduel ni régression de clignement, miroir ou Bernard identifié. Implémentation et revue techniques terminées. Aucun test, import Godot ni F6 exécuté par les agents. Validation utilisateur collective en attente, préalable à 02.3. Extension 02.4 toujours soumise à accord. |
+| 2026-12-23 | 02.2 collective — validation utilisateur et reprise de 02.3 | L’utilisateur confirme « c'est ok ». Lot 02.2 validé, sorties détaillées non communiquées. Tests, import Godot et F6 non exécutés par les agents. Deux phases collectives clôturées sur six. R2D2 (GPT-6.3 Astra) prépare 02.3 sur les treize personnages. Validation commune de 02.3 attendue après implémentation et revue. Extension 02.4 toujours soumise à accord. |
+| 2026-12-23 | 02.3 collective — préparation et première revue | R2D2 (GPT-6.3 Astra) a préparé les scripts, rigs et démo d’expression des treize personnages. En l’absence de gestionnaire narratif des dialogues, les méthodes `BeginDialogue` et `EndDialogue` fournissent les points d’intégration de la parole. Démo FR/EN, sans synthèse vocale. Générations Node et compilation .NET Debug réussies. James (GPT-6.3 Astra) a rendu une première revue favorable sans bloquant, avec deux P3 dans `ExpressionChecks.cs` : vérifier la réaction de la seconde instance pendant la pulsation, puis terminer une réplique pendant l’ouverture de la bouche et contrôler la remise à zéro de la mâchoire et de la réaction. Corrections R2D2 Astra en cours. Aucune suite de tests, import Godot ni F6 exécuté. Commandes et critères du lot à compléter après correction. Validation utilisateur collective en attente avant 02.4, dont l’extension reste soumise à accord. |
+| 2026-12-23 | 02.3 collective — corrections et seconde revue | Les deux contrôles sont présents dans `ExpressionChecks.cs` (réaction seconde instance et syllabe ouverte avant `EndDialogue`). Revue statique finale James Astra favorable, aucun autre défaut identifié. Aucun test, import Godot ou F6 exécuté. Validation utilisateur collective en attente; 02.4 non commencée et toujours soumise à accord. |
+| 2026-12-23 | 02.3 — erreur utilisateur et correction | La première exécution a chargé des `*.text.translation` périmés, antérieurs aux CSV modifiés; import Godot headless code 0. Le contrôle a ensuite révélé un fondu qui conservait jaw/reaction après annulation d’une réaction. `CharacterView.ApplyClip` applique maintenant immédiatement les transitions speak/fear/surprise; `ExpressionDemo` ne retire le signal viewport que s’il a été connecté. Compilation `dotnet build` code 0, zéro avertissement/erreur; `ExpressionCast: OK` pour les treize personnages sans erreur moteur après correction. F6 et validation visuelle utilisateur restent en attente. |
