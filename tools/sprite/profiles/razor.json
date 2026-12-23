@@ -20,6 +20,10 @@
   "breath": 4,
   "footDepth": 92,
   "toe": {"pivot":[83,78],"roll":[0.05,0.17,0.34,0.51],"release":[0.38,0.21,0.07]},
+  "orientationViews": {
+    "front": {"part":"front_idle","ground":[186,1284]},
+    "back": {"part":"back_idle","ground":[184,1283]}
+  },
   "atlas": [2172,724],
   "crops": {
     "head": [80,150,396,510],
@@ -30,7 +34,9 @@
     "head_reverse": {"file":"parts.png","box":[474,158,812,514],"size":[316,360],"mirror":true},
     "arm_right": {"file":"parts.png","box":[1260,38,1404,666],"size":[128,552]},
     "arm_left": {"file":"parts.png","box":[1550,38,1684,670],"size":[118,552],"shade":[0.87,0.93]},
-    "leg_left": {"from":"leg","shade":[0.81,0.9]}
+    "leg_left": {"from":"leg","shade":[0.81,0.9]},
+    "front_idle": {"sheet":"razor_turnaround_contact_v4.png","box":[100,0,355,724],"shadowFrom":665,"holes":[[185,325],[267,303],[287,362],[291,389],[161,433],[194,42],[170,62],[155,86],[287,107],[196,157],[174,421],[301,424],[220,29]],"size":[365,1288],"landmarks":[[195,342],[212,373],[345,680],[500,966],[645,1188]]},
+    "back_idle": {"sheet":"razor_turnaround_contact_v4.png","box":[660,0,930,724],"shadowFrom":665,"holes":[[760,323],[851,323],[842,156],[847,49],[873,113],[855,145],[808,32]],"size":[373,1288],"landmarks":[[192,342],[214,373],[345,680],[500,966],[645,1188]]}
   },
   "oppositeHead": true,
   "head": [157,332],

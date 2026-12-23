@@ -42,15 +42,22 @@ def validate_scene_contract(name):
     folder = ROOT / "game/assets/sprites" / name
     scene = (folder / f"{name}.tscn").read_text(encoding="utf-8")
     clips = re.findall(r'^\[sub_resource type="Animation" id="([^"]+)"\]\n(.*?)(?=^\[|\Z)', scene, re.M | re.S)
-    if len(clips) != 2 or {clip for clip, _ in clips} != {"idle", "walk"}:
-        raise ValueError("Scene must contain exactly idle and walk animations")
+    expected_clips = {"idle", "walk"}
+    if "idleExpressions" in profile:
+        expected_clips.update(("idle_front", "idle_back"))
+    if len(clips) != len(expected_clips) or {clip for clip, _ in clips} != expected_clips:
+        raise ValueError(f"Scene must contain exactly {sorted(expected_clips)} animations")
     for clip, block in clips:
         duration = re.search(r'^length = ([^\n]+)$', block, re.M)
-        expected = profile["rest" if clip == "idle" else "cycle"]
+        expected = profile["cycle" if clip == "walk" else "rest"]
         if (f'resource_name = "{clip}"\n' not in block or "loop_mode = 1\n" not in block
                 or not duration or not math.isclose(float(duration[1]), expected, rel_tol=1e-7, abs_tol=1e-7)):
             raise ValueError(f"Scene clip '{clip}' has an invalid name, duration or loop mode")
-    library = '[sub_resource type="AnimationLibrary" id="clips"]\n_data = {&"idle": SubResource("idle"), &"walk": SubResource("walk")}\n'
+    entries = ["idle", "walk"]
+    if "idleExpressions" in profile:
+        entries.extend(("idle_front", "idle_back"))
+    resources = ", ".join(f'&"{clip}": SubResource("{clip}")' for clip in entries)
+    library = '[sub_resource type="AnimationLibrary" id="clips"]\n_data = {' + resources + '}\n'
     if library not in scene or 'libraries = {&"": SubResource("clips")}\n' not in scene:
         raise ValueError("AnimationPlayer library does not expose idle and walk")
     demo = (folder / "demo.tscn").read_text(encoding="utf-8")

@@ -14,6 +14,10 @@
   "stance": 18,
   "breath": 4,
   "footDepth": 67,
+  "orientationViews": {
+    "front": {"part":"front_idle","ground":[176,1138]},
+    "back": {"part":"back_idle","ground":[178,1138]}
+  },
   "atlas": [1536,1024],
   "crops": {
     "head": [9,325,339,644],
@@ -26,7 +30,9 @@
     "leg": {"file":"parts.png","box":[1070,247,1205,855],"size":[122,545]},
     "shoe": {"file":"parts.png","box":[1264,755,1499,860],"size":[216,96]},
     "shoe_left": {"file":"inside.png","box":[1343,264,1818,465],"size":[216,96]},
-    "leg_left": {"from":"leg","shade":[0.85,0.90]}
+    "leg_left": {"from":"leg","shade":[0.85,0.90]},
+    "front_idle": {"sheet":"dr_fred_turnaround_contact_v3.png","box":[80,0,350,724],"paleHairUntil":190,"shadowFrom":665,"holes":[[217,632],[165,342],[147,450],[287,449],[264,331],[302,98],[157,409],[277,407]],"size":[349,1142],"landmarks":[[200,311],[235,400],[575,930],[650,1067]]},
+    "back_idle": {"sheet":"dr_fred_turnaround_contact_v3.png","box":[640,0,920,724],"paleHairUntil":190,"shadowFrom":665,"holes":[[800,631],[742,342],[849,341],[866,445],[725,446],[727,456],[866,59],[710,98]],"size":[357,1142],"landmarks":[[195,311],[235,400],[575,930],[652,1067]]}
   },
   "oppositeTorso": true,
   "skirt": true,

@@ -20,6 +20,10 @@
     "roll": [0.05,0.18,0.4,0.61],
     "release": [0.2,0,0]
   },
+  "orientationViews": {
+    "front": {"part":"front_idle","ground":[222,1380]},
+    "back": {"part":"back_idle","ground":[219,1380]}
+  },
   "atlas": [2172,724],
   "crops": {},
   "variants": {
@@ -62,7 +66,9 @@
       "file": "parts.png",
       "box": [1790,510,2148,680],
       "size": [278,137]
-    }
+    },
+    "front_idle": {"sheet":"michael_turnaround_contact_v2.png","box":[160,0,490,724],"shadowFrom":675,"holes":[[287,385],[399,390],[271,457],[417,462]],"size":[420,1384],"landmarks":[[205,373],[237,454],[365,766],[530,1024],[655,1284]]},
+    "back_idle": {"sheet":"michael_turnaround_contact_v2.png","box":[1030,0,1330,724],"shadowFrom":675,"holes":[[1119,380],[1238,390]],"size":[441,1384],"landmarks":[[195,373],[235,454],[366,766],[530,1024],[655,1284]]}
   },
   "head": [170,340],
   "headOffset": [-5,-375],

@@ -15,6 +15,10 @@
   "breath": 6,
   "footDepth": 65,
   "toe": {"pivot": [124,52], "roll": [0.04,0.15,0.34,0.53], "release": [0.2,0,0]},
+  "orientationViews": {
+    "front": {"part":"front_idle","ground":[238,1462]},
+    "back": {"part":"back_idle","ground":[230,1462]}
+  },
   "atlas": [2172,724],
   "crops": {
     "head": [62,120,508,596],
@@ -47,7 +51,9 @@
       "file": "legs.png",
       "box": [68,8,468,1016],
       "size": [272,682]
-    }
+    },
+    "front_idle": {"sheet":"jeff_turnaround_contact_v1.png","box":[190,0,490,724],"shadowFrom":680,"holes":[[299,368],[423,399],[417,326],[281,452],[445,457],[365,509]],"size":[468,1466],"landmarks":[[205,449],[235,508],[395,865],[550,1128],[650,1393]]},
+    "back_idle": {"sheet":"jeff_turnaround_contact_v1.png","box":[1000,0,1340,724],"shadowFrom":680,"holes":[[1122,365],[1249,373],[1118,467],[1257,466],[1117,83]],"size":[476,1466],"landmarks":[[204,449],[232,508],[395,865],[550,1128],[650,1393]]}
   },
   "head": [227,435],
   "headOffset": [-12,-389],

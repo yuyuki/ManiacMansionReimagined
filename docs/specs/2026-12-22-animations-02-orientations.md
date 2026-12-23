@@ -2,21 +2,31 @@
 
 | | |
 |---|---|
-| Source | Demande directe du 22 décembre 2026, parcours Bob local |
-| Statut | Approuvée le 22 décembre 2026 ; mise en œuvre autorisée selon les dépendances |
-| Approbation | Utilisateur, 22 décembre 2026 : « oui » à « Valides-tu les six specs pour commencer le développement ? » |
+| Source | Demandes directes des 22 et 23 décembre 2026, parcours Bob local |
+| Statut | Périmètre initial approuvé le 22 décembre 2026. Cadence collective demandée le 23 décembre. Extension fonctionnelle du déplacement à valider avant mise en œuvre |
+| Approbation | Utilisateur, 22 décembre 2026 : « oui » à « Valides-tu les six specs pour commencer le développement ? ». Décision du 23 décembre : appliquer chaque étape à tout le casting, puis validation commune |
 | Dépendances | 01 architecture validée et vérifiée |
-| État | 0/6 tâches terminées ; tests à exécuter par l’utilisateur |
-| Prochaine tâche | 02.1 après satisfaction des dépendances |
+| État | 02.1 et 02.2 Bernard validées. 02.1 collective préparée, seconde revue James favorable, validation utilisateur en attente. 0/6 phases collectives clôturées |
+| Prochaine tâche | Obtenir la validation utilisateur de 02.1 collective, puis préparer 02.2 collective |
 | Reprise | [Point d’entrée commun](2026-12-22-animations-01-architecture.md) |
 
 ## Contexte
 
-Références disponibles : bernard_turnaround_concept_v3.png, dave_turnaround_contact_v1.png, jeff_turnaround_contact_v1.png, razor_turnaround_contact_v4.png. Les profils existants produisent repos/marche de profil ; aucun clip nouveau confirmé. Les comportements suivants sont des propositions de conception, à valider.
+Bernard sert d’étalon. Réutiliser les profils de [01bis](2026-12-22-animations-01bis-repos-marche-casting.md) et les autres modèles du [casting](2026-12-20-personnages-maniac-mansion.md). Vérifier les vues disponibles pour chaque personnage avant production.
+
+### Déplacements relevés dans les sources locales
+
+- [room3.txt, lignes 290–306](../../Resources/Scripts/Txt/room3.txt#L290-L306) — Dave, X = 460, regarde vers Y = 1 puis 200 puis 1. Pour prendre son élan devant la porte, il passe de Y = 125 à 144 puis revient à 125.
+- [room5.txt, lignes 63–67](../../Resources/Scripts/Txt/room5.txt#L63-L67) et [142–146](../../Resources/Scripts/Txt/room5.txt#L142-L146) — Sandy monte à X = 147 (136 → 118) et descend à X = 410 (118 → 143). Purple la suit dans cette seconde séquence.
+- [Scripts.c, lignes 3881–3893](../../Resources/Scripts/C/Scripts.c#L3881-L3893) — Purple rejoint (47, 57), puis (45, 66), puis (12, 66). Le trajet combine profondeur et déplacement latéral.
+- Les scripts distinguent trajet et regard. [room11.txt, lignes 66–67](../../Resources/Scripts/Txt/room11.txt#L66-L67) impose `DIR_UP` après le déplacement. Ces extraits attestent les trajets, sans montrer la sélection automatique des images par le moteur. La règle face/dos ci-dessous traduit la demande du 23 décembre.
 
 ## 1. Fonctionnement
 
-- Face/dos : repos et gestes sur place ; déplacement latéral actuel gardé. Profil gauche par miroir avec variantes si asymétrie (poche de Jeff, tête de Razor).
+- Appliquer les orientations, le repos, les gestes et les expressions compatibles aux onze bipèdes (Bernard, Dave, Jeff, Michael, Razor, Syd, Wendy, Sandy, Dr Fred, Nurse Edna, Weird Ed) et aux deux Tentacules (Green et Purple). Même règle pour un clic, un PNJ ou un trajet scripté. Conserver les sauts des Tentacules et adapter leurs expressions à leur morphologie.
+- Suivre le déplacement réel de l’ancrage au sol dans la pièce. **Monter** (Y diminue) éloigne le personnage du joueur vers le fond du décor, en marche de dos. **Descendre** (Y augmente) le rapproche du joueur vers le bas de l’écran, en marche de face. Le cycle accompagne la translation. Le rebond du corps ou la hauteur d’un saut ne change jamais le sens du trajet.
+- En déplacement horizontal, garder le profil du sens parcouru et les variantes asymétriques (poche de Jeff, tête de Razor). Pour les diagonales, proposition à valider : suivre l’axe dominant du segment en coordonnées de pièce, conserver l’axe précédent à égalité (horizontal au départ). Respecter les deux composantes du trajet.
+- À l’arrêt, garder le dernier sens stable au repos, sauf orientation explicitement demandée par la scène. Regarder, parler ou gesticuler sur place ne déclenche aucun déplacement. Réutiliser le [contrat commun](../architecture.md#contrat-commun-des-animations) pour les interruptions et clips indisponibles.
 - Parole : synchronisation début/fin, alternance de bouche simple, aucune dépendance à une synthèse vocale. Surprise : recul du buste et ouverture du visage ; peur : posture contractée et expression, pas d'effet sur les règles. Choix artistiques originaux soumis à revue.
 - Réutiliser les pièces et vues existantes ; demander seulement silhouette, détail de main, face cachée ou expression impossible à déduire. Aucun cycle de marche complet demandé.
 
@@ -27,7 +37,9 @@ Références disponibles : bernard_turnaround_concept_v3.png, dave_turnaround_co
 | Préparer orientations à partir des modèles | Démo F6 / scénario ciblé | Face, dos, deux profils : même identité, échelle et origine au sol ; asymétries correctes. |
 | Repos et clignements | Démo F6 / scénario ciblé | Pieds stables, clignement bref sans redémarrage du repos ; dos sans yeux visibles. |
 | Parole, peur et surprise | Démo F6 / scénario ciblé | Parole démarre/s'arrête avec dialogue ; peur et surprise lisibles, retour au repos, interruption testée. |
-| Qualité sur les quatre profils existants | Démo F6 / scénario ciblé | Adapter Dave, Jeff et Razor aux références utiles, contrôler les deux côtés et les transitions ; marche actuelle inchangée. |
+| Aller-retour en profondeur | Rejouer le trajet de Dave à X = 460, Y = 125 → 144 → 125 | Face à l’aller, dos au retour. Arrivée exacte sans dérive latérale, appuis synchronisés, repos de dos. |
+| Quatre directions pour chaque personnage | Démo par personnage, deux cycles par sens, puis inversion et arrêt | Onze marches bipèdes et deux locomotions par sauts. Vérifier vues, asymétries, expressions compatibles et ancrage. Aucun glissement ni marche de profil en profondeur. |
+| Trajet mixte et regard | Trajet de Purple, diagonale à égalité, arrêt puis regard imposé | Face puis gauche sur les deux segments de Purple. Orientation stable à égalité. Le regard final ne déplace pas l’ancrage. |
 | Interruption et reprise | Deux instances, annulation avant/après contact si applicable, sortie/réentrée | Pas de fuite d’état ou de son ; effet unique, retour stable |
 | Régression | Contrôles de profil et de déplacement | Étalon Bernard préservé, appuis et orientation conformes, clic et redimensionnement corrects |
 
@@ -38,7 +50,7 @@ Références disponibles : bernard_turnaround_concept_v3.png, dave_turnaround_co
 
 ## Hors périmètre
 
-- Démarches des autres personnages, animations des tentacules, nouvelles énigmes ou publication.
+- Refonte des marches latérales, zoom automatique selon Y, nouvelles énigmes ou publication. Meteor et figurants hors casting restent exclus.
 - Reproduction exacte d’assets ou de séquences externes. Utiliser des créations originales et références autorisées du projet.
 
 ## Hypothèses et questions
@@ -50,21 +62,28 @@ Références disponibles : bernard_turnaround_concept_v3.png, dave_turnaround_co
 
 Contrat partagé : appliquer [01](2026-12-22-animations-01-architecture.md). Les fichiers ci-dessous définissent la responsabilité envisagée ; identifier les chemins exacts des nouveaux fichiers avant écriture. R2D2 seul sur le code et les médias, James en lecture seule, Doc sur guides concernés. Lire cette spec et l’accord daté à chaque reprise.
 
-- [ ] **02.1 — Préparer orientations à partir des modèles** — R2D2 ; après approbation et dépendances.
-  - Fichiers : `game/assets/sprites/references/bernard_sources/, tools/sprite/profiles/bernard.json`.
+### Cadence par étape — décision du 23 décembre
+
+Bernard sert de premier personnage pour chaque phase. Après sa réalisation, appliquer la même phase aux douze autres personnages, avec revue James, démos F6 et contrôles utilisateur du lot complet. L’accord explicite de l’utilisateur pour l’ensemble du lot clôture la phase et autorise la suivante. Consigner les résultats par personnage. Adapter les critères aux Tentacules selon leur morphologie et justifier chaque animation ou expression inapplicable.
+
+Transition : les étapes 02.1 et 02.2 de Bernard sont validées individuellement. Les orientations des douze autres personnages sont préparées. Après revue et validation collective de 02.1, compléter et valider 02.2 sur le reste du casting. Le travail de Bernard est réutilisé dans ces lots et 02.3 démarre après leur validation commune.
+
+- [ ] **02.1 — Préparer orientations à partir des modèles** — Lot préparé par R2D2, seconde revue James favorable, validation utilisateur collective en attente. Bernard déjà validé.
+  - Fichiers : `game/assets/sprites/references/`, `tools/sprite/profiles/`, `tools/sprite/`, `game/assets/sprites/`, `tests/`.
   - Acceptation : Face, dos, deux profils : même identité, échelle et origine au sol ; asymétries correctes.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
-- [ ] **02.2 — Repos et clignements** — R2D2 ; après 02.1.
-  - Fichiers : `tools/sprite/, game/assets/sprites/bernard/`.
-  - Acceptation : Pieds stables, clignement bref sans redémarrage du repos ; dos sans yeux visibles.
+- [ ] **02.2 — Repos et clignements** — R2D2, après validation collective de 02.1. Bernard déjà validé individuellement.
+  - Fichiers : `tools/sprite/`, `game/assets/sprites/`, `tests/`.
+  - Acceptation : Pieds ou appuis stables, clignement bref sans redémarrage du repos ; dos sans yeux visibles selon la morphologie. Validation collective du repos et des clignements applicables.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
-- [ ] **02.3 — Parole, peur et surprise** — R2D2 ; après 02.2.
-  - Fichiers : `game/assets/sprites/bernard/, game/scripts/Animations/`.
+- [ ] **02.3 — Parole, peur et surprise** — R2D2 ; après validation collective de 02.2.
+  - Fichiers : `game/assets/sprites/`, `tools/sprite/`, `game/scripts/Animations/`, `tests/`.
   - Acceptation : Parole démarre/s'arrête avec dialogue ; peur et surprise lisibles, retour au repos, interruption testée.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
-- [ ] **02.4 — Qualité sur les quatre profils existants** — R2D2 ; après 02.3.
-  - Fichiers : `tools/sprite/profiles/, game/assets/sprites/`.
-  - Acceptation : Adapter Dave, Jeff et Razor aux références utiles, contrôler les deux côtés et les transitions ; marche actuelle inchangée.
+- [ ] **02.4 — Déplacement en profondeur** — R2D2 après validation collective de 02.3 et accord sur l’extension du déplacement.
+  - Fichiers : `tools/sprite/profiles/`, `game/assets/sprites/`, `game/scripts/Animations/`, `tests/`.
+  - Préparer d’abord les cycles face/dos et le déplacement de Bernard, puis étendre les quatre sens aux dix autres bipèdes et aux deux Tentacules avec leur locomotion dédiée. Présenter les treize personnages pour validation collective.
+  - Acceptation : Consigner par personnage les quatre sens, le repos, les expressions, les transitions et les résultats des trajets du tableau. Signaler toute vue manquante ou expression inapplicable avec justification.
   - Test à écrire : scénario correspondant à la ligne du tableau ; cas nominal, interruption/refus et répétition si applicable. Préparer démo et contrôles utilisateur, consigner les commandes exactes.
 - [ ] **02.5 — Revue James** — après réalisation et résultats utilisateur, relire diff et critères. Traiter constats via R2D2, nouveaux résultats utilisateur requis.
 - [ ] **02.6 — Documentation Doc et clôture Bob** — guides et diagrammes concernés, traçabilité, résultats réels, questions et reprise. Clôture seulement après revue et validation des critères.
@@ -84,7 +103,29 @@ python tools/sprite/check.py jeff
 python tools/sprite/check.py razor
 ```
 
-Attendus : code retour 0, contrôles OK, aucune erreur moteur, étalon Bernard préservé. F6 sur `game/assets/sprites/<id>/demo.tscn`, deux boucles dans chaque sens, contacts 1/13, passages 7/19, retour au repos, asymétries, appuis ; F5 clic, inversion et resize. Exécuter les contrôles nouveaux préparés par R2D2 pour les lignes du tableau. Arrêter à la première erreur, transmettre commande, sortie, cas et capture. Aucun résultat de test acquis à ce stade.
+Les quatre commandes `check.py` ci-dessus contrôlent les profils historiques. Pour chaque lot, compléter les commandes et démos F6 pour les sept autres bipèdes et les deux Tentacules avec les critères applicables de l’étape. R2D2 transmet les chemins exacts et la liste des contrôles par personnage pour une validation utilisateur commune. Pour 02.4, en F5, cliquer au-dessus puis au-dessous des pieds dans une zone accessible, inverser en cours de marche et répéter après redimensionnement. Vérifier l’orientation et la position finale. En F6, contrôler aussi les trajets scriptés du tableau pour les PNJ.
+
+Attendus : code retour 0, contrôles OK, aucune erreur moteur, étalon Bernard préservé. F6 sur `game/assets/sprites/<id>/demo.tscn`, deux boucles dans chaque sens, pour les marches de profil à 24 poses, contacts 1/13 et passages 7/19, retour au repos, asymétries, appuis ; F5 clic, inversion et resize. Exécuter les contrôles nouveaux préparés par R2D2 pour les lignes du tableau. Arrêter à la première erreur, transmettre commande, sortie, cas et capture.
+
+### Lot 02.1 collectif — contrôles en attente
+
+```powershell
+python tests/SpritePipeline.py
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --import
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --script res://assets/sprites/orientation_test.gd
+```
+
+Attendus : `SpritePipeline: OK (11 biped profiles, 2 tentacle profiles)`, import sans erreur et `OrientationCast: OK`. Les commandes vérifient notamment reproductibilité, transparence, échelle, appuis et présence des quatre orientations. Pour les onze bipèdes, contrôler aussi les profils de marche existants :
+
+```powershell
+$ids = 'bernard', 'dave', 'jeff', 'michael', 'razor', 'syd', 'wendy', 'sandy', 'dr_fred', 'nurse_edna', 'weird_ed'
+foreach ($id in $ids) {
+    python tools/sprite/check.py $id
+    if ($LASTEXITCODE -ne 0) { break }
+}
+```
+
+Ouvrir en F6 `game/assets/sprites/<id>/orientation_demo.tscn` pour les onze identifiants ci-dessus ainsi que `green_tentacle` et `purple_tentacle`. Les deux profils latéraux des bipèdes réutilisent les squelettes historiques. Les Tentacules utilisent les vues adaptées à leur morphologie, avec profil miroir. Vérifier pour chaque personnage identité, proportions, échelle, ligne du sol, asymétries et silhouette, notamment les contours de face et de dos sur fond sombre (cheveux, mains, espace entre les membres, absence de frange blanche). Examiner les mèches claires de Fred et d’Edna à l’échelle du jeu. Transmettre le résultat par personnage et valider le lot. Tests, import Godot et F6 collectifs en attente.
 
 ## Journal de reprise
 
@@ -92,3 +133,15 @@ Attendus : code retour 0, contrôles OK, aucune erreur moteur, étalon Bernard p
 |---|---|---|
 | 2026-12-22 | Proposition | Spec rédigée ; accord humain attendu ; reprendre 02.1 après décision et dépendances |
 | 2026-12-22 | Approbation | Accord humain reçu ; attendre les dépendances avant 02.1 |
+| 2026-12-22 | 02.1 — préparation et première revue | Dépendance 01 clôturée. R2D2 (GPT-6.2 Sol) a préparé les sources face/dos de Bernard, leurs dérivés et la [démo des quatre orientations](../../game/assets/sprites/bernard/orientation_demo.tscn). James (GPT-6.2 Sol) a relevé un écart de hauteur de ceinture de 30 à 46 px et un ancrage hors PNG accepté par le générateur. |
+| 2026-12-22 | 02.1 — correction et seconde revue | R2D2 (GPT-6.3 Astra) a recalé les vues face/dos sur les proportions du profil, borné les ancrages dans `build.mjs` et ajouté les cas de régression dans `tests/SpritePipeline.py`. Générations `python tools/sprite/prepare_parts.py bernard` et `node tools/sprite/build.mjs bernard` réussies (code 0), `git diff --check` code 0. Sources V1, profils historiques et stash préservés. Seconde revue statique James (GPT-6.3 Astra) favorable, aucun bloquant résiduel. |
+| 2026-12-22 | 02.1 — vérification utilisateur en attente | Depuis la racine, exécuter `python tools/sprite/prepare_parts.py bernard --verify`, `node tools/sprite/build.mjs bernard --verify`, `python tests/SpritePipeline.py`, `pwsh -NoProfile -File ./tests/AnimationContract.ps1`, puis l'import Godot et les quatre contrôles `check.py` ci-dessus. Ouvrir la démo des orientations en F6 et vérifier identité, échelle, ligne du sol, épaules, ceinture, genoux, mains de dos et asymétries. Aucun test, import ou F6 exécuté par les agents. 02.1 reste à valider avant 02.2. |
+| 2026-12-23 | Révision du périmètre | Trajets vérifiés dans les scripts locaux. Extension aux 13 personnages et déplacement face/dos demandés. Choix des diagonales proposé. Accord initial conservé pour le périmètre précédent. Vérification de 02.1 toujours en attente. |
+| 2026-12-23 | 02.1 — validation utilisateur | L’utilisateur confirme « c'est ok pour tout » après transmission des commandes et de la procédure F6. 02.1 validée. Sorties détaillées non communiquées. Reprise de 02.2 dans le périmètre initial approuvé. |
+| 2026-12-23 | 02.2 — préparation et première revue | R2D2 (GPT-6.2 Sol) a préparé le repos animé de Bernard dans quatre orientations. Clignement de 150 ms intégré au clip de 3 s, dos sans yeux, respiration face/dos avec appuis fixes. [Démo F6](../../game/assets/sprites/bernard/idle_demo.tscn) et `idle_test.gd` ajoutés. Générations `python tools/sprite/prepare_parts.py bernard` et `node tools/sprite/build.mjs bernard` réussies (code 0), `git diff --check` code 0. James (GPT-6.2 Sol) a relevé un diagnostic de refus incohérent dans `SpritePipeline.py` et une superposition face/dos lors des captures miroir de `render.gd`. |
+| 2026-12-23 | 02.2 — corrections et revues | R2D2 (GPT-6.3 Astra) a distingué les orientations absentes et vides, ajouté les cas de régression et isolé les pièces du squelette lors des captures miroir. Seconde revue James (GPT-6.3 Astra) favorable, avec un P3 sur la validation tardive de `ground` dans `build.mjs`. R2D2 Astra a avancé cette validation et ajouté deux cas de génération Node directe. Revue ciblée James Astra favorable, aucun défaut résiduel identifié. `git diff --check` ciblé code 0. |
+| 2026-12-23 | 02.2 — vérification utilisateur en attente | Reprendre les commandes utilisateur de 02.1, puis `./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --script res://assets/sprites/bernard/idle_test.gd` (attendu `OrientationIdle: OK`). F6 sur `idle_demo.tscn`, vérifier deux boucles, appuis fixes, clignements brefs face/profils, dos sans yeux, contours des lunettes et redimensionnement. Régression F5, `RoomMovement.ps1`, `AnimationPlayback.ps1` et quatre profils historiques. Aucun test, import ni F6 exécuté par les agents. 02.3 attend les résultats utilisateur. |
+| 2026-12-23 | Décision — cadence collective | Demande utilisateur : « après cette étape, ce serait bien de faire chaque étape pour tout les personnages une fois qu'une étape est faite pour un personnage et ensuite, je valide pour tout les personnages ». Finir la vérification en cours de 02.2 Bernard, puis reprendre 02.1 et 02.2 par lots successifs sur les treize personnages. À partir de ces lots, une validation utilisateur commune par phase conditionne la suivante. 02.1 Bernard reste acquise. 02.2 Bernard attend ses résultats utilisateur. 02.3 attend la clôture collective de 02.2. L’extension fonctionnelle du déplacement reste soumise à accord. |
+| 2026-12-23 | 02.2 — validation Bernard | L’utilisateur confirme « c'est ok ». 02.2 Bernard validée individuellement. Sorties détaillées non communiquées. Reprise de 02.1 collective. |
+| 2026-12-23 | 02.1 collective — préparation et correction du détourage | R2D2 (GPT-6.2 Sol) a préparé les profils, les vues et démos des douze personnages restants. Détourage signalé visuellement mauvais (liserés blancs, interstices). R2D2 (GPT-6.3 Astra) a corrigé le pipeline alpha et les masques pour 26 vues, examinées sur fond sombre. Génération nominale Python des douze personnages réussie. Cas de régression préparés dans `tests/SpritePipeline.py` et `game/assets/sprites/orientation_test.gd`. |
+| 2026-12-23 | 02.1 collective — corrections et seconde revue | James (GPT-6.3 Astra) a relevé deux P3. R2D2 Astra a ajouté dans `build.mjs` le refus de `idleExpressions` pour les Tentacules, avec un cas de régression dans `SpritePipeline.py`, et complété `orientation_test.gd` pour vérifier les échelles des profils et des squelettes. Seconde revue James (GPT-6.3 Astra) favorable, aucun défaut résiduel identifié. Tests, import Godot et F6 non exécutés par les agents. Contrôles utilisateur du lot ci-dessus à exécuter, notamment les mèches fines de Fred et Edna. 02.2 collective attend la validation de 02.1 collective. Extension fonctionnelle du déplacement 02.4 toujours soumise à accord. |

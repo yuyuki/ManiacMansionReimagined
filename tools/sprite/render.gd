@@ -22,7 +22,8 @@ func capture():
     var player = actor.get_node("AnimationPlayer")
     player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     var skeleton = actor.get_node("Skeleton")
-    var art = actor.find_children("*", "Sprite2D") + actor.find_children("*", "Polygon2D")
+    # Foot isolation must not toggle the separate front and back views.
+    var art = skeleton.find_children("*", "Sprite2D") + skeleton.find_children("*", "Polygon2D")
     var shoes = skeleton.has_node("shoe")
     var joined = not shoes and not skeleton.has_node("Hip/ThighR/ShinR/FootR/Art")
     var points = {}
@@ -82,6 +83,12 @@ func capture():
                 item.visible = true
             actor.scale.x = -1
             await RenderingServer.frame_post_draw
+            for direction in ["Front", "Back"]:
+                var other_view = actor.get_node_or_null(direction)
+                if other_view and other_view.is_visible_in_tree():
+                    push_error("%s_reverse: unexpected %s view" % [key, direction])
+                    quit(1)
+                    return
             var reverse = folder + "/" + key + "_reverse.png"
             if view.get_texture().get_image().save_png(reverse) != OK:
                 quit(1)

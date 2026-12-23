@@ -15,6 +15,10 @@
   "breath": 5,
   "footDepth": 87,
   "toe": {"pivot": [115,68], "roll": [0.05,0.18,0.4,0.61], "release": [0.2,0,0]},
+  "orientationViews": {
+    "front": {"part":"front_idle","ground":[224,1379]},
+    "back": {"part":"back_idle","ground":[226,1379]}
+  },
   "atlas": [2172,724],
   "crops": {
     "torso": [501,80,721,550],
@@ -33,7 +37,9 @@
     "leg_left": {
       "from": "leg",
       "shade": [0.85,0.89]
-    }
+    },
+    "front_idle": {"sheet":"dave_turnaround_contact_v1.png","box":[170,0,480,724],"shadowFrom":680,"holes":[[383,404],[270,399],[249,453],[401,454],[350,23],[371,35]],"size":[449,1383],"landmarks":[[210,375],[240,469],[392,770],[535,1028],[650,1288]]},
+    "back_idle": {"sheet":"dave_turnaround_contact_v1.png","box":[1010,0,1330,724],"shadowFrom":680,"holes":[[1103,404],[1231,403],[1211,34],[1115,325],[1225,322],[1113,341],[1229,344]],"size":[453,1383],"landmarks":[[205,375],[235,469],[393,770],[530,1028],[655,1288]]}
   },
   "head": [162,325],
   "headOffset": [0,-397],
