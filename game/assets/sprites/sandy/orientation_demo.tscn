@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/sprites/sandy/sandy.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sandy/parts/front_idle.png" id="front"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sandy/parts/back_idle.png" id="back"]
+[ext_resource type="Script" path="res://assets/sprites/orientation_demo.gd" id="demo"]
+
+[node name="OrientationDemo" type="Node2D"]
+script = ExtResource("demo")
+
+[node name="Ground" type="Line2D" parent="."]
+points = PackedVector2Array(100, 750, 1800, 750)
+width = 2.0
+default_color = Color(0.7, 0.7, 0.7, 1)
+
+[node name="Front" type="Sprite2D" parent="."]
+position = Vector2(235.52, 334.6)
+scale = Vector2(0.31, 0.31)
+texture = ExtResource("front")
+centered = false
+
+[node name="Right" parent="." instance=ExtResource("rig")]
+position = Vector2(730, 750)
+
+[node name="Back" type="Sprite2D" parent="."]
+position = Vector2(1094.28, 334.6)
+scale = Vector2(0.31, 0.31)
+texture = ExtResource("back")
+centered = false
+
+[node name="Left" parent="." instance=ExtResource("rig")]
+position = Vector2(1590, 750)
+scale = Vector2(-1, 1)

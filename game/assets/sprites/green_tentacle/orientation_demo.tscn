@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://assets/sprites/orientation_demo.gd" id="demo"]
+[ext_resource type="Texture2D" path="res://assets/sprites/green_tentacle/parts/front_idle.png" id="front"]
+[ext_resource type="Texture2D" path="res://assets/sprites/green_tentacle/parts/right_idle.png" id="right"]
+[ext_resource type="Texture2D" path="res://assets/sprites/green_tentacle/parts/back_idle.png" id="back"]
+
+[node name="OrientationDemo" type="Node2D"]
+script = ExtResource("demo")
+
+[node name="Ground" type="Line2D" parent="."]
+points = PackedVector2Array(100, 750, 1800, 750)
+width = 2.0
+default_color = Color(0.7, 0.7, 0.7, 1)
+
+[node name="Front" type="Sprite2D" parent="."]
+position = Vector2(221.88, 325.92)
+scale = Vector2(0.62, 0.62)
+texture = ExtResource("front")
+centered = false
+
+[node name="Right" type="Sprite2D" parent="."]
+position = Vector2(668, 325.92)
+scale = Vector2(0.62, 0.62)
+texture = ExtResource("right")
+centered = false
+
+[node name="Back" type="Sprite2D" parent="."]
+position = Vector2(1082.5, 325.92)
+scale = Vector2(0.62, 0.62)
+texture = ExtResource("back")
+centered = false
+
+[node name="Left" type="Sprite2D" parent="."]
+position = Vector2(1652, 325.92)
+scale = Vector2(-0.62, 0.62)
+texture = ExtResource("right")
+centered = false

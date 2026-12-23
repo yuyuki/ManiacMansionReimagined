@@ -1,4 +1,5 @@
 {
+  "mouth": {"front": [201,282,296,282,264], "head": [288,271,336,254,257]},
   "name": "NurseEdna",
   "scale": 0.37,
   "cycle": 1.15,
@@ -43,6 +44,11 @@
       0.27,
       0.11
     ]
+  },
+  "idleExpressions": {"opaqueGlasses":true,"breathRow":570},
+  "orientationViews": {
+    "front": {"part":"front_idle","ground":[242,1120]},
+    "back": {"part":"back_idle","ground":[260,1120]}
   },
   "atlas": [
     1221,
@@ -109,7 +115,9 @@
         0.84,
         0.92
       ]
-    }
+    },
+    "front_idle": {"sheet":"nurse_edna_turnaround_contact_v1.png","box":[130,0,490,724],"paleHairUntil":190,"shadowFrom":680,"holes":[[252,339],[212,484],[432,476],[221,159]],"size":[475,1124],"landmarks":[[218,365],[257,411],[345,570],[605,931],[660,1038]]},
+    "back_idle": {"sheet":"nurse_edna_turnaround_contact_v1.png","box":[980,0,1360,724],"paleHairUntil":190,"shadowFrom":680,"holes":[[1109,339],[1250,335],[1070,442],[1291,443],[1058,481],[1300,486],[1121,62],[1248,62]],"size":[520,1124],"landmarks":[[207,365],[250,411],[345,570],[605,931],[660,1038]]}
   },
   "head": [
     203,

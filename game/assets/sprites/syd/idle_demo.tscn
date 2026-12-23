@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/sprites/syd/syd.tscn" id="rig"]
+[ext_resource type="Script" path="res://assets/sprites/bernard/idle_demo.gd" id="demo"]
+
+[node name="IdleDemo" type="Node2D"]
+script = ExtResource("demo")
+
+[node name="Ground" type="Line2D" parent="."]
+points = PackedVector2Array(100, 750, 1800, 750)
+width = 2.0
+default_color = Color(0.7, 0.7, 0.7, 1)
+
+[node name="Front" parent="." instance=ExtResource("rig")]
+position = Vector2(300, 750)
+
+[node name="Right" parent="." instance=ExtResource("rig")]
+position = Vector2(730, 750)
+
+[node name="Back" parent="." instance=ExtResource("rig")]
+position = Vector2(1160, 750)
+
+[node name="Left" parent="." instance=ExtResource("rig")]
+position = Vector2(1590, 750)
+scale = Vector2(-1, 1)

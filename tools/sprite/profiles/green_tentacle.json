@@ -1,0 +1,79 @@
+{
+  "name": "GreenTentacle",
+  "scale": 0.62,
+  "morphology": "tentacle",
+  "rest": 3.2,
+  "breath": 5,
+  "breathRow": 560,
+  "crops": {},
+  "variants": {
+    "front_idle": {
+      "sheet": "green_tentacle_turnaround_contact_v1.png",
+      "box": [
+        140,
+        0,
+        490,
+        724
+      ],
+      "shadowFrom": 675,
+      "holes": [],
+      "size": [
+        248,
+        688
+      ]
+    },
+    "back_idle": {
+      "sheet": "green_tentacle_turnaround_contact_v1.png",
+      "box": [
+        1050,
+        0,
+        1430,
+        724
+      ],
+      "shadowFrom": 675,
+      "holes": [],
+      "size": [
+        252,
+        688
+      ]
+    },
+    "right_idle": {
+      "sheet": "green_tentacle_turnaround_contact_v1.png",
+      "box": [
+        650,
+        0,
+        970,
+        724
+      ],
+      "shadowFrom": 675,
+      "holes": [],
+      "size": [
+        220,
+        688
+      ]
+    }
+  },
+  "orientationViews": {
+    "front": {
+      "part": "front_idle",
+      "ground": [
+        126,
+        684
+      ]
+    },
+    "back": {
+      "part": "back_idle",
+      "ground": [
+        125,
+        684
+      ]
+    },
+    "right": {
+      "part": "right_idle",
+      "ground": [
+        100,
+        684
+      ]
+    }
+  }
+}

@@ -1,4 +1,10 @@
 key,text
+expressions.line,"Shh… The wallpaper is listening."
+expressions.help,"← / → Character     Space Interrupt or replay     L Français"
+expressions.speak,Speaking
+expressions.surprise,Surprise
+expressions.fear,Fear
+expressions.idle,Idle
 ui.ready,Ready.
 ui.look_around,Look around
 prototype.room_name,Prototype room

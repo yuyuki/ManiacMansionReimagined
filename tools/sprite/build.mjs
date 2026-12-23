@@ -11,6 +11,22 @@ const {preserveKnee=false,squareSwingFoot=false}=cfg;
 const kneeWeights=cfg.kneeWeights ?? {front:[0.85,0.6],rear:[0.62,0.25]};
 const out=new URL(`../../game/assets/sprites/${id}/`,import.meta.url);
 const invalid=field=>{throw Error(`${id}: invalid profile field '${field}'`)};
+const {PI, sin, cos, acos, atan2, hypot} = Math;
+const fmt = n => {
+  if(!Number.isFinite(n)) throw Error(`${id}: non-finite value in generated rig or animation`);
+  return +n.toFixed(5);
+};
+const vec = (x,y) => `Vector2(${fmt(x)}, ${fmt(y)})`;
+// Reuse the approved demo layout for all rigs.
+const idleResources="res://assets/sprites/bernard";
+const expressionShader='[ext_resource type="Shader" path="res://assets/sprites/expression.gdshader" id="breath_shader"]';
+if(typeof cfg.name!=="string" || !/^[A-Za-z][A-Za-z0-9_]*$/.test(cfg.name)) invalid("name");
+if(cfg.morphology==="tentacle") {
+  if("idleExpressions" in cfg) invalid("idleExpressions");
+  buildTentacle();
+  process.exit(0);
+}
+if("morphology" in cfg) invalid("morphology");
 for(const field of ["preserveKnee","squareSwingFoot"])
   if(field in cfg && typeof cfg[field]!=="boolean") invalid(field);
 const trouserEase=cfg.trouserEase ?? 0;
@@ -30,7 +46,6 @@ for(const side of ["front","rear"]) {
   const [inner,outer]=kneeWeights[side];
   if(inner>1 || outer<0 || outer>inner) invalid(`kneeWeights.${side}`);
 }
-if(typeof cfg.name!=="string" || !/^[A-Za-z][A-Za-z0-9_]*$/.test(cfg.name)) invalid("name");
 for(const field of ["segment","armLength","footDepth","stride","scale","cycle","rest"]) finite(cfg[field],field,true);
 for(const field of ["armSwing","lean","stance","breath","headLayer"]) finite(cfg[field],field);
 const frontElbowFlex = cfg.frontElbowFlex ?? 0;
@@ -102,19 +117,128 @@ if(cfg.toe) {
 const clips=[{id:"idle",duration:cfg.rest,poses:16},{id:"walk",duration:cfg.cycle,poses:24}];
 
 // Source pixels, origin on the floor below the hip. Local +Y along each limb.
-const {PI, sin, cos, acos, atan2, hypot} = Math;
-const fmt = n => {
-  if(!Number.isFinite(n)) throw Error(`${id}: non-finite value in generated rig or animation`);
-  return +n.toFixed(5);
-};
-const vec = (x,y) => `Vector2(${fmt(x)}, ${fmt(y)})`;
 const parts = ["head","torso","arm_right","arm_left","leg","leg_left","shoe","shoe_left"];
 const requiredParts=parts.filter(p=>!cfg.integratedFeet || !p.startsWith("shoe"));
+const expressions=cfg.idleExpressions;
+const canBlink=expressions && !expressions.opaqueGlasses;
+const blinkParts=canBlink ? ["head_blink","front_blink",...(cfg.oppositeHead?["head_reverse_blink"]:[])] : [];
+function pngSize(part,field) {
+  const path=new URL(`parts/${part}.png`,out);
+  if(!existsSync(path)) invalid(field);
+  const png=readFileSync(path);
+  if(png.length<24 || png.toString("hex",0,8)!=="89504e470d0a1a0a" || png.toString("ascii",12,16)!=="IHDR")
+    invalid(field);
+  return [png.readUInt32BE(16),png.readUInt32BE(20)];
+}
+function orientationView(direction) {
+  const field=`orientationViews.${direction}`;
+  const view=cfg.orientationViews[direction];
+  if(view?.part!==`${direction}_idle`) invalid(`${field}.part`);
+  // Validate against the actual PNG, including direct Node scene rebuilds.
+  const [width,height]=pngSize(view.part,`${field}.part`);
+  tuple(view.ground,2,`${field}.ground`);
+  const [x,y]=view.ground;
+  if(!view.ground.every(Number.isInteger) || x<=0 || x>=width || y<=0 || y>height)
+    invalid(`${field}.ground`);
+  return view;
+}
+function buildTentacle() {
+  finite(cfg.scale,"scale",true);
+  if(!cfg.orientationViews || Object.keys(cfg.orientationViews).sort().join(",")!=="back,front,right")
+    invalid("orientationViews");
+  const views=Object.fromEntries(["front","right","back"].map(direction=>[direction,orientationView(direction)]));
+  let demo=`[gd_scene format=3]
+
+[ext_resource type="Script" path="res://assets/sprites/orientation_demo.gd" id="demo"]
+`;
+  for(const [direction,view] of Object.entries(views))
+    demo+=`[ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/${view.part}.png" id="${direction}"]\n`;
+  demo+=`
+[node name="OrientationDemo" type="Node2D"]
+script = ExtResource("demo")
+
+[node name="Ground" type="Line2D" parent="."]
+points = PackedVector2Array(100, 750, 1800, 750)
+width = 2.0
+default_color = Color(0.7, 0.7, 0.7, 1)
+`;
+  for(const [name,direction,x,sign] of [["Front","front",300,1],["Right","right",730,1],
+      ["Back","back",1160,1],["Left","right",1590,-1]]) {
+    const [groundX,groundY]=views[direction].ground;
+    demo+=`
+[node name="${name}" type="Sprite2D" parent="."]
+position = ${vec(x-sign*groundX*cfg.scale,750-groundY*cfg.scale)}
+scale = ${vec(sign*cfg.scale,cfg.scale)}
+texture = ExtResource("${direction}")
+centered = false
+`;
+  }
+  for(const field of ["rest","breath","breathRow"]) finite(cfg[field],field,true);
+  const directions=[["right","Right"],["front","Front"],["back","Back"]];
+  let rig=`[gd_scene format=3]
+
+${expressionShader}
+`;
+  let sprites=`[node name="${cfg.name}" type="Node2D"]\n`;
+  for(const [direction] of directions)
+    rig+=`[ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/${direction}_idle.png" id="${direction}_idle"]\n`;
+  for(const [direction,node] of directions) {
+    const clip=direction==="right"?"idle":"idle_"+direction;
+    rig+=`
+[sub_resource type="Animation" id="${clip}"]
+resource_name = "${clip}"
+length = ${cfg.rest}
+loop_mode = 1
+`;
+    directions.forEach(([,other],index)=>rig+=valueTrack(index,other+":visible",[0],[node===other],true));
+    const view=breathingView(direction,node,cfg.breathRow,direction==="right");
+    rig+=breathingTrack(node)+resetExpression(4,node)+view.material;
+    sprites+=view.sprite;
+  }
+  const actions=actionClips(directions);
+  rig+=actions.resources+`
+[sub_resource type="AnimationLibrary" id="clips"]
+_data = {&"idle": SubResource("idle"), &"idle_front": SubResource("idle_front"), &"idle_back": SubResource("idle_back")${actions.entries}}
+
+${sprites}
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("clips")}
+autoplay = "idle"
+`;
+  writeOutputs([["orientation_demo.tscn",demo],[id+".tscn",rig],["idle_demo.tscn",idleDemoScene()]],
+    `OK: ${id} orientation and idle scenes reproducible; base ground=(0,0)`);
+}
+if("orientationViews" in cfg) {
+  const views=cfg.orientationViews;
+  if(!views || Object.keys(views).sort().join(",")!=="back,front") invalid("orientationViews");
+  for(const direction of ["front","back"]) orientationView(direction);
+}
+if("idleExpressions" in cfg) {
+  if(!expressions || typeof expressions!=="object" || Array.isArray(expressions) || !cfg.orientationViews ||
+     ("opaqueGlasses" in expressions && typeof expressions.opaqueGlasses!=="boolean"))
+    invalid("idleExpressions");
+  const {blinkStart,blinkDuration,breathRow}=expressions;
+  finite(breathRow,"idleExpressions.breathRow",true);
+  if(canBlink) {
+    finite(blinkStart,"idleExpressions.blinkStart",true);
+    finite(blinkDuration,"idleExpressions.blinkDuration",true);
+    if(blinkStart+blinkDuration>=cfg.rest || blinkDuration>0.25) invalid("idleExpressions.blinkDuration");
+  } else if("blinkStart" in expressions || "blinkDuration" in expressions) invalid("idleExpressions.opaqueGlasses");
+  for(const closed of blinkParts) {
+    const open=closed==="front_blink"?"front_idle":closed.replace(/_blink$/,"");
+    if(pngSize(open,open).join(",")!==pngSize(closed,closed).join(",")) invalid(closed);
+  }
+}
 for(const part of [...requiredParts,...(cfg.oppositeLeg?["leg_reverse"]:[]),...(cfg.oppositeHead?["head_reverse"]:[]),...(cfg.oppositeTorso?["torso_reverse"]:[])])
   if(!existsSync(new URL(`parts/${part}.png`,out))) throw Error(`${id}: missing prepared part '${part}.png'`);
 let scene = "[gd_scene format=3]\n";
 for (const part of requiredParts)
   scene += `\n[ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/${part}.png" id="${part}"]\n`;
+if(expressions) {
+  for(const part of ["front_idle","back_idle",...blinkParts])
+    scene+=`[ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/${part}.png" id="${part}"]\n`;
+  scene+=expressionShader+"\n";
+}
 
 if(cfg.oppositeLeg) scene+=`
 [ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/leg_reverse.png" id="reverse"]
@@ -321,7 +445,16 @@ if(cfg.oppositeTorso) {
   nodes+='left_facing = ExtResource("reverse_torso")\n';
 }
 sprite("Head","head",...cfg.head,cfg.headLayer);
+if(expressions) {
+  scene+=`
+[sub_resource type="ShaderMaterial" id="face"]
+resource_local_to_scene = true
+shader = ExtResource("breath_shader")
+${mouthParameters("head")}`;
+  nodes+='material = SubResource("face")\n';
+}
 if(cfg.oppositeHead) nodes+='script = ExtResource("side")\nleft_facing = ExtResource("reverse_head")\n';
+if(cfg.oppositeHead && canBlink) nodes+='right_blink = ExtResource("head_blink")\nleft_blink = ExtResource("head_reverse_blink")\n';
 for(const near of [false,true]) {
   const s=near?"R":"L";
   bone("Thigh"+s,"Hip",0,0,segment);
@@ -451,11 +584,164 @@ ${tr}/interp = 1
 ${tr}/keys = {"times": PackedFloat32Array(${times}), "transitions": PackedFloat32Array(${frames.map(()=>1)}), "update": 0, "values": [${values}]}
 `;
   });
+  if(expressions) {
+    let index=Object.keys(frames[0]).length;
+    for(const [path,value] of [["Skeleton:visible",true],["Front:visible",false],["Back:visible",false]])
+      scene+=valueTrack(index++,path,[0],[value],true);
+    if(canBlink) scene+=blinkTrack(index++,paths.Head+"/Art","head",name==="idle");
+    scene+=resetExpression(index,paths.Head+"/Art");
+  }
+}
+function valueTrack(index,path,times,values,discrete=false) {
+  const tr="tracks/"+index;
+  return `${tr}/type = "value"
+${tr}/path = NodePath("${path}")
+${tr}/interp = 1
+${tr}/keys = {"times": PackedFloat32Array(${times.map(fmt)}), "transitions": PackedFloat32Array(${times.map(()=>1)}), "update": ${discrete?1:0}, "values": [${values}]}
+`;
+}
+function blinkTrack(index,path,part,enabled) {
+  // A mirrored head selects both its open and closed texture in side_texture.gd.
+  const asymmetric=part==="head" && cfg.oppositeHead;
+  const open=asymmetric?false:`ExtResource("${part}")`;
+  const closed=asymmetric?true:`ExtResource("${part==="head"?"head_blink":"front_blink"}")`;
+  const {blinkStart,blinkDuration}=expressions;
+  return valueTrack(index,path+(asymmetric?":blinking":":texture"),enabled?[0,blinkStart,blinkStart+blinkDuration]:[0],
+    enabled?[open,closed,open]:[open],true);
 }
 for(const definition of clips) clip(definition.id,definition.duration,definition.poses,definition.id==="walk");
-scene+=`
+if(expressions) {
+  for(const [direction,node] of [["front","Front"],["back","Back"]]) {
+    const name="idle_"+direction;
+    scene+=`
+[sub_resource type="Animation" id="${name}"]
+resource_name = "${name}"
+length = ${cfg.rest}
+loop_mode = 1
+`;
+    scene+=valueTrack(0,"Skeleton:visible",[0],[false],true);
+    scene+=valueTrack(1,"Front:visible",[0],[direction==="front"],true);
+    scene+=valueTrack(2,"Back:visible",[0],[direction==="back"],true);
+    scene+=breathingTrack(node);
+    if(direction==="front" && canBlink) scene+=blinkTrack(4,"Front","front_idle",true);
+    scene+=resetExpression(direction==="front" && canBlink?5:4,node);
+    const view=breathingView(direction,node,expressions.breathRow);
+    scene+=view.material;
+    nodes+=view.sprite;
+  }
+}
+// Coordinates in the original PNG: left corner, right corner and centre Y.
+function mouthParameters(part) {
+  function read(name) {
+    const points=cfg.mouth?.[name];
+    tuple(points,5,"mouth."+name);
+    const [w,h]=pngSize(name==="front"?"front_idle":name,name);
+    const [x,y,right,otherY,center]=points;
+    if(x<=0 || right<=x || right>=w || [y,otherY,center].some(v=>v<=0 || v>=h))
+      invalid("mouth."+name);
+    return points;
+  }
+  const normal=read(part);
+  const reversed=part==="head" && cfg.oppositeHead?read("head_reverse"):normal;
+  return `shader_parameter/corners = Vector4(${normal.slice(0,4)})
+shader_parameter/other_corners = Vector4(${reversed.slice(0,4)})
+shader_parameter/lip_centers = ${vec(normal[4],reversed[4])}
+`;
+}
+function resetExpression(index,node) {
+  const target=node+":material:shader_parameter/";
+  return valueTrack(index,target+"jaw",[0],["0.0"])+valueTrack(index+1,target+"reaction",[0],["0.0"]);
+}
+function actionClips(directions) {
+  // Speech loops while a line is displayed. The two reactions end on the idle pose.
+  const gestures={
+    speak:{times:[0,.09,.16,.24,.31,.43,.50,.62],jaw:[.66,.15,.82,0,.45,.08,0,.66],
+      motion:[.15,.06,.24,.12,.17,.04,0,.15],loop:true},
+    fear:{times:[0,.12,.18,.24,.30,.36,.44,.53,.62,.75,.9,1.12],jaw:[0,.61,.52,.62,.53,.6,.54,.6,.5,.5,.4,0],
+      motion:[0,-1,-.77,-1,-.75,-.96,-.73,-.92,-.71,-.84,-.63,0]},
+    surprise:{times:[0,.055,.14,.24,.43,.6,.82],jaw:[0,.35,1,.95,.9,.52,0],
+      motion:[0,-.16,1,.85,.82,.51,0]}
+  };
+  let resources="", entries="";
+  for(const [direction,node] of directions) {
+    const profile=node==="Skeleton";
+    const face=profile?paths.Head+"/Art":node;
+    const faceVisible=cfg.morphology!=="tentacle" && direction!=="back";
+    for(const [id,{times,jaw,motion,loop}] of Object.entries(gestures)) {
+      const name=id+(direction==="right"?"":"_"+direction);
+      entries+=`, &"${name}": SubResource("${name}")`;
+      resources+=`
+[sub_resource type="Animation" id="${name}"]
+resource_name = "${name}"
+length = ${times.at(-1)}
+loop_mode = ${loop?1:0}
+`;
+      let index=0;
+      function curve(path,values) {
+        resources+=valueTrack(index++,path,times,values.map(v=>v.toFixed(5)));
+      }
+      for(const [,other] of directions) resources+=valueTrack(index++,other+":visible",[0],[node===other],true);
+      // Force open eyes even when an action interrupts the closed frame.
+      if(faceVisible && canBlink) resources+=blinkTrack(index++,face,profile?"head":"front_idle",false);
+      const target=face+":material:shader_parameter/";
+      curve(target+"jaw",faceVisible?jaw:times.map(()=>0));
+      curve(target+"reaction",loop && faceVisible?times.map(()=>0):motion);
+      if(!profile) {
+        curve(target+"breath_pixels",motion.map(v=>loop && faceVisible?-cfg.breath*v*3:0));
+        continue;
+      }
+      // Establish every bone at rest before posing the upper body, including
+      // interrupted walking poses. Hip, leg and foot anchors remain at rest.
+      const rest=pose(0,false);
+      for(const [key,value] of Object.entries(rest)) {
+        const [bone,prop]=key.split(":");
+        const path=paths[bone]+":"+prop;
+        if(key==="Chest:rotation") curve(path,motion.map(v=>-v*(loop ? .055 : .115)));
+        else if(key==="Head:rotation") curve(path,motion.map(v=>value-v*(loop ? .11 : .14)));
+        else if(key==="Chest:position") resources+=valueTrack(index++,path,times,
+          motion.map(v=>vec(0,-55-v*(loop?8:16))));
+        else if(bone.startsWith("Forearm")) curve(path,motion.map(v=>value-Math.abs(v)*(loop ? .12 : 1.04)));
+        else if(bone.startsWith("Arm")) curve(path,motion.map(v=>value-Math.abs(v)*(loop ? .05 : .28)));
+        else resources+=valueTrack(index++,path,[0],[typeof value==="string"?value:value.toFixed(5)]);
+      }
+    }
+  }
+  return {resources,entries};
+}
+function breathingTrack(node) {
+  const times=Array.from({length:17},(_,i)=>i*cfg.rest/16);
+  const displacement=times.map(t=>(cfg.breath*(1-cos(2*PI*t/cfg.rest))/2).toFixed(5));
+  return valueTrack(3,node+":material:shader_parameter/breath_pixels",times,displacement);
+}
+function breathingView(direction,node,fixedRow,visible=false) {
+  const [groundX,groundY]=cfg.orientationViews[direction].ground;
+  const [,height]=pngSize(direction+"_idle",direction);
+  if(fixedRow>=groundY) invalid(cfg.morphology==="tentacle"?"breathRow":"idleExpressions.breathRow");
+  const material=`
+[sub_resource type="ShaderMaterial" id="breath_${direction}"]
+resource_local_to_scene = true
+shader = ExtResource("breath_shader")
+shader_parameter/full_body = true
+${direction==="front" && cfg.morphology!=="tentacle"?mouthParameters("front"):""}shader_parameter/jaw = 0.0
+shader_parameter/reaction = 0.0
+shader_parameter/breath_pixels = 0.0
+shader_parameter/fixed_row = ${fmt(fixedRow/height)}
+`;
+  const sprite=`
+[node name="${node}" type="Sprite2D" parent="."]
+visible = ${visible}
+material = SubResource("breath_${direction}")
+position = ${vec(-groundX*cfg.scale,-groundY*cfg.scale)}
+scale = ${vec(cfg.scale,cfg.scale)}
+texture = ExtResource("${direction}_idle")
+centered = false
+`;
+  return {material,sprite};
+}
+const actions=expressions?actionClips([["right","Skeleton"],["front","Front"],["back","Back"]]):{resources:"",entries:""};
+scene+=actions.resources+`
 [sub_resource type="AnimationLibrary" id="clips"]
-_data = {&"idle": SubResource("idle"), &"walk": SubResource("walk")}
+_data = {&"idle": SubResource("idle"), &"walk": SubResource("walk")${expressions?', &"idle_front": SubResource("idle_front"), &"idle_back": SubResource("idle_back")':""}${actions.entries}}
 `+nodes+`
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {&"": SubResource("clips")}
@@ -474,13 +760,83 @@ stride = ${fmt(stride*cfg.scale)}
 [node name="Actor" parent="." instance=ExtResource("1")]
 `;
 const outputs=[[id+".tscn",scene],["demo.tscn",demo]];
-if(verify) {
-  for(const [name,content] of outputs) {
-    const path=new URL(name,out);
-    if(!existsSync(path) || readFileSync(path,"utf8").replace(/\r\n/g,"\n")!==content)
-      throw Error(`${id}: generated scene '${name}' differs or is missing; review local changes before rebuilding`);
-  }
-  console.log(`OK: ${id} scenes reproducible; idle=${cfg.rest}s, walk=${cfg.cycle}s, loop, right/left mirror, ground=(0,0), no markers`);
-} else {
-  for(const [name,content] of outputs) writeFileSync(new URL(name,out),content);
+if("orientationViews" in cfg) {
+  const views=cfg.orientationViews;
+  const orientationDemo=`[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/sprites/${id}/${id}.tscn" id="rig"]
+[ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/front_idle.png" id="front"]
+[ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/back_idle.png" id="back"]
+[ext_resource type="Script" path="res://assets/sprites/orientation_demo.gd" id="demo"]
+
+[node name="OrientationDemo" type="Node2D"]
+script = ExtResource("demo")
+
+[node name="Ground" type="Line2D" parent="."]
+points = PackedVector2Array(100, 750, 1800, 750)
+width = 2.0
+default_color = Color(0.7, 0.7, 0.7, 1)
+
+[node name="Front" type="Sprite2D" parent="."]
+position = ${vec(300-views.front.ground[0]*cfg.scale,750-views.front.ground[1]*cfg.scale)}
+scale = ${vec(cfg.scale,cfg.scale)}
+texture = ExtResource("front")
+centered = false
+
+[node name="Right" parent="." instance=ExtResource("rig")]
+position = Vector2(730, 750)
+
+[node name="Back" type="Sprite2D" parent="."]
+position = ${vec(1160-views.back.ground[0]*cfg.scale,750-views.back.ground[1]*cfg.scale)}
+scale = ${vec(cfg.scale,cfg.scale)}
+texture = ExtResource("back")
+centered = false
+
+[node name="Left" parent="." instance=ExtResource("rig")]
+position = Vector2(1590, 750)
+scale = Vector2(-1, 1)
+`;
+  outputs.push(["orientation_demo.tscn",orientationDemo]);
+  if(expressions) outputs.push(["idle_demo.tscn",idleDemoScene()]);
 }
+function idleDemoScene() {
+  return `[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/sprites/${id}/${id}.tscn" id="rig"]
+[ext_resource type="Script" path="${idleResources}/idle_demo.gd" id="demo"]
+
+[node name="IdleDemo" type="Node2D"]
+script = ExtResource("demo")
+
+[node name="Ground" type="Line2D" parent="."]
+points = PackedVector2Array(100, 750, 1800, 750)
+width = 2.0
+default_color = Color(0.7, 0.7, 0.7, 1)
+
+[node name="Front" parent="." instance=ExtResource("rig")]
+position = Vector2(300, 750)
+
+[node name="Right" parent="." instance=ExtResource("rig")]
+position = Vector2(730, 750)
+
+[node name="Back" parent="." instance=ExtResource("rig")]
+position = Vector2(1160, 750)
+
+[node name="Left" parent="." instance=ExtResource("rig")]
+position = Vector2(1590, 750)
+scale = Vector2(-1, 1)
+`;
+}
+function writeOutputs(files,message) {
+  if(verify) {
+    for(const [name,content] of files) {
+      const path=new URL(name,out);
+      if(!existsSync(path) || readFileSync(path,"utf8").replace(/\r\n/g,"\n")!==content)
+        throw Error(`${id}: generated scene '${name}' differs or is missing; review local changes before rebuilding`);
+    }
+    console.log(message);
+  } else {
+    for(const [name,content] of files) writeFileSync(new URL(name,out),content);
+  }
+}
+writeOutputs(outputs,`OK: ${id} scenes reproducible; idle=${cfg.rest}s, walk=${cfg.cycle}s, loop, right/left mirror, ground=(0,0), no markers`);
