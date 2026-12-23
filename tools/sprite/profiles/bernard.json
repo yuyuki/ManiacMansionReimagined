@@ -5,6 +5,7 @@
   "cycle": 1,
   "rest": 3,
   "stride": 816,
+  "depthStride": 288,
   "preserveKnee": true,
   "trouserEase": 78,
   "squareSwingFoot": true,

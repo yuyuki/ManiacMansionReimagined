@@ -7,6 +7,7 @@ if(!id || !/^[a-z][a-z0-9_]*$/.test(id) || options.length>1 || options.some(opti
 const verify=options.includes("--verify");
 const cfg=JSON.parse(readFileSync(new URL(`profiles/${id}.json`,import.meta.url)));
 const {segment,armLength,footDepth,stride,soles,leftScale}=cfg;
+const depth="depthStride" in cfg;
 const {preserveKnee=false,squareSwingFoot=false}=cfg;
 const kneeWeights=cfg.kneeWeights ?? {front:[0.85,0.6],rear:[0.62,0.25]};
 const out=new URL(`../../game/assets/sprites/${id}/`,import.meta.url);
@@ -22,6 +23,7 @@ const idleResources="res://assets/sprites/bernard";
 const expressionShader='[ext_resource type="Shader" path="res://assets/sprites/expression.gdshader" id="breath_shader"]';
 if(typeof cfg.name!=="string" || !/^[A-Za-z][A-Za-z0-9_]*$/.test(cfg.name)) invalid("name");
 if(cfg.morphology==="tentacle") {
+  if(depth) invalid("depthStride");
   if("idleExpressions" in cfg) invalid("idleExpressions");
   buildTentacle();
   process.exit(0);
@@ -144,6 +146,7 @@ function orientationView(direction) {
 }
 function buildTentacle() {
   finite(cfg.scale,"scale",true);
+  for(const key of ["cycle","stride","depth","height"]) finite(cfg.hop?.[key],"hop."+key,true);
   if(!cfg.orientationViews || Object.keys(cfg.orientationViews).sort().join(",")!=="back,front,right")
     invalid("orientationViews");
   const views=Object.fromEntries(["front","right","back"].map(direction=>[direction,orientationView(direction)]));
@@ -180,6 +183,10 @@ centered = false
 ${expressionShader}
 `;
   let sprites=`[node name="${cfg.name}" type="Node2D"]\n`;
+  sprites+=`metadata/walk_stride = ${fmt(cfg.hop.stride*cfg.scale)}
+metadata/depth_stride = ${fmt(cfg.hop.depth*cfg.scale)}
+metadata/hop = true
+`;
   for(const [direction] of directions)
     rig+=`[ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/${direction}_idle.png" id="${direction}_idle"]\n`;
   for(const [direction,node] of directions) {
@@ -192,10 +199,43 @@ loop_mode = 1
 `;
     directions.forEach(([,other],index)=>rig+=valueTrack(index,other+":visible",[0],[node===other],true));
     const view=breathingView(direction,node,cfg.breathRow,direction==="right");
-    rig+=breathingTrack(node)+resetExpression(4,node)+view.material;
+    rig+=breathingTrack(node)+resetExpression(4,node)+hideHops(6)+view.material;
     sprites+=view.sprite;
   }
   const actions=actionClips(directions);
+  // Keep the pivot on the ground during compression. Only the artwork
+  // leaves the ground, so the room anchor always follows the requested path.
+  for(const [direction,node] of directions) {
+    const [x,y]=views[direction].ground;
+    sprites+=`
+[node name="Hop${node}" type="Sprite2D" parent="."]
+visible = false
+texture = ExtResource("${direction}_idle")
+centered = false
+offset = ${vec(-x,-y)}
+scale = ${vec(cfg.scale,cfg.scale)}
+`;
+    const name=direction==="right"?"walk":"walk_"+direction;
+    actions.entries+=`, &"${name}": SubResource("${name}")`;
+    rig+=`
+[sub_resource type="Animation" id="${name}"]
+resource_name = "${name}"
+length = ${cfg.hop.cycle}
+loop_mode = 1
+`;
+    directions.forEach(([,other],index)=>{
+      rig+=valueTrack(index,other+":visible",[0],[false],true);
+      rig+=valueTrack(index+3,"Hop"+other+":visible",[0],[node===other],true);
+    });
+    const phases=[0,.07,.12,.20,.30,.40,.50,.60,.70,.80,.88,.93,1];
+    const times=phases.map(t=>t*cfg.hop.cycle);
+    const stretch=[1,.89,1.08,1.05,1.02,1,1,1,1.02,1.05,1.08,.89,1];
+    rig+=valueTrack(6,"Hop"+node+":scale",times,stretch.map(s=>vec(cfg.scale/Math.sqrt(s),cfg.scale*s)));
+    rig+=valueTrack(7,"Hop"+node+":position",times,phases.map(t=>{
+      const arc=Math.max(0,1-((t-.5)/.38)**2);
+      return vec(0,-arc*cfg.hop.height*cfg.scale);
+    }));
+  }
   rig+=actions.resources+`
 [sub_resource type="AnimationLibrary" id="clips"]
 _data = {&"idle": SubResource("idle"), &"idle_front": SubResource("idle_front"), &"idle_back": SubResource("idle_back")${actions.entries}}
@@ -232,6 +272,21 @@ if("idleExpressions" in cfg) {
 for(const part of [...requiredParts,...(cfg.oppositeLeg?["leg_reverse"]:[]),...(cfg.oppositeHead?["head_reverse"]:[]),...(cfg.oppositeTorso?["torso_reverse"]:[])])
   if(!existsSync(new URL(`parts/${part}.png`,out))) throw Error(`${id}: missing prepared part '${part}.png'`);
 let scene = "[gd_scene format=3]\n";
+if(depth) {
+  finite(cfg.depthStride,"depthStride",true);
+  if(!expressions || cfg.depthStride>400) invalid("depthStride");
+  if(id!=="bernard") {
+    for(const direction of ["front","back"]) {
+      const field="legSplit."+direction;
+      const split=cfg.legSplit?.[direction];
+      tuple(split,2,field);
+      const [w,h]=pngSize(direction+"_idle",field);
+      if(split[0]<w*.4 || split[0]>w*.6 || split[1]<h*.55 || split[1]>h*.86) invalid(field);
+    }
+  }
+  const folder=id==="bernard"?"bernard/":"";
+  scene+='\n[ext_resource type="Script" path="res://assets/sprites/'+folder+'depth_walk.gd" id="depth"]\n';
+}
 for (const part of requiredParts)
   scene += `\n[ext_resource type="Texture2D" path="res://assets/sprites/${id}/parts/${part}.png" id="${part}"]\n`;
 if(expressions) {
@@ -250,7 +305,7 @@ if(cfg.skirt) scene+='[ext_resource type="Script" path="res://assets/sprites/ski
 
 let nodes = `
 [node name="${cfg.name}" type="Node2D"]
-
+${depth?"metadata/depth_stride = "+fmt(cfg.depthStride*cfg.scale)+"\n":""}${depth && id!=="bernard"?"metadata/walk_stride = "+fmt(stride*cfg.scale)+"\n":""}
 [node name="Skeleton" type="Skeleton2D" parent="."]
 scale = ${vec(cfg.scale,cfg.scale)}
 `;
@@ -590,6 +645,7 @@ ${tr}/keys = {"times": PackedFloat32Array(${times}), "transitions": PackedFloat3
       scene+=valueTrack(index++,path,[0],[value],true);
     if(canBlink) scene+=blinkTrack(index++,paths.Head+"/Art","head",name==="idle");
     scene+=resetExpression(index,paths.Head+"/Art");
+    if(depth) scene+=hideDepth(index+2);
   }
 }
 function valueTrack(index,path,times,values,discrete=false) {
@@ -599,6 +655,13 @@ ${tr}/path = NodePath("${path}")
 ${tr}/interp = 1
 ${tr}/keys = {"times": PackedFloat32Array(${times.map(fmt)}), "transitions": PackedFloat32Array(${times.map(()=>1)}), "update": ${discrete?1:0}, "values": [${values}]}
 `;
+}
+function hideDepth(index) {
+  return valueTrack(index,"WalkFront:visible",[0],[false],true)
+    +valueTrack(index+1,"WalkBack:visible",[0],[false],true);
+}
+function hideHops(index) {
+  return ["Right","Front","Back"].map((node,i)=>valueTrack(index+i,"Hop"+node+":visible",[0],[false],true)).join("");
 }
 function blinkTrack(index,path,part,enabled) {
   // A mirrored head selects both its open and closed texture in side_texture.gd.
@@ -625,6 +688,7 @@ loop_mode = 1
     scene+=breathingTrack(node);
     if(direction==="front" && canBlink) scene+=blinkTrack(4,"Front","front_idle",true);
     scene+=resetExpression(direction==="front" && canBlink?5:4,node);
+    if(depth) scene+=hideDepth(direction==="front" && canBlink?7:6);
     const view=breathingView(direction,node,expressions.breathRow);
     scene+=view.material;
     nodes+=view.sprite;
@@ -681,6 +745,13 @@ loop_mode = ${loop?1:0}
         resources+=valueTrack(index++,path,times,values.map(v=>v.toFixed(5)));
       }
       for(const [,other] of directions) resources+=valueTrack(index++,other+":visible",[0],[node===other],true);
+      if(depth) {
+        resources+=hideDepth(index);
+        index+=2;
+      } else if(cfg.morphology==="tentacle") {
+        resources+=hideHops(index);
+        index+=3;
+      }
       // Force open eyes even when an action interrupts the closed frame.
       if(faceVisible && canBlink) resources+=blinkTrack(index++,face,profile?"head":"front_idle",false);
       const target=face+":material:shader_parameter/";
@@ -739,6 +810,32 @@ centered = false
   return {material,sprite};
 }
 const actions=expressions?actionClips([["right","Skeleton"],["front","Front"],["back","Back"]]):{resources:"",entries:""};
+if(depth) {
+  for(const [direction,node,sign] of [["front","WalkFront",1],["back","WalkBack",-1]]) {
+    const [x,y]=cfg.orientationViews[direction].ground;
+    const name="walk_"+direction;
+    nodes+=`
+[node name="${node}" type="Polygon2D" parent="."]
+visible = false
+position = ${vec(-x*cfg.scale,-y*cfg.scale)}
+scale = ${vec(cfg.scale,cfg.scale)}
+texture = ExtResource("${direction}_idle")
+script = ExtResource("depth")
+${id==="bernard"?"":"leg_split = "+vec(...cfg.legSplit[direction])+"\n"}stride = ${cfg.depthStride}
+facing = ${sign}
+`;
+    actions.resources+=`
+[sub_resource type="Animation" id="${name}"]
+resource_name = "${name}"
+length = ${cfg.cycle}
+loop_mode = 1
+`;
+    for(const [index,other] of ["Skeleton","Front","Back","WalkFront","WalkBack"].entries())
+      actions.resources+=valueTrack(index,other+":visible",[0],[node===other],true);
+    actions.resources+=valueTrack(5,node+":phase",[0,cfg.cycle],["0.0","1.0"]);
+    actions.entries+=`, &"${name}": SubResource("${name}")`;
+  }
+}
 scene+=actions.resources+`
 [sub_resource type="AnimationLibrary" id="clips"]
 _data = {&"idle": SubResource("idle"), &"walk": SubResource("walk")${expressions?', &"idle_front": SubResource("idle_front"), &"idle_back": SubResource("idle_back")':""}${actions.entries}}

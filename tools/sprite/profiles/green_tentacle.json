@@ -2,6 +2,7 @@
   "name": "GreenTentacle",
   "scale": 0.62,
   "morphology": "tentacle",
+  "hop": {"cycle": 0.72, "stride": 218, "depth": 156, "height": 62},
   "rest": 3.2,
   "breath": 5,
   "breathRow": 560,

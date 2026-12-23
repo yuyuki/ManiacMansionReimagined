@@ -16,9 +16,9 @@ public partial class CharacterView : Node2D
 	private AnimationPlayer? _player;
 	private ClipPlayback? _playback;
 	private MoveCharacter? _movement;
+	private bool _hops;
 	private RoomCoordinateMapper _projection;
-	private float _groundY;
-	private float _walkSpeed;
+	public bool IsMoving => _movement?.IsMoving == true;
 	private bool _subscribed;
 	// Each opening owns a distinct handle, even for an immediately repeated line.
 	public sealed record DialogueLine(string Text);
@@ -29,6 +29,8 @@ public partial class CharacterView : Node2D
 		SetProcess(false);
 		DisconnectPlayer();
 		_player?.Stop();
+		if (_hops && _player != null) _player.SpeedScale = 1;
+		_hops = false;
 		CurrentLine = null;
 		_playback = null;
 		_movement = null;
@@ -48,7 +50,7 @@ public partial class CharacterView : Node2D
 		return true;
 	}
 
-	public bool Initialize(float startX, ClipCatalog? catalog = null)
+	public bool Initialize(float startX, float startY, ClipCatalog? catalog = null)
 	{
 		ResetReader();
 		if (_player == null || !_player.HasAnimation("idle") || !_player.HasAnimation("walk")
@@ -78,33 +80,63 @@ public partial class CharacterView : Node2D
 			}
 		}
 
-		_walkSpeed = Stride / walkDuration;
-		_movement = new MoveCharacter(startX, _walkSpeed);
+		var depthSpeed = 0f;
+		if (catalog.Supports("walk", Orientation.Front) || catalog.Supports("walk", Orientation.Back))
+		{
+			var stride = Rig!.GetMeta("depth_stride", 0f).AsSingle();
+			foreach (var direction in new[] { Orientation.Front, Orientation.Back })
+			{
+				if (!(stride > 0) || !float.IsFinite(stride)
+					|| catalog.Find("idle", direction) is not { Loop: true } idle || !IsAvailable(idle)
+					|| catalog.Find("walk", direction) is not { Loop: true } walk || !IsAvailable(walk)
+					|| !Mathf.IsEqualApprox(walk.Duration, walkDuration))
+				{
+					GD.PushError($"{GetPath()} requires a depth stride and matching clips for {direction}.");
+					return false;
+				}
+			}
+			depthSpeed = stride / walkDuration;
+		}
+		_hops = Rig!.GetMeta("hop", false).AsBool();
+		_movement = new MoveCharacter(startX, startY, Stride / walkDuration, depthSpeed, _hops ? walkDuration : 0);
 		_playback = new ClipPlayback(catalog, Orientation.Right, IsAvailable);
 		ConnectPlayer();
 		ApplyClip(null);
 		return true;
 	}
 
-	public void SetProjection(RoomCoordinateMapper projection, float groundY)
+	public void SetProjection(RoomCoordinateMapper projection)
 	{
 		_projection = projection;
-		_groundY = groundY;
 		Scale = Vector2.One * projection.Scale;
 		PlaceAtFeet();
 	}
 
 	public bool TryMoveTo(Vector2 click)
 	{
-		if (_movement == null || _playback == null || _playback.Priority > AnimationPriority.Walk
-			|| !_movement.TrySetTarget(_projection, click.X, click.Y))
-			return false;
+		return CanMove && _movement!.TrySetTarget(_projection, click.X, click.Y) && StartSegment(_movement);
+	}
 
-		if (_movement.IsMoving)
+	/// <summary>Scripted targets are already in room coordinates, independent of the viewport.</summary>
+	public bool TryMoveInRoom(Vector2 target)
+	{
+		return CanMove && _movement!.TrySetRoomTarget(target.X, target.Y) && StartSegment(_movement);
+	}
+
+	private bool CanMove => _movement != null && _playback is { Priority: <= AnimationPriority.Walk };
+
+	private bool StartSegment(MoveCharacter movement)
+	{
+		if (movement.IsMoving)
 		{
-			var orientation = _movement.Target < _movement.Position ? Orientation.Left : Orientation.Right;
+			var orientation = movement.Vertical
+				? movement.TargetY < movement.Y ? Orientation.Back : Orientation.Front
+				: movement.Target < movement.Position ? Orientation.Left : Orientation.Right;
 			if (PlayClip("walk", orientation, AnimationPriority.Walk, ClipFallback.Refuse) == ClipRequestResult.Played)
+			{
+				if (_hops) _player!.Seek(movement.HopTime, true);
 				SetProcess(true);
+			}
 			else
 			{
 				StopMovement();
@@ -124,6 +156,7 @@ public partial class CharacterView : Node2D
 			return;
 
 		_movement.Advance((float)delta);
+		if (_hops && _movement.IsMoving) _player!.Seek(_movement.HopTime, true);
 		PlaceAtFeet();
 		if (!_movement.IsMoving)
 			CancelPlayback();
@@ -175,8 +208,7 @@ public partial class CharacterView : Node2D
 
 	private void StopMovement()
 	{
-		if (_movement is { IsMoving: true })
-			_movement = new MoveCharacter(_movement.Position, _walkSpeed);
+		_movement?.Stop();
 		SetProcess(false);
 	}
 
@@ -197,15 +229,20 @@ public partial class CharacterView : Node2D
 		var clip = _playback.Current;
 		if (clip.Id != "speak") CurrentLine = null;
 		Rig.Scale = new Vector2(clip.Mirror ? -1 : 1, 1);
+		// The movement clock drives a hop, including the stationary landing.
+		if (_hops) _player.SpeedScale = clip.Id == "walk" ? 0 : 1;
 		if (ClipPlayback.RequiresRestart(previous, clip) || _player.CurrentAnimation != clip.ResourceName)
 		{
 			// Expression changes must release mouth/reaction parameters immediately.
 			var expression = previous?.Id is "speak" or "fear" or "surprise"
 				|| clip.Id is "speak" or "fear" or "surprise";
-			_player.Play(clip.ResourceName, expression ? 0.0 : -1.0);
-			if (expression) _player.Advance(0);
-			if (clip.Id == "walk")
-				_player.Seek(0.175, true);
+			// A cross-fade between different silhouettes would show both rigs.
+			var depth = clip.Orientation is Orientation.Front or Orientation.Back
+				|| previous?.Orientation is Orientation.Front or Orientation.Back;
+			_player.Play(clip.ResourceName, expression || depth || _hops ? 0.0 : -1.0);
+			if (expression || depth || _hops) _player.Advance(0);
+			if (clip.Id == "walk" && !_hops)
+				_player.Seek(clip.Orientation is Orientation.Front or Orientation.Back ? 0.25 * clip.Duration : 0.175, true);
 		}
 	}
 
@@ -257,6 +294,6 @@ public partial class CharacterView : Node2D
 		if (_movement == null)
 			return;
 
-		Position = new Vector2(_projection.ProjectX(_movement.Position), _projection.ProjectY(_groundY));
+		Position = new Vector2(_projection.ProjectX(_movement.Position), _projection.ProjectY(_movement.Y));
 	}
 }

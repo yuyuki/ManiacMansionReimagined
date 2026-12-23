@@ -35,10 +35,10 @@ public partial class AnimationPlaybackDemo : Node2D
                 profile.Find("walk", Orientation.Right)!, profile.Find("walk", Orientation.Left)!,
                 new ClipDefinition(ActionId, Orientation.Right, ActionResource, (float)action.Length, false, false, ClipFallback.Refuse)
             });
-            Check(actor.Initialize(450, catalog) && other.Initialize(1300), "Both actors initialize");
+            Check(actor.Initialize(450, 820, catalog) && other.Initialize(1300, 820), "Both actors initialize");
             var projection = RoomCoordinateMapper.Fit(1900, 1024, 1900, 1024);
-            actor.SetProjection(projection, 820);
-            other.SetProjection(projection, 820);
+            actor.SetProjection(projection);
+            other.SetProjection(projection);
 
             Check(actor.TryMoveTo(new Vector2(220, 820)) && other.TryMoveTo(new Vector2(1700, 820)), "Both actors walk independently");
             await ToSignal(GetTree().CreateTimer(0.25), SceneTreeTimer.SignalName.Timeout);

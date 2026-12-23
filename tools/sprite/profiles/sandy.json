@@ -5,6 +5,8 @@
   "cycle": 1.02,
   "rest": 3,
   "stride": 722,
+  "depthStride": 248,
+  "legSplit": {"front": [211, 854], "back": [213, 846]},
   "segment": 274,
   "preserveKnee": true,
   "squareSwingFoot": true,
