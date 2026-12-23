@@ -2,6 +2,7 @@
   "name": "PurpleTentacle",
   "scale": 0.62,
   "morphology": "tentacle",
+  "hop": {"cycle": 0.62, "stride": 242, "depth": 178, "height": 76},
   "rest": 2.8,
   "breath": 5,
   "breathRow": 560,

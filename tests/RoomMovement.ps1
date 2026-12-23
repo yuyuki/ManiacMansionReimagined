@@ -45,6 +45,40 @@ Assert-Scenario ($other.TrySetTarget($room, 300, 40)) 'Second actor accepts its 
 $other.Advance(2)
 Assert-Scenario ($other.Position -eq 690 -and $actor.Position -eq 100 -and $actor.Target -eq 976) 'Speeds and targets are independent'
 
+$depth = [MoveCharacter]::new(460, 125, 100, 50)
+Assert-Scenario ($depth.TrySetRoomTarget(510, 175) -and -not $depth.Vertical) 'First equal diagonal uses horizontal'
+$depth.Advance(0.25)
+Assert-Scenario ($depth.Position -eq 485 -and $depth.Y -eq 150) 'Both coordinates follow the same segment'
+Assert-Scenario ($depth.TrySetTarget($room, 585, 100) -and $depth.Vertical) 'Click starts a vertical segment'
+$depth.Advance(0.5)
+Assert-Scenario ($depth.Position -eq 485 -and $depth.Y -eq 125) 'Half a depth stride keeps X fixed'
+Assert-Scenario (-not $depth.TrySetTarget($room, 0, 400) -and $depth.TargetY -eq 100) 'Rejected click preserves Y'
+Assert-Scenario ($depth.TrySetRoomTarget(460, 150) -and $depth.Vertical) 'Equal diagonal preserves prior axis'
+$depth.Advance(4)
+Assert-Scenario ($depth.Position -eq 460 -and $depth.Y -eq 150 -and -not $depth.IsMoving) 'Arrive exactly after reversal'
+Assert-Scenario ($depth.TrySetRoomTarget(460, 125)) 'Repeat depth movement'
+$depth.Stop()
+$depth.Advance(1)
+Assert-Scenario ($depth.Y -eq 150 -and -not $depth.IsMoving) 'Cancellation clears destination'
+
+$hop = [MoveCharacter]::new(47, 57, 150, 100, 1)
+Assert-Scenario ($hop.TrySetRoomTarget(45, 66) -and $hop.Vertical) 'Purple faces down on mixed segment'
+$hop.Advance(0.0625)
+Assert-Scenario ($hop.Position -eq 47 -and $hop.Y -eq 57) 'Compression at fixed base'
+$hop.Advance(0.4375)
+Assert-Scenario ($hop.Position -eq 46 -and $hop.Y -eq 61.5) 'Apex halfway along each axis'
+$hop.Advance(0.4375)
+Assert-Scenario ($hop.Position -eq 45 -and $hop.Y -eq 66 -and $hop.IsMoving) 'Landing finishes on the target'
+$hop.Advance(0.0625)
+Assert-Scenario (-not $hop.IsMoving -and $hop.TrySetRoomTarget(12, 66) -and -not $hop.Vertical) 'Next hop goes left'
+$hop.Advance(1)
+Assert-Scenario ($hop.Position -eq 12 -and $hop.Y -eq 66 -and -not $hop.IsMoving) 'Purple arrives without drift'
+Assert-Scenario ($hop.TrySetRoomTarget(112, 66)) 'Start another hop'
+$hop.Advance(0.5)
+Assert-Scenario ($hop.TrySetRoomTarget(12, 66) -and $hop.HopTime -eq 0.5 -and $hop.Position -eq 62) 'Mirror at the apex preserves the phase'
+$hop.Advance(0.5)
+Assert-Scenario ($hop.Position -eq 12 -and -not $hop.IsMoving) 'Reverse lands on the new target'
+
 function Get-MissingResources([string]$SceneText) {
     foreach ($match in [regex]::Matches($SceneText, 'path="res://([^"]+)"')) {
         $path = $match.Groups[1].Value

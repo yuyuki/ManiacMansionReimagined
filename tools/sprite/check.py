@@ -48,11 +48,13 @@ def validate_scene_contract(name):
     actions = {action + suffix: duration for suffix in ("", "_front", "_back")
                for action, duration in (("speak", 0.62), ("fear", 1.12), ("surprise", 0.82))} if "mouth" in profile else {}
     expected_clips.update(actions)
+    if "depthStride" in profile:
+        expected_clips.update(("walk_front", "walk_back"))
     if len(clips) != len(expected_clips) or {clip for clip, _ in clips} != expected_clips:
         raise ValueError(f"Scene must contain exactly {sorted(expected_clips)} animations")
     for clip, block in clips:
         duration = re.search(r'^length = ([^\n]+)$', block, re.M)
-        expected = actions.get(clip, profile["cycle" if clip == "walk" else "rest"])
+        expected = actions.get(clip, profile["cycle" if clip.startswith("walk") else "rest"])
         loop = 0 if clip.startswith(("fear", "surprise")) else 1
         if (f'resource_name = "{clip}"\n' not in block or f"loop_mode = {loop}\n" not in block
                 or not duration or not math.isclose(float(duration[1]), expected, rel_tol=1e-7, abs_tol=1e-7)):
@@ -61,6 +63,8 @@ def validate_scene_contract(name):
     if "idleExpressions" in profile:
         entries.extend(("idle_front", "idle_back"))
     entries.extend(actions)
+    if "depthStride" in profile:
+        entries.extend(("walk_front", "walk_back"))
     resources = ", ".join(f'&"{clip}": SubResource("{clip}")' for clip in entries)
     library = '[sub_resource type="AnimationLibrary" id="clips"]\n_data = {' + resources + '}\n'
     if library not in scene or 'libraries = {&"": SubResource("clips")}\n' not in scene:

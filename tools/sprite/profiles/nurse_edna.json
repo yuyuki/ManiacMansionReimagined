@@ -5,6 +5,8 @@
   "cycle": 1.15,
   "rest": 3,
   "stride": 820,
+  "depthStride": 126,
+  "legSplit": {"front": [241, 951], "back": [259, 951]},
   "segment": 235,
   "armLength": 163,
   "armSwing": 0.42,

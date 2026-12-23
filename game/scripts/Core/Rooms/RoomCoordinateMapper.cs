@@ -17,13 +17,15 @@ public readonly record struct RoomCoordinateMapper(float Left, float Top, float 
 			scale, roomWidth, roomHeight);
 	}
 
-	public bool TryMapClick(float x, float y, out float roomX)
+	public bool TryMapClick(float x, float y, out float roomX, out float roomY)
 	{
-		roomX = 0;
-		if (Scale <= 0 || x < Left || y < Top || x >= Left + Width * Scale || y >= Top + Height * Scale)
+		roomX = roomY = 0;
+		if (!float.IsFinite(x) || !float.IsFinite(y) || Scale <= 0 ||
+			x < Left || y < Top || x >= Left + Width * Scale || y >= Top + Height * Scale)
 			return false;
 
 		roomX = (x - Left) / Scale;
+		roomY = (y - Top) / Scale;
 		return true;
 	}
 

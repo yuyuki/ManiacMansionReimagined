@@ -20,7 +20,7 @@ public partial class RoomView : TextureRect
 			return;
 		}
 
-		if (!character.Initialize(Texture.GetWidth() * StartFraction))
+		if (!character.Initialize(Texture.GetWidth() * StartFraction, Texture.GetHeight() * GroundFraction))
 			return;
 
 		_character = character;
@@ -40,7 +40,7 @@ public partial class RoomView : TextureRect
 
 		var room = Texture.GetSize();
 		var projection = RoomCoordinateMapper.Fit(Size.X, Size.Y, room.X, room.Y);
-		_character.SetProjection(projection, room.Y * GroundFraction);
+		_character.SetProjection(projection);
 	}
 
 	public override void _GuiInput(InputEvent input)

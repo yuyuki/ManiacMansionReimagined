@@ -195,6 +195,10 @@ def main():
                         "prepare_parts.py", "invalid shadow row")
         invalid_profile(workspace, "sheet landmarks with reversed destination", lambda p: p["variants"]["front_idle"].update(landmarks=[[210, 400], [240, 300]]),
                         "prepare_parts.py", "invalid verticalFit")
+        invalid_profile(workspace, "leg split outside silhouette", lambda p: p["legSplit"].update(front=[0, 1]),
+                        "build.mjs", "invalid profile field 'legSplit.front'", name="dave")
+        invalid_profile(workspace, "nonpositive hop", lambda p: p["hop"].update(cycle=0),
+                        "build.mjs", "invalid profile field 'hop.cycle'", name="green_tentacle")
         invalid_profile(workspace, "tentacle expressions in direct scene generation", lambda p: p.update(idleExpressions={}),
                         "build.mjs", "invalid profile field 'idleExpressions'", name="green_tentacle")
         invalid_profile(workspace, "tentacle missing profile", lambda p: p["orientationViews"].pop("right"),
