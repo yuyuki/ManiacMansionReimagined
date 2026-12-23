@@ -11,6 +11,14 @@ public partial class RoomView : TextureRect
 
 	[Export] public float StartFraction { get; set; } = 0.18f;
 	[Export] public float GroundFraction { get; set; } = 0.84f;
+	[Export(PropertyHint.Range, "0.1,2,0.01")] public float ActorScale { get; set; } = 1;
+	[Export(PropertyHint.Range, "0.5,2,0.05")] public float WalkRate { get; set; } = 1;
+
+	public RoomCoordinateMapper Projection()
+	{
+		var room = Texture.GetSize();
+		return RoomCoordinateMapper.Fit(Size.X, Size.Y, room.X, room.Y);
+	}
 
 	public void Bind(CharacterView character)
 	{
@@ -20,7 +28,8 @@ public partial class RoomView : TextureRect
 			return;
 		}
 
-		if (!character.Initialize(Texture.GetWidth() * StartFraction, Texture.GetHeight() * GroundFraction))
+		if (!character.Initialize(Texture.GetWidth() * StartFraction, Texture.GetHeight() * GroundFraction,
+			actorScale: ActorScale, walkRate: WalkRate))
 			return;
 
 		_character = character;
@@ -38,9 +47,7 @@ public partial class RoomView : TextureRect
 		if (_character == null || Texture == null)
 			return;
 
-		var room = Texture.GetSize();
-		var projection = RoomCoordinateMapper.Fit(Size.X, Size.Y, room.X, room.Y);
-		_character.SetProjection(projection);
+		_character.SetProjection(Projection());
 	}
 
 	public override void _GuiInput(InputEvent input)

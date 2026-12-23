@@ -1,4 +1,17 @@
 key,text
+opening.skip,Passer  ·  Échap
+opening.title,Qui part à la recherche de Sandy ?
+opening.hint,Choisis trois amis. Clique à nouveau pour retirer un nom.
+opening.start,En route !
+opening.language,English
+opening.walk,Clique sur la pelouse pour te déplacer
+opening.dave,Dave
+opening.bernard,Bernard
+opening.razor,Razor
+opening.jeff,Jeff
+opening.wendy,Wendy
+opening.michael,Michael
+opening.syd,Syd
 expressions.line,"Chut… Le papier peint nous écoute."
 expressions.help,"← / → Personnage     Espace Interrompre ou rejouer     L English"
 expressions.speak,Parole

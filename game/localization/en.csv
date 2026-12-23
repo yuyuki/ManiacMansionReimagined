@@ -1,4 +1,17 @@
 key,text
+opening.skip,Skip  ·  Esc
+opening.title,Who’s going to look for Sandy?
+opening.hint,Choose three friends. Click again to remove a name.
+opening.start,Let’s go!
+opening.language,Français
+opening.walk,Click on the lawn to move
+opening.dave,Dave
+opening.bernard,Bernard
+opening.razor,Razor
+opening.jeff,Jeff
+opening.wendy,Wendy
+opening.michael,Michael
+opening.syd,Syd
 expressions.line,"Shh… The wallpaper is listening."
 expressions.help,"← / → Character     Space Interrupt or replay     L Français"
 expressions.speak,Speaking
