@@ -31,6 +31,29 @@ aria2c.exe `
 
 ## Changelog
 
+### 0.3.0
+
+- Merge pull request \#32 from yuyuki\:move_sln (753656d)
+- Merge pull request \#31 from yuyuki\:scene01 (53c88c7)
+- Merge pull request \#30 from yuyuki\:starting_game (c832dc1)
+- Merge pull request \#29 from yuyuki\:feat\/animation\-depth\-all\-cast (b80023f)
+- Merge pull request \#28 from yuyuki\:up_down_mouvement (3dfaf1b)
+- Merge pull request \#27 from yuyuki\:sandy_syd_weird_ed_wendy (f471d57)
+- Merge pull request \#26 from yuyuki\:fix_animation (7c8fad8)
+- Merge pull request \#25 from yuyuki\:feat\/nurse\-edna\-animation (79d7c63)
+- Merge pull request \#24 from yuyuki\:feat\/animations\-casting (6905819)
+- Merge pull request \#23 from yuyuki\:feat\/animations\-01\-architecture (fa158ac)
+- Merge pull request \#22 from yuyuki\:razor (6962977)
+- Merge pull request \#21 from yuyuki\:docs\/agents\-poses\-animation (985691b)
+- Merge pull request \#20 from yuyuki\:improve_walk_foot (f29a85c)
+- Merge pull request \#19 from yuyuki\:features\/add_sprites (828e6bd)
+- Merge pull request \#18 from yuyuki\:update_spec (6b1443a)
+- Merge pull request \#17 from yuyuki\:features\/bernard_with_mcp (918d9bc)
+- Merge pull request \#16 from yuyuki\:features\/mcp_godot_animation (6bb7373)
+- Merge pull request \#14 from yuyuki\/ManiacMansionReimagined\:fix\/starting_workflow_under_condition (6722bfc)
+- Merge pull request \#13 from yuyuki\:fix\/path_assets (44b2123)
+- Merge pull request \#12 from yuyuki\:features\/animation_bernard (1757102)
+
 ### 0.2.0
 
 - Merge pull request \#10 from yuyuki\:features\/refonte (ce1918e)
