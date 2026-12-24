@@ -111,6 +111,10 @@ Une question soulevée par un spécialiste revient à Bob avec son nom, sa recom
 
 Pour une coquille ou une question simple, Bob peut appeler directement le spécialiste pertinent dans le profil court, selon le périmètre et les validations du dépôt. Une invocation individuelle ne déclenche pas automatiquement le circuit complet.
 
+### Suivi des scènes
+
+Avant chaque spec de scène, consulter le [registre des interactions](interactions.md), y compris les passages et les événements différés. Reporter les identifiants concernés dans la spec et actualiser les liens retour dans l’index. Pour chaque scénario, consigner dans le registre les résultats humains datés sur état préparé et en parcours réel. Le raccord reste ouvert jusqu’à confirmation du parcours réel.
+
 ## Contrôles manuels après installation
 
 Ces scénarios reprennent les critères de la spec. Ils sont à réaliser par l’utilisateur dans chaque moteur, sur une mission autorisée et un espace de travail adapté. Le contrôle F3 nécessite un dépôt GitHub où la création de PR de validation est autorisée.

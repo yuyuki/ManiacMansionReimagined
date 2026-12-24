@@ -13,6 +13,8 @@ flowchart LR
 
 See the [game setup](game/README.md), [architecture and agent workflows](docs/architecture.md), [dialogue design](docs/ai_dialogue_design.md) and [release guide](docs/releases.md).
 
+Before writing a scene specification, check the [interaction register](docs/interactions.md) for shared objects, passages and timed events. Link the relevant IDs from the spec and record results for both prepared scenarios and actual playthroughs in the register.
+
 Use the [named agent workflow](docs/agent-workflow.md) to work with Bob, Spock, R2D2, James and Doc in GitHub Copilot or Codex.
 
 # LLM

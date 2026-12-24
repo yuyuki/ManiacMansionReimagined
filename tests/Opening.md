@@ -22,6 +22,7 @@ flowchart LR
     C -->|Clic droit sur le panneau| M[Lire ou Inventaire]
     M -->|Lecture ou fermeture| C
     C -->|Portail| J[Jardin]
+    J -->|Clic gauche sur la clôture à droite| C
     J -->|Sélectionner un jeune resté derrière| C
 ```
 
@@ -37,10 +38,13 @@ flowchart LR
 | Tous les états de sélection | Basculer FR/EN | Compteur, libellés, biographies et ordre conservés | opening.language |
 | Après briefing | Cliquer sur un nom ou taper 1, 2, 3 puis cliquer sur la pelouse | Seul le personnage actif reçoit la destination | opening.walk |
 | Panneau jaune à gauche | Survol puis clic droit | « Panneau » ou « Sign », deux secteurs actifs, loupe pour Lire et sac pour Inventaire | opening.sign |
+| Porte du jardin | Clic droit puis survol de chaque ic�ne | Roue compacte sans liser� blanc. Sac � gauche, porte en haut � droite, �il en bas � droite. Infobulles Inventaire, Ouvrir et Examiner dans la langue active. | opening.yard.inspect |
 | Menu | Relire deux fois avec chaque jeune | Avertissement de ce jeune, sans déplacement ni gain | opening.sign.warning |
-| Inventaire | Fermer par Échap puis, à la réouverture, par clic au sol | Nom du jeune et inventaire vide, aucun mouvement au clic de fermeture | opening.inventory.empty |
-| Cible invalide | Clic droit en dehors du panneau | Aucun changement de lieu, de position ou d’inventaire | opening.fence.help |
+| Inventaire | Fermer par Échap puis, à la réouverture, par clic au sol | Nom du jeune et 3 rangées de 8 cases vides, aucun mouvement au clic de fermeture | opening.inventory.title |
+| Hors objet | Clic droit sur le ciel, la pelouse, une marge ou un portrait | Seul l’inventaire du personnage actif apparaît. Échap ou clic extérieur pour fermer. | opening.inventory.title |
 | Portail éclairé à droite | Double clic gauche puis sélection d’un autre jeune | Un seul passage après la marche. Les autres restent à la clôture. Le premier retrouve sa position dans le jardin | opening.exit |
+| Clôture à droite du jardin | Survol puis double clic gauche depuis la pelouse | « Clôture » ou « Fence ». Seul le jeune actif revient en (1530,815), au repos près du passage | opening.yard.back |
+| Aller-retour immédiat | Au point d’approche, double cliquer en (1650,700) dans la pièce, en laissant le second clic atteindre la pièce suivante. Répéter en sens inverse | Une traversée par double clic. Jardin (1590,866), clôture (1530,815). Jeune au repos, même sélection, compagnons à leur place | opening.exit / opening.yard.back |
 
 Depuis la racine, sous Godot .NET 4.8 et .NET 10. Arrêter à la première erreur. Premier parcours naturel en FR, second avec Échap en EN et revue des répliques des 15 paires en FR. Les deux vérifient la sélection dans les deux langues.
 
@@ -49,9 +53,11 @@ dotnet build game/ManiacMansionReimagined.csproj
 ./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --import
 ./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --script ../tests/Opening.gd
 ./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --script ../tests/Opening.gd -- --skip --credits --pairs
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --fixed-fps 30 --path game --script ../tests/Opening.gd -- --mailbox
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --fixed-fps 30 --path game --script ../tests/Opening.gd -- --yard
 ```
 
-Vérifier aussi à l’oreille le son et sa coupure, la lisibilité FR/EN et le redimensionnement. Le jardin utilise une bande de marche rectangulaire. La porte et la boîte aux lettres n’ont pas encore d’interaction.
+Le scénario vérifie aussi l’unicité des clés `opening.*` dans chaque CSV et compare les deux noms de passage et les deux aides aux traductions importées. En F5, contrôler le son, la lisibilité des aides FR/EN et les zones de survol à 1900 × 1024 puis 950 × 512. Depuis le jardin, un clic sur la pelouse hors de la clôture doit déclencher une marche ordinaire.
 
 ## Inventaire des ressources pour la clôture et le jardin
 

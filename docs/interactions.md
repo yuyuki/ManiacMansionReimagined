@@ -1,0 +1,105 @@
+# Registre des interactions
+
+## Index par scène
+
+| Scène à préparer | Actions, passages et raccords à vérifier |
+|---|---|
+| Clôture (44) | [Panneau et trajet aller-retour](#exterieurs), inventaire, cohérence du jardin derrière les barreaux, [livraison](#ext-01) |
+| Jardin (1) | [Retour, tapis, clé, porte, boîte, fanion, buissons, sonnette et observations](#exterieurs), [livraison](#ext-01), [colis et timbres](#ext-02), [courrier](#ext-03), [Ed](#ext-04), [grille](#ext-05) |
+| Entrée du manoir (10) | [Porte et serrure partagées](#exterieurs), futur [passage depuis le seuil](../Resources/Scripts/C/ObjectScripts.c#L455) et [retour](../Resources/Scripts/C/ObjectScripts.c#L2428) |
+| Escalier (12) → couloir (38) | [Premier passage et départ de l’horloge](#ext-01) |
+| Chambre d’Ed (26) et trajet vers le jardin | [Présence d’Ed et pièce active](#ext-01), [propriétaire du colis](#ext-02), [réaction et déplacement](#ext-04) |
+| Scènes de préparation et de réception du courrier | [Timbres](#ext-02), [enveloppe et destinataire](#ext-03) |
+| Sous le manoir (29), lieux d’acquisition des outils | [Deux faces de la grille](#ext-05) |
+
+## Délais à reprendre
+
+Repères des scripts locaux, durées du jeu à confirmer. [EXT-01](#ext-01) démarre au premier passage de l’escalier. Attente de 5 min, premier contrôle 5 s plus tard, puis nouvel essai toutes les 5 s en cas de blocage. [EXT-04](#ext-04) contrôle Ed 8 s après la livraison, puis toutes les 8 s si nécessaire. Conserver l’échéance lors des changements de jeune et de pièce. Vérifier la reprise après interruption de chaque attente.
+
+## Exterieurs
+
+[Spec et critères A–E](specs/2026-12-24-interactions-cloture-jardin.md) · [Contrôles existants](../tests/Opening.md) · [Entrées du jeu](../game/scripts/Opening.cs#L514). Accord du 24/12/2026. Pour chaque ligne, le jeune actif agit. Clés FR/EN sous `opening.`. Les gestes prennent effet au contact. Si le jeune change avant, annuler la commande. Après, conserver l’effet. Ignorer double clic et rappel tardif. Un geste indisponible entraîne un refus `yard.unavailable` sans modifier la scène ni les sacs.
+
+| ID · lieu | Déclencheur et condition | Effet et clés | État · contrôle à exécuter |
+|---|---|---|---|
+| EXT-06 · Clôture | Lire le panneau à distance | Se tourner sur place, parler puis reprendre le repos. Conserver le sens à l’aplomb. `sign`, `read`, `sign.warning` | Lecture présente, orientation à faire · A |
+| EXT-07 · Clôture → jardin | Cliquer sur le passage | Marche puis arrivée du seul jeune en (1590,866). `exit` | Aller présent · B |
+| EXT-08 · Jardin → clôture | Cliquer sur la [sortie à droite](../Resources/Scripts/C/ObjectScripts.c#L314) | Retour près du passage. `yard.back` | À faire · B |
+| EXT-09 · Deux lieux | Inventaire puis Échap ou clic extérieur | Sac personnel puis repos. `inventory`, `inventory.empty` | Vérifier les deux lieux · C |
+| EXT-10 · Jardin | Soulever le tapis à plat | Coin replié, clé révélée. `yard.lift` | À faire · B–C |
+| EXT-11 · Jardin | Prendre la clé visible | Du sol au seul sac actif. `yard.take`, `yard.key` | À faire · B–C |
+| EXT-12 · Jardin | Ouvrir la porte verrouillée sans clé | Refus, serrure et sacs intacts. `yard.locked` | À faire · B |
+| EXT-13 · Jardin | [Déverrouiller avec sa clé](../Resources/Scripts/C/ObjectScripts.c#L428) | Porte ouverte pour tous, clé conservée, arrêt au seuil. `yard.unlock` | À faire · B |
+| EXT-14 · Jardin | Fermer la porte ouverte | Battant fermé, serrure déverrouillée. `yard.close` | À faire · D |
+| EXT-15 · Jardin | Ouvrir la porte déverrouillée | Tout jeune retrouve le seuil. `yard.open` | À faire · D |
+| EXT-16 · Jardin | Examiner la porte ouverte | Réplique puis marche libre. `yard.threshold`. Passage intérieur à raccorder | À faire · B |
+| EXT-17 · Jardin | Ouvrir la boîte | Contenu accessible. `yard.empty` ou `yard.keyInside` | À faire · D |
+| EXT-18 · Jardin | Fermer la boîte | Contenu masqué et inaccessible. `yard.close` | À faire · D |
+| EXT-19 · Jardin | Déposer sa clé dans la boîte ouverte vide | Transfert unique, serrure intacte. `yard.depositKey` | À faire · D |
+| EXT-20 · Jardin | Prendre la clé dans la boîte ouverte | Transfert unique au sac actif. `yard.take` | À faire · D |
+| EXT-21 · Jardin | Lever le fanion bas | Fanion haut pour tous, rabat indépendant. `yard.raise` | À faire · D |
+| EXT-22 · Jardin | Baisser le fanion haut | Fanion bas pour tous. `yard.lower` | À faire · D |
+| EXT-23 · Jardin | Écarter le buisson gauche ou droit | Soubassement visible puis feuilles au repos. `yard.rustle` | À faire · E |
+| EXT-24 · Jardin | Tapoter la grille | Deux coups puis repos, passage intact. `yard.echo` | À faire · E |
+| EXT-25 · Jardin | Sonner hors animation | Bouton relâché après pression, lumière vacillante une fois, voir [EXT-04](#ext-04). `yard.flash` | À faire · E |
+| EXT-26 · Jardin | Examiner chaque cible visible, dont fenêtres, tour, lune, luminaires, mur, marches et clôture | Regard et commentaire propre à la cible. `yard.<cible>.look` pour ces sept détails | À faire · E |
+
+## Événements et passages conditionnels
+
+Accord utilisateur du 24/12/2026 transmis par Bob pour le [lot extérieur élargi](specs/2026-12-24-interactions-cloture-jardin.md). État partagé durant la partie. Les références locales indiquent les raccords à reproduire ou à préciser dans chaque spec.
+
+### EXT-01
+
+**Livraison · ouverte.** Le [premier passage de l’escalier 12 vers 38](../Resources/Scripts/C/ObjectScripts.c#L2723) lance une seule horloge. À l’échéance, la pièce active doit être différente du [jardin 1](../Resources/Scripts/C/ObjectScripts.c#L30) et de la [chambre 26](../Resources/Scripts/C/ObjectScripts.c#L5837). Ed doit être dans sa chambre. Un jeune resté au jardin pendant que le joueur en dirige un autre ailleurs permet la livraison. Sonnerie et apparition unique du colis au jardin, visible aussi depuis la clôture. Transmettre l’événement à [EXT-04](#ext-04). [Événement différé et réessais](../Resources/Scripts/C/Scripts.c#L4576)
+
+| ID | État préparé · à exécuter | Parcours réel · à exécuter |
+|---|---|---|
+| EXT-01 | Horloge simulée. Contrôler avant échéance, jardin actif, chambre active et Ed absent séparément. Lever le blocage avec un jeune au jardin. Une livraison au réessai, aucun doublon au retour ou au rappel tardif | Repasser par l’escalier, attendre dans une pièce bloquante, changer de jeune puis revenir au jardin après le réessai |
+
+### EXT-02
+
+**Colis et timbres · ouverte.** Avant livraison, masquer le colis dans les deux vues et ignorer survol et clic. Après livraison, examiner et retourner le colis au sol. Conserver sa face, étiquette ou dessin, avec les commentaires par jeune (`opening.yard.turn`, `label`, `scribble.<id>` sous le même préfixe). Prendre le colis ou détacher les timbres disponibles au contact. Suivre séparément leurs propriétaires, y compris si Ed récupère le colis. [Colis](../Resources/Scripts/C/ObjectScripts.c#L269) · [Timbres](../Resources/Scripts/C/ObjectScripts.c#L34)
+
+| ID | État préparé · à exécuter | Parcours réel · à exécuter |
+|---|---|---|
+| EXT-02 | Colis absent puis livré, timbres attachés puis retirés. Répéter chaque commande et revenir sur place. Un exemplaire par objet | Après EXT-01, contrôler les sacs, la récupération par Ed et les timbres disponibles pour EXT-03 |
+
+### EXT-03
+
+**Courrier · ouverte.** Au dépôt dans la boîte ouverte, vérifier que le jeune possède l’enveloppe scellée, adressée et affranchie. Refus sans perte si une condition manque. Retirer du sac une seule fois à l’envoi. Raccorder la préparation et la réception chez le destinataire. Délai de réception à préciser. [Envoi](../Resources/Scripts/C/ObjectScripts.c#L360)
+
+| ID | État préparé · à exécuter | Parcours réel · à exécuter |
+|---|---|---|
+| EXT-03 | Boîte fermée, adresse ou timbre manquant, puis envoi valide et répétition | Préparer le courrier, affranchir, poster au jardin et contrôler une seule réception |
+
+### EXT-04
+
+**Réaction d’Ed · ouverte.** Après EXT-01, attendre le contrôle de présence d’Ed en chambre. Répéter la sonnerie si le jardin est hors champ puis déclencher son départ une fois. Au jardin, vérifier la disponibilité du colis avant toute prise. La sonnette manuelle vérifie immédiatement la disponibilité d’Ed et son occupation. [Attente](../Resources/Scripts/C/Scripts.c#L4595) · [Sonnette](../Resources/Scripts/C/ObjectScripts.c#L489) · [Départ](../Resources/Scripts/C/Scripts.c#L3163) · [Arrivée](../Resources/Scripts/C/Scripts.c#L3637)
+
+| ID | État préparé · à exécuter | Parcours réel · à exécuter |
+|---|---|---|
+| EXT-04 | Ed absent puis disponible, occupé ou déjà en route. Simuler un rappel tardif. Une réaction par événement reçu | Suivre Ed de sa chambre au jardin avec puis sans colis disponible. Contrôler aussi les sonneries manuelles pendant le trajet |
+
+### EXT-05
+
+**Grille · ouverte.** Au jardin, ouvrir si le jeune a la force requise ou si les outils ont débloqué la grille pour tous. Refus sans changement sinon. Fermer une grille ouverte. Synchroniser les deux côtés au contact, conserver le déblocage. [Jardin](../Resources/Scripts/C/ObjectScripts.c#L129) · [Sous le manoir](../Resources/Scripts/C/ObjectScripts.c#L6373)
+
+| ID | État préparé · à exécuter | Parcours réel · à exécuter |
+|---|---|---|
+| EXT-05 | Simuler force et outils séparément. Vérifier refus, ouverture et fermeture, une transition par commande acceptée | Acquérir les outils, débloquer et vérifier le passage et les deux faces avec deux jeunes |
+
+## Suivi par scène
+
+Avant chaque spec de scène, consulter l’index, y compris les portes, retours, objets partagés et événements déclenchés ailleurs. Reporter les identifiants concernés dans la spec, relier celle-ci depuis le registre et ajouter les nouvelles scènes à l’index. Conserver les identifiants à chaque révision.
+
+Pour chaque ID, consigner ici le scénario ou le test, la version, la date et le résultat transmis par l’utilisateur, séparément sur état préparé et en parcours réel. Pour une action locale, indiquer « sans objet » si aucun état préparé n’est nécessaire. En cas d’interruption, noter le dernier état atteint, le blocage et le prochain contrôle. Garder la ligne ouverte jusqu’à confirmation humaine du parcours réel.
+
+```mermaid
+flowchart LR
+    A[Index par scène] --> B[Spec avec identifiants]
+    B --> C[Contrôle sur état préparé]
+    C --> D[Raccord des scènes]
+    D --> E[Parcours réel par le joueur]
+    E -->|Résultat confirmé| F[Clôture dans le registre]
+    E -->|Interruption ou échec| A
+```

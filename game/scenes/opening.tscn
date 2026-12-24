@@ -7,6 +7,7 @@
 [ext_resource type="AudioStream" path="res://assets/Intro/selection.wav" id="5"]
 [ext_resource type="FontFile" path="res://assets/fonts/Bungee-Regular.ttf" id="6"]
 [ext_resource type="AudioStream" path="res://assets/Intro/intro_theme.ogg" id="7"]
+[ext_resource type="AudioStream" path="res://assets/Intro/doorbell.ogg" id="8"]
 
 [node name="Opening" type="Control"]
 offset_right = 1900.0
@@ -46,6 +47,9 @@ WalkableFrom = 0.771484375
 [node name="Exterior" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("4")
 volume_db = 0.0
+
+[node name="Doorbell" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("8")
 
 [node name="Selection" type="ColorRect" parent="."]
 offset_right = 1900.0

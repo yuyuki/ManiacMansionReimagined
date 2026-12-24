@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128" viewBox="0 0 512 128">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff591"/><stop offset=".35" stop-color="#ffce19"/>
+      <stop offset=".7" stop-color="#ff9910"/><stop offset="1" stop-color="#b95409"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#210f23" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- key -->
+    <g transform="translate(64 64) rotate(-45)">
+      <path fill="url(#gold)" d="M-65 -6H15V6H-37V19H-46V12H-53V19H-63V6H-65Z"/>
+      <path stroke="#fff299" stroke-width="3" d="M-60 -2H6"/>
+      <rect x="57" y="-6" width="10" height="12" rx="4" fill="url(#gold)"/>
+      <path fill="url(#gold)" fill-rule="evenodd" d="M60 0a24 24 0 1 1-48 0a24 24 0 1 1 48 0M49 0a13 13 0 1 1-26 0a13 13 0 1 1 26 0"/>
+      <path stroke="#fff9bf" stroke-width="3" fill="none" d="M17 -5Q22 -21 38 -20"/>
+      <rect x="4" y="-11" width="10" height="22" rx="4" fill="url(#gold)"/>
+      <rect x="-4" y="-9" width="8" height="18" rx="4" fill="url(#gold)"/>
+    </g>
+    <!-- parcel -->
+    <g transform="translate(128 0)">
+      <path fill="#dc8540" d="M9 35L63 12L119 35V91L63 116L9 91Z"/>
+      <path fill="#ffcc77" d="M9 35L63 12L119 35L63 59Z"/>
+      <path fill="#ad542b" d="M63 59L119 35V91L63 116Z"/>
+      <path stroke="#73221c" stroke-width="13" fill="none" d="M36 101V47L89 24M91 102V47L38 24"/>
+      <path stroke="#fa5443" stroke-width="7" fill="none" d="M36 101V47L89 24M91 102V47L38 24"/>
+    </g>
+    <!-- stamps -->
+    <g transform="translate(256 0) rotate(-12 64 64)">
+      <rect x="17" y="13" width="68" height="83" rx="4" fill="#fff3cd"/>
+      <path fill="#47bccc" d="M26 23H76V86H26Z"/>
+      <rect x="46" y="33" width="68" height="83" rx="4" fill="#fff3cd"/>
+      <path fill="#da4973" stroke-dasharray="3 6" d="M55 43H105V106H55Z"/>
+      <path fill="#ffdf68" stroke-width="2" d="M80 53L86 67L101 68L90 79L93 94L80 86L67 94L70 79L59 68L74 67Z"/>
+    </g>
+    <!-- letter -->
+    <g transform="translate(384 0) rotate(-9 64 64)">
+      <rect x="9" y="26" width="110" height="76" rx="7" fill="#ffe5ab"/>
+      <path fill="#fff0cc" d="M12 99L64 54L116 99Z"/>
+      <path fill="#fff9df" d="M11 30L64 75L117 30Z"/>
+      <circle cx="64" cy="72" r="13" fill="#d7354f"/>
+      <path d="M58 70Q60 64 66 66" fill="none" stroke="#ff9e87"/>
+    </g>
+  </g>
+</svg>

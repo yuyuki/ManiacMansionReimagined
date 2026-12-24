@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<g stroke="#130e26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <g id="inventory">
+    <path d="M20 21V10Q31 4 44 10V21" fill="none" stroke-width="10"/>
+    <path d="M20 21V10Q31 4 44 10V21" fill="none" stroke="#ffca59" stroke-width="4"/>
+    <rect x="5" y="17" width="54" height="40" rx="6" fill="#ac421d"/>
+    <path d="M10 36H53V50L10 53Z" fill="#e17020" stroke="none"/>
+    <path d="M5 31V21Q5 16 11 16H53Q59 16 59 21V31Q32 43 5 31Z" fill="#ffab31"/>
+    <path d="M11 24V21H43" stroke="#fff1a3" fill="none" stroke-width="3"/>
+    <rect x="25" y="31" width="14" height="13" rx="3" fill="#ffdf61"/>
+    <circle cx="32" cy="37" r="2.5" fill="#301631" stroke="none"/>
+  </g>
+  <g id="inspect" transform="translate(64 0)">
+    <path d="M4 32Q28 -9 60 32Q32 72 4 32Z" fill="#fff3d4"/>
+    <path d="M7 29Q30 4 56 29Q29 15 7 29" fill="#d0a6bb" stroke="none"/>
+    <circle cx="32" cy="32" r="17" fill="#44e5d1"/>
+    <path d="M18 29Q32 17 46 30Q33 6 18 29" fill="#117c97" stroke="none"/>
+    <circle cx="33" cy="32" r="10" fill="#130e26" stroke="none"/>
+    <circle cx="27" cy="25" r="5" fill="white" stroke="none"/>
+    <circle cx="40" cy="37" r="2" fill="white" stroke="none"/>
+  </g>
+  <g id="read" transform="translate(128 0)">
+    <path d="M25 35L6 51Q4 58 13 60L30 40" fill="#eb7025"/>
+    <path d="M10 53L21 43" stroke="#ffd559"/>
+    <circle cx="37" cy="26" r="22" fill="#ffb430"/>
+    <circle cx="37" cy="26" r="15" fill="#2688aa" stroke-width="3"/>
+    <path d="M24 28Q35 34 50 22Q50 39 36 39Q27 38 24 28" stroke="none" fill="#64e8dc"/>
+    <path d="M28 25Q29 19 36 17" stroke="white" fill="none"/>
+  </g>
+  <g id="tap" transform="translate(192 0)">
+    <path d="M8 19L14 20M14 6L18 11M34 5L31 10M41 16L36 18" stroke="#ffcb4b" stroke-width="5"/>
+    <path d="M23 52L8 36Q5 26 15 30L20 35V19Q24 10 29 18V29Q32 23 38 28Q44 26 47 32Q56 30 55 41L50 53Z" fill="#fff1d2"/>
+    <path d="M29 29V35M38 29V35M47 32V37" stroke-width="3"/>
+    <path d="M21 51H51V60H21Z" fill="#ffac29"/>
+  </g>
+  <g id="open" transform="translate(0 64)">
+    <path d="M6 57V7H39V57Z" fill="#301d46" stroke="#ffcf83"/>
+    <path d="M5 6L25 14V51L5 59Z" fill="#e96b20"/>
+    <path d="M10 14L19 18V27H10Z" fill="#ffaf3d" stroke="none"/>
+    <circle cx="18" cy="35" r="3" fill="#fff192" stroke="none"/>
+    <path d="M30 26H43V16L61 32L43 48V38H30Z" fill="#58f1d7"/>
+  </g>
+  <g id="close" transform="translate(64 64)">
+    <rect x="4" y="5" width="34" height="54" rx="2" fill="#ffba58"/>
+    <path d="M9 58V11H33V58Z" fill="#c14d1b" stroke-width="3"/>
+    <path d="M13 16H28V26H13ZM13 40H28V53H13Z" fill="#f98323" stroke="none"/>
+    <circle cx="16" cy="33" r="3" fill="#fff192" stroke="none"/>
+    <path d="M61 26H48V16L29 32L48 48V38H61Z" fill="#ffcd49"/>
+  </g>
+  <g id="unlock" transform="translate(128 64)">
+    <path d="M17 33V21C17 4 46 4 46 18" stroke-width="13" fill="none"/>
+    <path d="M17 33V21C17 4 46 4 46 18" stroke-width="6" stroke="#8cefe5" fill="none"/>
+    <rect x="9" y="26" width="46" height="33" rx="6" fill="#ed781c"/>
+    <rect x="12" y="28" width="40" height="23" rx="4" fill="#ffcb43" stroke="none"/>
+    <path d="M16 33H27" stroke="#fff2ab"/>
+    <path d="M29 44A6 6 0 1 1 35 44L37 52H27Z" fill="#130e26" stroke="none"/>
+  </g>
+  <g id="depositKey" transform="translate(192 64)">
+    <path d="M5 37H16V46H48V37H59V57H5Z" fill="#64e4d8"/>
+    <path d="M27 16H57V33H48V25H43V31H35V25H27A12 12 0 1 1 27 16Z" fill="#ffbe30" stroke-width="3"/>
+    <circle cx="15" cy="21" r="5" fill="#241733" stroke="none"/>
+    <path d="M29 19H53" stroke="#fff1a0" stroke-width="2"/>
+  </g>
+  <g id="lift" transform="translate(0 128)">
+    <path d="M4 55L16 39L57 39L48 55Z" fill="#ca5020"/>
+    <path d="M5 55Q26 53 36 28L59 34Q50 56 33 55Z" fill="#ff9850"/>
+    <path d="M33 39L49 43M27 45L42 49" stroke="#ad381e" stroke-width="3"/>
+    <path d="M10 38V21H3L17 4L32 21H23V38Z" fill="#ffda54"/>
+  </g>
+  <g id="raise" transform="translate(64 128)">
+    <path d="M32 4L58 32H43V58H21V32H6Z" fill="#ffce46"/>
+    <path d="M32 8L53 30H41V56H35V26Z" fill="#ed8122" stroke="none"/>
+    <path d="M17 26L28 14M27 34V49" stroke="#fff4af"/>
+  </g>
+  <g id="lower" transform="translate(128 128)">
+    <path d="M32 60L58 32H43V6H21V32H6Z" fill="#ffce46"/>
+    <path d="M32 56L53 34H41V8H35V38Z" fill="#ed8122" stroke="none"/>
+    <path d="M17 38L28 50M27 14V29" stroke="#fff4af"/>
+  </g>
+  <g id="part" transform="translate(192 128)">
+    <path d="M28 58Q4 57 4 38Q21 37 28 58M36 58Q60 57 60 38Q43 37 36 58" fill="#48dda3"/>
+    <path d="M28 58L14 47M36 58L50 47" stroke-width="3"/>
+    <path d="M29 15H19V5L4 22L19 39V29H29ZM35 15H45V5L60 22L45 39V29H35Z" fill="#ffce46" stroke-width="3"/>
+  </g>
+  <g id="send" transform="translate(0 192)">
+    <rect x="4" y="12" width="56" height="41" rx="4" fill="#ffe2a6"/>
+    <path d="M7 49L28 30H36L57 49" stroke="#bd6839" fill="none" stroke-width="3"/>
+    <path d="M5 15L32 36L59 15Q59 11 54 11H10Q5 11 5 15Z" fill="#fff3d4"/>
+    <circle cx="32" cy="35" r="8" fill="#e94039" stroke-width="3"/>
+    <path d="M29 33L32 31" stroke="#ffb374" stroke-width="3"/>
+  </g>
+  <g id="detach" transform="translate(64 192)">
+    <path d="M5 20H43V59H5Z" fill="#d27a34"/>
+    <path d="M6 22L23 40L42 22" fill="#ffbf59" stroke-width="3"/>
+    <path d="M14 9L55 50" stroke="#fff1d2" stroke-dasharray="3 8"/>
+    <g transform="translate(0 2) rotate(13 40 24)">
+      <path d="M23 6H57V42H23Z" fill="#fff1d2" stroke-width="3"/>
+      <path d="M23 6H57V42H23Z" fill="none" stroke-dasharray="1 8"/>
+      <path d="M28 11H52V37H28Z" fill="#e74545" stroke="none"/>
+      <path d="M40 16L43 21L49 22L44 26L45 32L40 29L34 32L35 26L31 22L37 21Z" fill="#ffe695" stroke="none"/>
+    </g>
+  </g>
+  <g id="turn" transform="translate(128 192)">
+    <path d="M31 56C-9 54 -1 -2 44 14L51 4L61 34L29 32L36 24C15 17 10 44 31 48Z" fill="#5bead7"/>
+    <path d="M34 30L55 31L51 16L50 26Z" fill="#15969e" stroke="none"/>
+    <path d="M11 30Q15 15 33 16" fill="none" stroke="#e1fff6"/>
+  </g>
+  <g id="ring" transform="translate(192 192)">
+    <circle cx="32" cy="51" r="9" fill="#ffab31"/>
+    <circle cx="32" cy="10" r="6" fill="#ffca45"/>
+    <path d="M9 49Q8 45 14 39L16 25C18 6 46 6 48 25L50 39Q56 45 55 49Z" fill="#ed781c"/>
+    <path d="M17 40L19 26Q22 10 37 16L41 40Z" fill="#ffcf42" stroke="none"/>
+    <path d="M23 30Q23 22 29 21M15 44H41" stroke="#fff3a4" fill="none"/>
+    <path d="M5 26Q4 16 12 10M59 26Q60 16 52 10" stroke="#fff1d2" fill="none"/>
+  </g>
+</g>
+</svg>
