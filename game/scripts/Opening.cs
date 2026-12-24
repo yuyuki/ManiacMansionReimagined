@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using ManiacMansionReimagined.Animations;
 using ManiacMansionReimagined.Characters;
@@ -83,6 +84,7 @@ public partial class Opening : Control
 
 	public override void _ExitTree()
 	{
+		if (_stage == OpeningStage.Room) CancelCommand();
 		GetViewport().SizeChanged -= Fit;
 		_introTimer.Timeout -= AdvanceIntroduction;
 		_video.Finished -= VideoFinished;
@@ -457,7 +459,7 @@ public partial class Opening : Control
 			_walking = null;
 			NextCue();
 		}
-		if (_stage == OpeningStage.Room) CheckExit();
+		if (_stage == OpeningStage.Room) AdvanceCommand();
 		UpdateDepth();
 	}
 
@@ -482,11 +484,12 @@ public partial class Opening : Control
 	private Control _modal = null!, _wheel = null!;
 	private Panel _bag = null!;
 	private Label _contents = null!, _hover = null!;
-	private readonly List<string>[] _inventory = [new(), new(), new()];
-	private int? _exiting;
+	private OpeningSector _inventoryButton = null!;
 
 	private void SetupInteractions()
 	{
+		_visuals = new YardVisuals(_yard, _fence);
+		RefreshYard();
 		_hover = Caption(this, 0, 29);
 		_hover.Name = "Target";
 		_hover.Size = new Vector2(320, 52);
@@ -495,6 +498,7 @@ public partial class Opening : Control
 		_fence.GuiInput += input => RoomInput(_fence, input);
 		_yard.GuiInput += input => RoomInput(_yard, input);
 		_fence.MouseExited += _hover.Hide;
+		_yard.MouseExited += _hover.Hide;
 
 		_modal = new Control { Name = "Modal", Size = Size, Visible = false, ZIndex = 100 };
 		AddChild(_modal);
@@ -508,19 +512,7 @@ public partial class Opening : Control
 		};
 		_wheel = new Control { Name = "Wheel", Size = new Vector2(440, 440), MouseFilter = MouseFilterEnum.Ignore };
 		_modal.AddChild(_wheel);
-		AddSector("Read", "read", false, () =>
-		{
-			_modal.Hide();
-			Say(_party[_active], TextFor("sign.warning"));
-		});
-		AddSector("Inventory", "inventory", true, () =>
-		{
-			_wheel.Hide();
-			_contents.Text = _inventory[_active].Count == 0
-				? string.Format(TextFor("inventory.empty"), TextFor(_team[_active]))
-				: string.Join(", ", _inventory[_active]);
-			_bag.Show();
-		});
+		_inventoryButton = AddSector("Inventory", "inventory", true, ShowInventory);
 		_bag = new Panel { Name = "Bag", Position = new Vector2(590, 402), Size = new Vector2(720, 220),
 			MouseFilter = MouseFilterEnum.Stop };
 		_modal.AddChild(_bag);
@@ -528,12 +520,39 @@ public partial class Opening : Control
 		style.SetBorderWidthAll(5);
 		style.SetCornerRadiusAll(30);
 		_bag.AddThemeStyleboxOverride("panel", style);
-		_contents = Caption(_bag, 78, 35);
+		_contents = Caption(_bag, 25, 30);
 		_contents.Name = "Contents";
-		_contents.Size = new Vector2(720, 68);
+		_contents.Size = new Vector2(700, 110);
+		_contents.Position = new Vector2(10, 25);
+		_contents.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+		_detach = MakeButton(_bag, "Detach", 30, 144, 320, 60, () =>
+		{
+			_entrance.Mail.Apply("detach", _active);
+			RefreshYard();
+			ShowInventory();
+		});
+		_detach.Text = TextFor("yard.detach");
+		_stamp = MakeButton(_bag, "Stamp", 370, 144, 320, 60, () =>
+		{
+			_entrance.Mail.AffixStamp(_active);
+			ShowInventory();
+		});
+		_stamp.Text = TextFor("yard.stamp");
 	}
 
-	private void AddSector(string name, string key, bool inventory, Action choose)
+	private void ShowInventory()
+	{
+		_wheel.Hide();
+		var items = _entrance.Bag(_active).Select(item => TextFor($"yard.{item}")).ToArray();
+		_contents.Text = items.Length == 0
+			? string.Format(TextFor("inventory.empty"), TextFor(_team[_active]))
+			: string.Format(TextFor("inventory.full"), TextFor(_team[_active]), string.Join(", ", items));
+		_detach.Visible = _entrance.Mail.CanDetach(_active);
+		_stamp.Visible = _entrance.Mail.CanStamp(_active);
+		_bag.Show();
+	}
+
+	private OpeningSector AddSector(string name, string key, bool inventory, Action choose)
 	{
 		var button = new OpeningSector { Name = name, Inventory = inventory };
 		_wheel.AddChild(button);
@@ -543,72 +562,115 @@ public partial class Opening : Control
 		label.Text = TextFor(key);
 		button.Pressed += () =>
 		{
-			if (_wheel.IsVisibleInTree() && _fence.Visible) choose();
+			if (button.IsVisibleInTree()) choose();
 		};
+		return button;
+	}
+
+	private void ShowWheel(Vector2 center, YardDetails target)
+	{
+		CancelCommand();
+		_hover.Hide();
+		foreach (Node child in _wheel.GetChildren())
+		{
+			if (child == _inventoryButton) continue;
+			_wheel.RemoveChild(child);
+			child.QueueFree();
+		}
+		if (target.Id == "sign")
+			AddSector("Read", "read", false, () => Choose(target, "read"));
+		else
+		{
+			var verbs = _entrance.Choices(target.Id, _active).ToArray();
+			for (int i = 0; i < verbs.Length; i++)
+			{
+				string verb = verbs[i];
+				string name = char.ToUpperInvariant(verb[0]) + verb[1..];
+				if (verbs.Length == 1)
+					AddSector(name, $"yard.{verb}", false, () => Choose(target, verb));
+				else
+				{
+					var button = MakeButton(_wheel, name, 234, 220 - 40 * verbs.Length + 80 * i, 204, 74,
+						() => Choose(target, verb));
+					button.AddThemeFontSizeOverride("font_size", 22);
+					button.Text = TextFor($"yard.{verb}");
+					button.FocusMode = FocusModeEnum.None;
+				}
+			}
+		}
+		_wheel.Position = (center - _wheel.Size / 2).Clamp(Vector2.One * 12, Size - _wheel.Size - Vector2.One * 12);
+		_bag.Hide();
+		_wheel.Show();
+		_modal.Show();
 	}
 
 	private void RoomInput(RoomView room, InputEvent input)
 	{
-		if (_stage != OpeningStage.Room || !room.Visible || _modal.Visible || _exiting.HasValue
-			|| input is not InputEventMouse mouse) return;
+		if (_stage != OpeningStage.Room || !room.Visible || _modal.Visible || _exiting
+			|| _playing || input is not InputEventMouse mouse) return;
 		var point = mouse.Position;
-		bool sign = room == _fence && OpeningFence.Sign.HasPoint(point);
-		bool exit = room == _fence && OpeningFence.Gate.HasPoint(point);
+		YardDetails? hit = null;
+		if (room == _fence)
+		{
+			if (OpeningFence.Sign.HasPoint(point)) hit = new("sign", OpeningFence.Sign.GetCenter());
+			else if (OpeningFence.Gate.HasPoint(point)) hit = new("exit", point);
+		}
+		else if (room.Projection().TryMapClick(point.X, point.Y, out var x, out var y))
+			hit = YardDetails.Hit(new(x, y), _entrance);
+
 		if (input is InputEventMouseMotion)
 		{
-			_hover.Visible = sign || exit;
-			if (_hover.Visible)
+			_hover.Visible = hit.HasValue;
+			if (hit is { } hovered)
 			{
-				_hover.Position = room.Position + point - new Vector2(160, 68);
-				_hover.Text = TextFor(sign ? "sign" : "exit");
+				_hover.Text = TextFor(room == _fence ? hovered.Id : $"yard.{hovered.Id}");
+				_hover.Position = (room.Position + point - new Vector2(160, 68)).Clamp(Vector2.Zero, Size - _hover.Size);
 			}
 			return;
 		}
 		if (input is not InputEventMouseButton { Pressed: true } click) return;
-		var actor = _party[_active];
-		if (sign)
+		if (click.ButtonIndex == MouseButton.Right && hit is { } target)
+			ShowWheel(room.Position + point, target);
+		else if (click.ButtonIndex == MouseButton.Left && hit?.Id is "exit" or "back")
 		{
-			if (click.ButtonIndex != MouseButton.Right) return;
-			Silence();
-			actor.CancelPlayback();
+			CancelCommand();
 			_hover.Hide();
-			_wheel.Position = (room.Position + point - _wheel.Size / 2).Clamp(Vector2.One * 12, Size - _wheel.Size - Vector2.One * 12);
-			_bag.Hide();
-			_wheel.Show();
-			_modal.Show();
+			var gate = room == _fence ? new Vector2(1530, 815) : new Vector2(1590, 866);
+			Walk(gate, CrossGate);
+			_exiting = _arrival != null;
 		}
-		else if (click.ButtonIndex == MouseButton.Left && (exit || room.IsGround(point)))
+		else if (click.ButtonIndex == MouseButton.Left && !hit.HasValue &&
+			(room.IsGround(point) || room == _yard && point.Y >= 790))
 		{
-			Silence();
-			if (exit)
-			{
-				_hover.Hide();
-				if (actor.TryMoveTo(new Vector2(1530, 815))) _exiting = _active;
-			}
-			else actor.TryMoveTo(point.Clamp(new Vector2(55, 810), new Vector2(1765, 996)));
+			CancelCommand();
+			var destination = point.Clamp(new(55, 810), new(1765, 996));
+			if (room == _yard) Approach(destination, null);
+			else _party[_active].TryMoveTo(destination);
 		}
 		else return;
 		room.AcceptEvent();
 	}
 
-	private void CheckExit()
+	private void CrossGate()
 	{
-		if (_exiting is not int slot || _party[slot].IsMoving) return;
-		_exiting = null;
-		var actor = _party[slot];
-		actor.Reparent(_yard.GetNode<Node2D>("Party"), false);
-		Place(actor, _yard, new Vector2(1590, 866), Orientation.Left);
-		Activate(slot);
+		_exiting = false;
+		var actor = _party[_active];
+		bool entering = _fence.Visible;
+		var room = entering ? _yard : _fence;
+		actor.Reparent(room.GetNode<Node2D>("Party"), false);
+		Place(actor, room, entering ? new(1590, 866) : new(1530, 815), entering ? Orientation.Left : Orientation.Right);
+		Activate(_active);
 	}
 
 	private void Activate(int slot)
 	{
-		if (_stage != OpeningStage.Room || _modal.Visible || _exiting.HasValue)
+		if (_stage != OpeningStage.Room || _modal.Visible || _exiting)
 		{
 			_slots[slot].SetPressedNoSignal(slot == _active);
 			return;
 		}
-		Silence();
+		if (_stage == OpeningStage.Room && (_arrival != null || _playing || _speaker != null))
+			CancelCommand();
 		_hover.Hide();
 		_active = slot;
 		_fence.Visible = _fence.IsAncestorOf(_party[slot]);
