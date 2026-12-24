@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using ManiacMansionReimagined.Animations;
 using ManiacMansionReimagined.Characters;
 using ManiacMansionReimagined.Rooms;
 using Orientation = ManiacMansionReimagined.Animations.Orientation;
@@ -10,10 +11,15 @@ namespace ManiacMansionReimagined;
 
 public partial class Opening : Control
 {
+	private enum OpeningStage { Selection, Card, Video, Credits, Remake, IntroTitle, Briefing, Room }
+	private static readonly string[] Credits = ["production", "design", "programming", "art", "sound", "music"];
+	private Tween? _scroll;
+
 	private static readonly string[] Cast = ["dave", "razor", "bernard", "wendy", "jeff", "michael", "syd"];
 	private const int PartySize = 3;
-	private readonly List<string> _team = new();
+	private readonly List<string> _team = new() { Cast[0] };
 	private readonly Dictionary<string, Button> _cards = new();
+	private readonly Dictionary<string, Button> _biographyButtons = new();
 	private readonly Dictionary<string, CharacterView> _actors = new();
 	private readonly List<Button> _slots = new();
 	private readonly List<CharacterView> _party = new(PartySize);
@@ -22,9 +28,21 @@ public partial class Opening : Control
 	private Button _language = null!;
 	private Label _title = null!;
 	private Label _hint = null!;
+	private Label _biography = null!;
+	private string _biographyId = Cast[0];
+	private AudioStreamPlayer _selectionSound = null!;
 	private Control _selection = null!;
 	private Control _intro = null!;
 	private VideoStreamPlayer _video = null!;
+	private AudioStreamPlayer _themeMusic = null!;
+	private Timer _introTimer = null!;
+	private Label _introCard = null!;
+	private Control _credits = null!;
+	private Control _remake = null!;
+	private Label _introTitle = null!;
+	private Label _subtitle = null!;
+	private Button _skip = null!;
+	private OpeningStage _stage = OpeningStage.Selection;
 	private bool _english;
 	private int _active;
 
@@ -33,25 +51,45 @@ public partial class Opening : Control
 		SetProcess(false);
 		ProcessPriority = 1; // Sort after CharacterView has moved the feet.
 		_selection = GetNode<Control>("Selection");
-		_selection.Hide();
 		_intro = GetNode<Control>("Intro");
 		_video = GetNode<VideoStreamPlayer>("Intro/Video");
+		_themeMusic = GetNode<AudioStreamPlayer>("Intro/ThemeMusic");
+		_introTimer = GetNode<Timer>("Intro/StageTimer");
+		_introCard = Caption(_intro, 455, 62);
+		_introCard.Name = "Card";
+		_credits = GetNode<Control>("Intro/Credits");
+		var original = Caption(_credits, 0, 60);
+		original.Name = "Heading";
+		original.Modulate = new Color("ffcd59");
+		for (int i = 0; i < Credits.Length; i++)
+			Caption(_credits, (i + 1) * 130, 44).Name = Credits[i];
+		_remake = GetNode<Control>("Intro/Remake");
+		var remakeHeading = Caption(_remake, 398, 60);
+		remakeHeading.Name = "Heading";
+		remakeHeading.Modulate = new Color("63efde");
+		Caption(_remake, 528, 44).Name = "Developer";
+		_introTitle = Caption(_intro, 405, 126);
+		_introTitle.Name = "Title";
+		_introTitle.Modulate = new Color("ffcd59");
+		_subtitle = GetNode<Label>("Intro/Subtitle");
 		_strings = LoadLanguage();
 		GetViewport().SizeChanged += Fit;
 		Fit();
-		var skip = MakeButton(_intro, "Skip", 1610, 920, 225, 62, ShowSelection);
-		skip.Text = TextFor("skip");
-		const string path = "res://assets/Intro/opening.ogv";
-		if (ResourceLoader.Exists(path))
-		{
-			_video.Stream = GD.Load<VideoStream>(path);
-			_video.Finished += ShowSelection;
-			_video.Play();
-		}
-		if (!_video.IsPlaying()) ShowSelection();
+		_skip = MakeButton(_intro, "Skip", 1610, 920, 225, 62, FinishIntroduction);
+		_introTimer.Timeout += AdvanceIntroduction;
+		_video.Finished += VideoFinished;
+		ShowSelection();
 	}
 
-	public override void _ExitTree() => GetViewport().SizeChanged -= Fit;
+	public override void _ExitTree()
+	{
+		GetViewport().SizeChanged -= Fit;
+		_introTimer.Timeout -= AdvanceIntroduction;
+		_video.Finished -= VideoFinished;
+		_introTimer.Stop();
+		_video.Stop();
+		_themeMusic.Stop();
+	}
 
 	private void Fit()
 	{
@@ -60,11 +98,33 @@ public partial class Opening : Control
 		Position = (area - Size * Scale) / 2;
 	}
 
+	public override void _Input(InputEvent @event)
+	{
+		if (@event is not InputEventKey { Pressed: true, Keycode: Key.Escape } key) return;
+		if (_stage == OpeningStage.Selection || (_stage == OpeningStage.Room && !_modal.Visible)) return;
+		GetViewport().SetInputAsHandled();
+		if (key.Echo) return;
+		if (_stage == OpeningStage.Briefing) FinishBriefing();
+		else if (_stage == OpeningStage.Room) _modal.Hide();
+			else SkipIntroductionStage();
+	}
+
+		private void SkipIntroductionStage()
+		{
+			switch (_stage)
+			{
+				case OpeningStage.Card: PlayIntroductionVideo(); break;
+				case OpeningStage.Video: ShowCredits(); break;
+				case OpeningStage.Credits:
+				case OpeningStage.Remake: ShowTitle(); break;
+				case OpeningStage.IntroTitle: FinishIntroduction(); break;
+			}
+		}
+
 	public override void _UnhandledKeyInput(InputEvent @event)
 	{
 		if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
-		if (_intro.Visible && key.Keycode is Key.Escape or Key.Space) ShowSelection();
-		else if (_slots.Count == PartySize && key.Keycode is >= Key.Key1 and <= Key.Key3)
+		if (_stage == OpeningStage.Room && _slots.Count == PartySize && key.Keycode is >= Key.Key1 and <= Key.Key3)
 			Activate((int)key.Keycode - (int)Key.Key1);
 		else return;
 		GetViewport().SetInputAsHandled();
@@ -72,13 +132,13 @@ public partial class Opening : Control
 
 	private void ShowSelection()
 	{
-		if (!_intro.Visible) return;
 		_intro.Hide();
-		_video.Stop();
-		_video.Stream = null;
 		_selection.Show();
+		_selectionSound = _selection.GetNode<AudioStreamPlayer>("SelectionSound");
 		_title = Caption(_selection, 83, 55);
 		_hint = Caption(_selection, 166, 29);
+		_biography = Caption(_selection, 832, 28);
+		_biography.Name = "Biography";
 		_language = MakeButton(_selection, "Language", 1640, 55, 180, 60, () =>
 		{
 			_english = !_english;
@@ -103,8 +163,13 @@ public partial class Opening : Control
 			if (!actor.InitializeStationary(Orientation.Front))
 				throw new InvalidOperationException($"Missing front pose for {id}");
 			_actors.Add(id, actor);
+			_biographyButtons.Add(id, MakeButton(_selection, $"Bio_{id}", 83 + i * 250, 770, 234, 48, () =>
+			{
+				_biographyId = id;
+				RefreshBiography();
+			}));
 		}
-		_start = MakeButton(_selection, "Start", 720, 845, 460, 92, StartGame);
+		_start = MakeButton(_selection, "Start", 720, 904, 460, 86, StartGame);
 		Refresh();
 	}
 
@@ -115,7 +180,14 @@ public partial class Opening : Control
 
 	private void Toggle(string id)
 	{
-		if (!_team.Remove(id) && _team.Count < PartySize) _team.Add(id);
+		if (!_selection.Visible || id == Cast[0] || !_cards.ContainsKey(id)) return;
+		if (!_team.Remove(id))
+		{
+			if (_team.Count == PartySize) return;
+			_team.Add(id);
+		}
+		_biographyId = id;
+		_selectionSound.Play();
 		Refresh();
 	}
 
@@ -125,23 +197,167 @@ public partial class Opening : Control
 		_hint.Text = TextFor("hint");
 		_language.Text = TextFor("language");
 		_start.Disabled = _team.Count != PartySize;
-		_start.Text = $"{TextFor("start")}    {_team.Count} / {PartySize}";
+		_start.Text = $"{TextFor("start")}    {_team.Count - 1} / {PartySize - 1}";
 		foreach (var (id, card) in _cards)
 		{
 			int index = _team.IndexOf(id);
-			card.Disabled = index < 0 && _team.Count == PartySize;
+			card.Disabled = id == Cast[0] || (index < 0 && _team.Count == PartySize);
 			card.SetPressedNoSignal(index >= 0);
 			card.Text = index < 0 ? TextFor(id) : $"{index + 1}   {TextFor(id)}";
+			_biographyButtons[id].Text = TextFor("biography");
 		}
+		RefreshBiography();
 	}
+
+	private void RefreshBiography() => _biography.Text = TextFor($"bio.{_biographyId}");
 
 	private void StartGame()
 	{
-		if (_team.Count != PartySize || !_selection.Visible) return;
-		var yard = GetNode<RoomView>("Yard");
-		var field = new Node2D { Name = "Party" };
-		yard.AddChild(field);
-		var projection = yard.Projection();
+		if (_stage != OpeningStage.Selection || _team.Count != PartySize) return;
+		_selectionSound.Stop();
+		_selection.Hide();
+		_skip.Text = TextFor("skip");
+		_introCard.Text = TextFor("intro.card");
+		_introTitle.Text = TextFor("intro.title");
+		_subtitle.Text = TextFor("intro.subtitle");
+		_credits.GetNode<Label>("Heading").Text = TextFor("intro.original");
+		_remake.GetNode<Label>("Heading").Text = TextFor("intro.remake");
+		_remake.GetNode<Label>("Developer").Text = TextFor("intro.developer");
+		foreach (var key in Credits)
+			_credits.GetNode<Label>(key).Text = TextFor($"intro.credit.{key}");
+		_intro.Show();
+		SetIntroStage(OpeningStage.Card);
+		_introTimer.Start(3);
+	}
+
+	private void SetIntroStage(OpeningStage stage)
+	{
+		_stage = stage;
+		_introCard.Visible = stage == OpeningStage.Card;
+		_video.Visible = stage == OpeningStage.Video;
+		_credits.Visible = stage == OpeningStage.Credits;
+		_remake.Visible = stage == OpeningStage.Remake;
+		_introTitle.Visible = stage == OpeningStage.IntroTitle;
+		_subtitle.Hide();
+	}
+
+	private void AdvanceIntroduction()
+	{
+		switch (_stage)
+		{
+			case OpeningStage.Card: PlayIntroductionVideo(); break;
+			case OpeningStage.Video: ShowCredits(); break;
+			case OpeningStage.Credits:
+				_scroll = null;
+				SetIntroStage(OpeningStage.Remake);
+				_introTimer.Start(5);
+				break;
+			case OpeningStage.Remake: ShowTitle(); break;
+		}
+	}
+
+	private void ShowTitle()
+	{
+		_introTimer.Stop();
+		_scroll?.Kill();
+		// The centered title label spans the viewport. Align to the text itself.
+		var width = _introTitle.GetThemeFont("font").GetStringSize(_introTitle.Text,
+			fontSize: _introTitle.GetThemeFontSize("font_size")).X;
+		var left = (Size.X - width) / 2;
+		_subtitle.Size = new Vector2(width, _subtitle.Size.Y);
+		var below = _introTitle.Position.Y + Math.Max(_introTitle.Size.Y, _introTitle.GetCombinedMinimumSize().Y) + 10;
+		_subtitle.Position = new Vector2(left + Size.X, below);
+		_introTitle.Position = new Vector2(Size.X, _introTitle.Position.Y);
+		SetIntroStage(OpeningStage.IntroTitle);
+		_scroll = CreateTween();
+		SlideIn(_scroll, _introTitle, 0);
+		_scroll.TweenCallback(Callable.From(_subtitle.Show));
+		SlideIn(_scroll, _subtitle, left);
+		_scroll.TweenProperty(_themeMusic, "volume_linear", 0f, 2);
+		_scroll.TweenCallback(Callable.From(FinishIntroduction));
+	}
+
+	private static void SlideIn(Tween tween, Label label, float x) =>
+		tween.TweenProperty(label, "position:x", x, 2.5).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+
+	private void PlayIntroductionVideo()
+	{
+		SetIntroStage(OpeningStage.Video);
+		const string path = "res://assets/Intro/opening.ogv";
+		_video.Stream = ResourceLoader.Exists(path) ? GD.Load<VideoStream>(path) : null;
+		if (_video.Stream != null) _video.Play();
+		if (_video.IsPlaying()) _introTimer.Start(20); // Fallback for an interrupted video decoder.
+		else ShowCredits();
+	}
+
+	private void VideoFinished() => ShowCredits();
+
+	private void ShowCredits()
+	{
+		if (_stage != OpeningStage.Video) return;
+		_introTimer.Stop();
+		_credits.Position = new Vector2(0, Size.Y);
+		SetIntroStage(OpeningStage.Credits);
+		_video.Stop();
+		_video.Stream = null;
+		_themeMusic.Play();
+		_scroll = CreateTween();
+		_scroll.TweenProperty(_credits, "position:y", -_credits.Size.Y, 20);
+		_scroll.TweenCallback(Callable.From(AdvanceIntroduction));
+	}
+
+	private void FinishIntroduction()
+	{
+		if (!_intro.Visible) return;
+		SetIntroStage(OpeningStage.Briefing);
+		_scroll?.Kill();
+		_introTimer.Stop();
+		_themeMusic.Stop();
+		_video.Stop();
+		_video.Stream = null;
+		_intro.Hide();
+		EnterFirstRoom();
+	}
+
+	private RoomView _fence = null!, _yard = null!;
+	private Label _speech = null!, _help = null!;
+	private Button _skipBriefing = null!;
+	private Queue<OpeningBriefing.Cue> _cues = null!;
+	private CharacterView? _walking, _speaker;
+	private double _lineTime;
+
+	private static Vector2 Mark(int slot) => new(570 + slot * 205, 915);
+
+	private static void Place(CharacterView actor, RoomView room, Vector2 feet, Orientation facing)
+	{
+		var projection = room.Projection();
+		if (!projection.TryMapClick(feet.X, feet.Y, out var x, out var y)
+			|| !actor.Initialize(x, y, actorScale: room.ActorScale, walkRate: room.WalkRate))
+			throw new InvalidOperationException($"Cannot place {actor.Name} in {room.Name}");
+		actor.SetProjection(projection);
+		Face(actor, facing);
+	}
+
+	private static void Face(CharacterView actor, Orientation facing)
+	{
+		actor.CancelPlayback();
+		if (actor.PlayClip("idle", facing, AnimationPriority.Idle, ClipFallback.Refuse) != ClipRequestResult.Played)
+			throw new InvalidOperationException($"Missing {facing} idle for {actor.Name}");
+	}
+
+	private void EnterFirstRoom()
+	{
+		_yard = GetNode<RoomView>("Yard");
+		_fence = GetNode<RoomView>("Fence");
+		_yard.Hide();
+		_fence.Show();
+		var field = _fence.GetNode<Node2D>("Party");
+		var rail = new OpeningFence { Name = "Railing" };
+		_fence.AddChild(rail);
+		_fence.MoveChild(rail, 0);
+		var exterior = GetNode<AudioStreamPlayer>("Exterior");
+		exterior.Finished += () => exterior.Play();
+		exterior.Play();
 		for (int i = 0; i < PartySize; i++)
 		{
 			int slot = i;
@@ -149,41 +365,101 @@ public partial class Opening : Control
 			var actor = _actors[id];
 			actor.Reparent(field, false);
 			actor.Name = id;
-			if (!projection.TryMapClick(315 + i * 150, 915, out var x, out var y)
-				|| !actor.Initialize(x, y, actorScale: yard.ActorScale, walkRate: yard.WalkRate))
-				throw new InvalidOperationException($"Missing walk clips for {id}");
-			actor.SetProjection(projection);
+			Place(actor, _fence, Mark(i), i == 0 ? Orientation.Right : Orientation.Left);
 			_party.Add(actor);
 			var button = MakeButton(this, $"Slot{i}", 70 + 250 * i, 42, 235, 68, () => Activate(slot));
 			button.Text = $"{i + 1}   {TextFor(id)}";
 			button.ToggleMode = true;
+			button.Hide();
 			_slots.Add(button);
 		}
-		UpdateDepth();
-		SetProcess(true);
-		_selection.Hide();
 		_selection.QueueFree();
 		_cards.Clear();
+		_biographyButtons.Clear();
 		foreach (var id in Cast)
 			if (!_team.Contains(id)) _actors.Remove(id);
-		Activate(0);
-		var help = Caption(this, 55, 25);
-		help.Position = new Vector2(915, 55);
-		help.Size = new Vector2(940, 48);
-		help.Text = TextFor("walk");
-		yard.GuiInput += input =>
-		{
-			if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click
-				&& click.Position.Y >= 790)
-			{
-				var feet = click.Position.Clamp(new Vector2(55, 810), new Vector2(1765, 996));
-				_party[_active].TryMoveTo(feet);
-				yard.AcceptEvent();
-			}
-		};
+		_help = Caption(this, 55, 25);
+		_help.Position = new Vector2(865, 55);
+		_help.Size = new Vector2(990, 48);
+		_speech = Caption(this, 155, 38);
+		_speech.Name = "Speech";
+		_speech.Position = new Vector2(160, 155);
+		_speech.Size = new Vector2(1580, 170);
+		_speech.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+		_speech.ZIndex = 64;
+		_skipBriefing = MakeButton(this, "SkipBriefing", 1610, 42, 225, 62, FinishBriefing);
+		_skipBriefing.Text = TextFor("skip");
+		_cues = new(OpeningBriefing.Sequence(new HashSet<string>(_team)));
+		UpdateDepth();
+		SetProcess(true);
+		NextCue();
 	}
 
-	public override void _Process(double delta) => UpdateDepth();
+	private void NextCue()
+	{
+		if (!_cues.TryDequeue(out var cue))
+		{
+			FinishBriefing();
+			return;
+		}
+		var actor = _actors[cue.Actor];
+		if (cue.Line != null)
+		{
+			Face(actor, cue.Actor == "dave" ? Orientation.Right : Orientation.Left);
+			Say(actor, TextFor($"brief.{cue.Line}"));
+			return;
+		}
+		var feet = Mark(_team.IndexOf(cue.Actor)) + new Vector2(cue.Offset, 0);
+		if (!actor.TryMoveTo(feet)) throw new InvalidOperationException($"Missing walk for {cue.Actor}");
+		_walking = actor;
+	}
+
+	private void Say(CharacterView actor, string text)
+	{
+		Silence();
+		_speaker = actor;
+		_speech.Text = string.Format(TextFor("line"), TextFor(actor.Name.ToString()), text);
+		_speech.Show();
+		_lineTime = Math.Max(1.6, 0.8 + text.Length / 17.0);
+		actor.BeginDialogue(text);
+	}
+
+	private void Silence()
+	{
+		if (_speaker?.CurrentLine is { } line) _speaker.EndDialogue(line);
+		_speaker = null;
+		_speech.Hide();
+	}
+
+	private void FinishBriefing()
+	{
+		if (_stage != OpeningStage.Briefing) return;
+		_stage = OpeningStage.Room;
+		Silence();
+		_skipBriefing.Hide();
+		_walking = null;
+		_cues.Clear();
+		for (int i = 0; i < PartySize; i++)
+		{
+			Place(_party[i], _fence, Mark(i), Orientation.Front);
+			_slots[i].Show();
+		}
+		SetupInteractions();
+		Activate(0);
+	}
+
+	public override void _Process(double delta)
+	{
+		if (_speaker != null && (_lineTime -= delta) <= 0) Silence();
+		if (_stage == OpeningStage.Briefing && _speaker == null && _walking?.IsMoving != true)
+		{
+			if (_walking != null) Face(_walking, _walking == _party[0] ? Orientation.Right : Orientation.Left);
+			_walking = null;
+			NextCue();
+		}
+		if (_stage == OpeningStage.Room) CheckExit();
+		UpdateDepth();
+	}
 
 	private void UpdateDepth()
 	{
@@ -203,9 +479,141 @@ public partial class Opening : Control
 		}
 	}
 
+	private Control _modal = null!, _wheel = null!;
+	private Panel _bag = null!;
+	private Label _contents = null!, _hover = null!;
+	private readonly List<string>[] _inventory = [new(), new(), new()];
+	private int? _exiting;
+
+	private void SetupInteractions()
+	{
+		_hover = Caption(this, 0, 29);
+		_hover.Name = "Target";
+		_hover.Size = new Vector2(320, 52);
+		_hover.ZIndex = 65;
+		_hover.Hide();
+		_fence.GuiInput += input => RoomInput(_fence, input);
+		_yard.GuiInput += input => RoomInput(_yard, input);
+		_fence.MouseExited += _hover.Hide;
+
+		_modal = new Control { Name = "Modal", Size = Size, Visible = false, ZIndex = 100 };
+		AddChild(_modal);
+		_modal.GuiInput += input =>
+		{
+			if (input is InputEventMouseButton { Pressed: true })
+			{
+				_modal.AcceptEvent();
+				_modal.Hide();
+			}
+		};
+		_wheel = new Control { Name = "Wheel", Size = new Vector2(440, 440), MouseFilter = MouseFilterEnum.Ignore };
+		_modal.AddChild(_wheel);
+		AddSector("Read", "read", false, () =>
+		{
+			_modal.Hide();
+			Say(_party[_active], TextFor("sign.warning"));
+		});
+		AddSector("Inventory", "inventory", true, () =>
+		{
+			_wheel.Hide();
+			_contents.Text = _inventory[_active].Count == 0
+				? string.Format(TextFor("inventory.empty"), TextFor(_team[_active]))
+				: string.Join(", ", _inventory[_active]);
+			_bag.Show();
+		});
+		_bag = new Panel { Name = "Bag", Position = new Vector2(590, 402), Size = new Vector2(720, 220),
+			MouseFilter = MouseFilterEnum.Stop };
+		_modal.AddChild(_bag);
+		var style = new StyleBoxFlat { BgColor = new Color("20163cf7"), BorderColor = new Color("c29cfa") };
+		style.SetBorderWidthAll(5);
+		style.SetCornerRadiusAll(30);
+		_bag.AddThemeStyleboxOverride("panel", style);
+		_contents = Caption(_bag, 78, 35);
+		_contents.Name = "Contents";
+		_contents.Size = new Vector2(720, 68);
+	}
+
+	private void AddSector(string name, string key, bool inventory, Action choose)
+	{
+		var button = new OpeningSector { Name = name, Inventory = inventory };
+		_wheel.AddChild(button);
+		var label = Caption(button, 239, 24);
+		label.Size = new Vector2(170, 45);
+		label.Position = new Vector2(inventory ? 8 : 262, 239);
+		label.Text = TextFor(key);
+		button.Pressed += () =>
+		{
+			if (_wheel.IsVisibleInTree() && _fence.Visible) choose();
+		};
+	}
+
+	private void RoomInput(RoomView room, InputEvent input)
+	{
+		if (_stage != OpeningStage.Room || !room.Visible || _modal.Visible || _exiting.HasValue
+			|| input is not InputEventMouse mouse) return;
+		var point = mouse.Position;
+		bool sign = room == _fence && OpeningFence.Sign.HasPoint(point);
+		bool exit = room == _fence && OpeningFence.Gate.HasPoint(point);
+		if (input is InputEventMouseMotion)
+		{
+			_hover.Visible = sign || exit;
+			if (_hover.Visible)
+			{
+				_hover.Position = room.Position + point - new Vector2(160, 68);
+				_hover.Text = TextFor(sign ? "sign" : "exit");
+			}
+			return;
+		}
+		if (input is not InputEventMouseButton { Pressed: true } click) return;
+		var actor = _party[_active];
+		if (sign)
+		{
+			if (click.ButtonIndex != MouseButton.Right) return;
+			Silence();
+			actor.CancelPlayback();
+			_hover.Hide();
+			_wheel.Position = (room.Position + point - _wheel.Size / 2).Clamp(Vector2.One * 12, Size - _wheel.Size - Vector2.One * 12);
+			_bag.Hide();
+			_wheel.Show();
+			_modal.Show();
+		}
+		else if (click.ButtonIndex == MouseButton.Left && (exit || room.IsGround(point)))
+		{
+			Silence();
+			if (exit)
+			{
+				_hover.Hide();
+				if (actor.TryMoveTo(new Vector2(1530, 815))) _exiting = _active;
+			}
+			else actor.TryMoveTo(point.Clamp(new Vector2(55, 810), new Vector2(1765, 996)));
+		}
+		else return;
+		room.AcceptEvent();
+	}
+
+	private void CheckExit()
+	{
+		if (_exiting is not int slot || _party[slot].IsMoving) return;
+		_exiting = null;
+		var actor = _party[slot];
+		actor.Reparent(_yard.GetNode<Node2D>("Party"), false);
+		Place(actor, _yard, new Vector2(1590, 866), Orientation.Left);
+		Activate(slot);
+	}
+
 	private void Activate(int slot)
 	{
+		if (_stage != OpeningStage.Room || _modal.Visible || _exiting.HasValue)
+		{
+			_slots[slot].SetPressedNoSignal(slot == _active);
+			return;
+		}
+		Silence();
+		_hover.Hide();
 		_active = slot;
+		_fence.Visible = _fence.IsAncestorOf(_party[slot]);
+		_yard.Visible = !_fence.Visible;
+		_help.Text = TextFor(_fence.Visible ? "fence.help" : "walk");
 		for (int i = 0; i < _slots.Count; i++) _slots[i].SetPressedNoSignal(i == slot);
 	}
 

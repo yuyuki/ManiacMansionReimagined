@@ -13,6 +13,10 @@ public partial class RoomView : TextureRect
 	[Export] public float GroundFraction { get; set; } = 0.84f;
 	[Export(PropertyHint.Range, "0.1,2,0.01")] public float ActorScale { get; set; } = 1;
 	[Export(PropertyHint.Range, "0.5,2,0.05")] public float WalkRate { get; set; } = 1;
+	[Export(PropertyHint.Range, "0,1,0.001")] public float WalkableFrom { get; set; }
+
+	public bool IsGround(Vector2 point) => point.Y >= WalkableFrom * Size.Y
+		&& Projection().TryMapClick(point.X, point.Y, out _, out _);
 
 	public RoomCoordinateMapper Projection()
 	{

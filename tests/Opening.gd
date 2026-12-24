@@ -8,70 +8,348 @@ func capture(stage):
 		await RenderingServer.frame_post_draw
 		assert(root.get_texture().get_image().save_png("user://opening_" + stage + ".png") == OK)
 
+func press_key(key):
+	var event = InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)
+
+func click(target, point, button = MOUSE_BUTTON_LEFT):
+	var event = InputEventMouseButton.new()
+	event.position = point
+	event.button_index = button
+	event.pressed = true
+	target.gui_input.emit(event)
+
 func run():
-	create_timer(35).timeout.connect(func(): quit(1))
-	var scene = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	create_timer(240, true, false, true).timeout.connect(func(): quit(1))
+	var packed = load(ProjectSettings.get_setting("application/run/main_scene"))
+	var scene = packed.instantiate()
 	root.add_child(scene)
 	await process_frame
 	var menu = scene.get_node("Selection")
 	var intro = scene.get_node("Intro")
-	assert(intro.visible and intro.get_node("Video").is_playing())
-	if "--skip" in OS.get_cmdline_user_args():
-		intro.get_node("Skip").pressed.emit()
-	else:
-		await menu.visibility_changed
-	await process_frame
 	assert(menu.visible and not intro.visible)
 	assert(menu.get_node("Start").disabled)
 	assert(menu.get_node("Language").text == "English")
+	assert(check_selection(menu, false))
 	menu.get_node("Language").pressed.emit()
 	assert(menu.get_node("Language").text == "Français")
-	menu.get_node("Language").pressed.emit()
-	for id in ["syd", "michael", "wendy"]:
-		menu.get_node(id).pressed.emit()
-	assert(menu.get_node("dave").disabled)
+	assert(check_selection(menu, true))
+	var skip = "--skip" in OS.get_cmdline_user_args()
+	if not skip:
+		menu.get_node("Language").pressed.emit()
+	menu.get_node("michael").pressed.emit()
+	menu.get_node("wendy").pressed.emit()
 	await capture("selection")
-	menu.get_node("syd").pressed.emit()
-	assert(menu.get_node("Start").disabled)
-	menu.get_node("bernard").pressed.emit()
-	assert(not menu.get_node("Start").disabled)
 	menu.get_node("Start").pressed.emit()
+	assert(intro.visible and intro.get_node("Card").visible and not menu.visible)
+	assert(not menu.get_node("SelectionSound").playing)
+	var video = intro.get_node("Video")
+	var music = intro.get_node("ThemeMusic")
+	var night = scene.get_node("Exterior")
+	assert(absf(music.stream.get_length() - 45.0) < 0.1)
+	assert(absf(night.stream.get_length() - 90.0) < 0.1)
+	assert(not night.playing and not music.playing)
+	var fence = scene.get_node("Fence")
+	if skip:
+		press_key(KEY_ESCAPE)
+	else:
+		await video.visibility_changed
+		await process_frame
+		assert(video.is_playing() and not music.playing and not night.playing)
+		await intro.get_node("Credits").visibility_changed
+		var credits = intro.get_node("Credits")
+		var top = credits.position.y
+		await create_timer(0.3).timeout
+		assert(credits.visible and credits.position.y < top)
+		assert(music.playing and not video.is_playing() and not night.playing)
+		assert(credits.get_node("Heading").text == "Jeu original")
+		assert(credits.get_child_count() == 7)
+		for key in ["production", "design", "programming", "art", "sound", "music"]:
+			assert(not credits.get_node(key).text.is_empty())
+		var remake = intro.get_node("Remake")
+		var title = intro.get_node("Title")
+		var subtitle = intro.get_node("Subtitle")
+		assert(not remake.visible and not title.visible and not subtitle.visible)
+		await create_timer(7).timeout
+		await capture("original")
+		await remake.visibility_changed
+		assert(not credits.visible and remake.visible and not title.visible)
+		assert(music.playing and not night.playing)
+		assert(remake.get_node("Heading").text == "Remake")
+		assert(remake.get_node("Developer").text == "Réalisation et développement · Jaufré Devosse")
+		await capture("remake")
+		await title.visibility_changed
+		assert(not remake.visible and title.visible and not subtitle.visible)
+		assert(title.text == "MANIAC MANSION" and title.position.x > 0)
+		await subtitle.visibility_changed
+		assert(music.playing and not night.playing)
+		assert(is_zero_approx(title.position.x) and subtitle.visible and subtitle.position.x > intro.size.x)
+		assert(subtitle.text == "Reimagined")
+		assert(subtitle.get_theme_font("font").resource_path == "res://assets/fonts/Bungee-Regular.ttf")
+		assert(FileAccess.file_exists("res://assets/fonts/OFL.txt"))
+		await create_timer(2.8).timeout
+		assert(music.playing and music.volume_linear < 1.0)
+		var width = title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title.get_theme_font_size("font_size")).x
+		assert(subtitle.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT)
+		assert(is_equal_approx(subtitle.position.x + subtitle.size.x, (intro.size.x + width) / 2))
+		assert(subtitle.position.y > title.position.y + title.size.y)
+		await capture("title")
+		await fence.visibility_changed
 	await process_frame
-	var yard = scene.get_node("Yard")
-	var party = yard.get_node("Party")
+	assert(fence.visible and not intro.visible and not video.is_playing())
+	assert(not scene.get_node("Slot0").visible)
+	video.finished.emit()
+	intro.get_node("Skip").pressed.emit()
+	assert(not music.playing and night.playing)
+	var party = fence.get_node("Party")
 	assert(party.get_child_count() == 3)
-	await capture("yard")
+	await capture("briefing")
+	if skip:
+		while party.get_child(0).position.x >= 569:
+			await process_frame
+		press_key(KEY_ESCAPE)
+	else:
+		await scene.get_node("Slot0").visibility_changed
+	await create_timer(0.2).timeout
+	assert(scene.get_node("Slot0").button_pressed)
+	assert(not music.playing and night.playing)
+	for slot in range(3):
+		var actor = party.get_child(slot)
+		assert(actor.name == ["dave", "michael", "wendy"][slot])
+		assert(actor.position.is_equal_approx(Vector2(570 + slot * 205, 915)))
+		assert(actor.get_child(0).get_node("AnimationPlayer").current_animation == "idle_front")
+	await capture("fence")
 	if not await check_overlap(party):
 		push_error("Party layers overlap or feet are sorted incorrectly")
 		quit(1)
 		return
-	var click = InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	click.position = Vector2(1020, 900)
+	await check_sign(scene, fence, party, skip)
 	for slot in range(3):
 		var actor = party.get_child(slot)
-		assert(actor.name == ["michael", "wendy", "bernard"][slot])
 		var x = actor.position.x
-		assert(is_equal_approx(actor.scale.x, yard.ActorScale * yard.size.y / yard.texture.get_height()))
+		assert(is_equal_approx(actor.scale.x, fence.ActorScale * minf(fence.size.x / fence.texture.get_width(), fence.size.y / fence.texture.get_height())))
 		var player = actor.get_child(0).get_node("AnimationPlayer")
 		assert(is_equal_approx(player.speed_scale, 1.0))
 		scene.get_node("Slot%d" % slot).pressed.emit()
-		yard.gui_input.emit(click)
-		assert(is_equal_approx(player.speed_scale, yard.WalkRate))
+		click(fence, Vector2(1240, 900))
+		assert(is_equal_approx(player.speed_scale, fence.WalkRate))
 		await create_timer(0.15).timeout
 		assert(actor.position.x > x)
 		if slot < 2:
-			assert(is_equal_approx(party.get_child(slot + 1).position.x, 315.0 + (slot + 1) * 150))
+			assert(is_equal_approx(party.get_child(slot + 1).position.x, 570.0 + (slot + 1) * 205))
 	await capture("walk")
 	var last = party.get_child(2)
-	click.position = Vector2(last.position.x - 45, last.position.y)
-	yard.gui_input.emit(click)
+	var target = Vector2(last.position.x - 45, last.position.y)
+	click(fence, target)
 	await create_timer(0.8).timeout
-	assert(last.position.is_equal_approx(click.position))
+	assert(last.position.is_equal_approx(target))
 	assert(is_equal_approx(last.get_child(0).get_node("AnimationPlayer").speed_scale, 1.0))
-	print("OK opening, translations, selection, party and walking")
+	var yard = scene.get_node("Yard")
+	click(fence, Vector2(1540, 860))
+	click(fence, Vector2(1540, 860))
+	await yard.visibility_changed
+	await process_frame
+	assert(yard.visible and not fence.visible and party.get_child_count() == 2)
+	assert(yard.get_node("Party/wendy") == last)
+	assert(last.position.is_equal_approx(Vector2(1590, 866)))
+	await capture("yard")
+	press_key(KEY_1)
+	assert(fence.visible and scene.get_node("Slot0").button_pressed)
+	press_key(KEY_3)
+	assert(yard.visible and last.position.is_equal_approx(Vector2(1590, 866)))
+	click(yard, Vector2(1350, 866))
+	await create_timer(0.2).timeout
+	assert(last.position.x < 1590)
+	scene.queue_free()
+	await process_frame
+	if "--credits" in OS.get_cmdline_user_args():
+		await check_credit_skips(packed)
+	if "--pairs" in OS.get_cmdline_user_args():
+		await check_briefings(packed)
+	print("OK opening, translations, sign, inventory, exit and walking")
 	quit(0)
+
+func check_credit_skips(packed):
+	Engine.time_scale = 6
+	for phase in ["Video", "Credits", "Remake", "Title", "Subtitle"]:
+		var scene = packed.instantiate()
+		root.add_child(scene)
+		var menu = scene.get_node("Selection")
+		menu.get_node("Language").pressed.emit()
+		menu.get_node("bernard").pressed.emit()
+		menu.get_node("wendy").pressed.emit()
+		menu.get_node("Start").pressed.emit()
+		var intro = scene.get_node("Intro")
+		var video = intro.get_node("Video")
+		assert(intro.get_node("Credits/Heading").text == "Original Game")
+		assert(intro.get_node("Remake/Developer").text == "Direction and development · Jaufré Devosse")
+		await video.visibility_changed
+		await process_frame
+		if phase != "Video":
+			video.finished.emit()
+			if phase != "Credits":
+				await intro.get_node(phase).visibility_changed
+			await process_frame
+		assert(intro.get_node(phase).is_visible_in_tree())
+		assert(intro.get_node("ThemeMusic").playing == (phase != "Video"))
+		assert(not scene.get_node("Exterior").playing)
+		press_key(KEY_ESCAPE)
+		video.finished.emit()
+		intro.get_node("Skip").pressed.emit()
+		await process_frame
+		assert(scene.get_node("Fence").visible and scene.get_node("SkipBriefing").visible)
+		assert(not intro.visible and not video.is_playing() and intro.get_node("StageTimer").is_stopped())
+		assert(not intro.get_node("ThemeMusic").playing and scene.get_node("Exterior").playing)
+		assert(scene.get_node("Fence/Party").get_child_count() == 3)
+		assert(not intro.get_node("Subtitle").visible)
+		scene.queue_free()
+		await process_frame
+	Engine.time_scale = 1
+	print("OK original and remake credits, title and skip transitions")
+
+func check_sign(scene, fence, party, english):
+	var modal = scene.get_node("Modal")
+	var wheel = modal.get_node("Wheel")
+	var motion = InputEventMouseMotion.new()
+	motion.position = Vector2(250, 560)
+	fence.gui_input.emit(motion)
+	assert(scene.get_node("Target").visible)
+	assert(scene.get_node("Target").text == ("Sign" if english else "Panneau"))
+	click(fence, Vector2(890, 320), MOUSE_BUTTON_RIGHT)
+	click(fence, motion.position)
+	assert(not modal.visible)
+	for slot in range(3):
+		var actor = party.get_child(slot)
+		var original = actor.position
+		scene.get_node("Slot%d" % slot).pressed.emit()
+		for repeat in range(2):
+			click(fence, motion.position, MOUSE_BUTTON_RIGHT)
+			assert(wheel.is_visible_in_tree() and wheel.get_child_count() == 2)
+			if not slot and not repeat:
+				await capture("wheel")
+			wheel.get_node("Read").pressed.emit()
+			var speech = scene.get_node("Speech")
+			assert(not modal.visible and speech.visible)
+			assert(speech.text.begins_with(String(actor.name).capitalize()))
+			assert(speech.text.contains("WARNING" if english else "ATTENTION"))
+			click(fence, motion.position, MOUSE_BUTTON_RIGHT)
+			wheel.get_node("Inventory").pressed.emit()
+			var contents = modal.get_node("Bag/Contents")
+			assert(contents.is_visible_in_tree() and not wheel.visible)
+			assert(contents.text.contains(String(actor.name).capitalize()))
+			assert(contents.text.contains("Empty" if english else "Vide"))
+			if repeat == 0:
+				click(modal, Vector2(100, 900))
+			else:
+				press_key(KEY_ESCAPE)
+			await process_frame
+			assert(not modal.visible and actor.position == original and actor.get_parent() == party)
+
+func check_briefings(packed):
+	var friends = ["razor", "bernard", "wendy", "jeff", "michael", "syd"]
+	var fr = load("res://localization/fr.text.translation")
+	var pairs = []
+	for i in range(friends.size()):
+		for j in range(i + 1, friends.size()):
+			pairs.append([friends[i], friends[j]])
+	Engine.time_scale = 10
+	for pair in pairs:
+		var scene = packed.instantiate()
+		root.add_child(scene)
+		var menu = scene.get_node("Selection")
+		for id in pair:
+			menu.get_node(id).pressed.emit()
+		menu.get_node("Start").pressed.emit()
+		scene.get_node("Intro/Skip").pressed.emit()
+		var expected = ["mansion", "sandy", "danger"]
+		if "bernard" in pair:
+			expected.append_array(["leaving", "recall", "okay"])
+		for id in ["razor", "syd", "jeff", "michael"]:
+			if id in pair:
+				expected.append(id)
+		expected.append("rescue")
+		var speech = scene.get_node("Speech")
+		var previous = ""
+		while not scene.get_node("Slot0").visible:
+			if speech.visible and speech.text != previous:
+				previous = speech.text
+				assert(not expected.is_empty())
+				var line = expected.pop_front()
+				var speaker = line if line in friends else ("bernard" if line in ["leaving", "okay"] else "dave")
+				assert(previous.begins_with(fr.get_message("opening." + speaker)))
+				assert(previous.ends_with(fr.get_message("opening.brief." + line)))
+			await process_frame
+		assert(expected.is_empty())
+		scene.queue_free()
+		await process_frame
+	Engine.time_scale = 1
+	print("OK briefing: 15 pairs")
+
+func check_selection(menu, english):
+	var friends = ["razor", "bernard", "wendy", "jeff", "michael", "syd"]
+	var names = ["Dave", "Razor", "Bernard", "Wendy", "Jeff", "Michael", "Syd"]
+	var ids = ["dave"] + friends
+	var start = menu.get_node("Start")
+	var dave = menu.get_node("dave")
+	var biography = menu.get_node("Biography")
+	var sound = menu.get_node("SelectionSound")
+	var translation = load("res://localization/%s.text.translation" % ("en" if english else "fr"))
+	assert(sound.stream != null and sound.stream.get_length() > 0)
+	assert(dave.disabled and dave.button_pressed)
+	assert(start.disabled and start.text.ends_with("0 / 2"))
+	dave.pressed.emit() # A forced event must not deselect Dave.
+	assert(dave.button_pressed and start.text.ends_with("0 / 2"))
+	for i in range(ids.size()):
+		menu.get_node("Bio_" + ids[i]).pressed.emit()
+		assert(biography.text.begins_with(names[i]))
+		assert(biography.text == translation.get_message("opening.bio." + ids[i]))
+		assert(menu.get_node("Bio_" + ids[i]).text == ("Biography" if english else "Biographie"))
+		assert(start.disabled and start.text.ends_with("0 / 2"))
+	for i in range(friends.size()):
+		for j in range(i + 1, friends.size()):
+			var first = menu.get_node(friends[i])
+			var second = menu.get_node(friends[j])
+			first.pressed.emit()
+			assert(sound.playing)
+			assert(start.disabled and start.text.ends_with("1 / 2"))
+			first.pressed.emit() # Repeat the selection to remove it.
+			assert(not first.button_pressed and start.text.ends_with("0 / 2"))
+			first.pressed.emit()
+			second.pressed.emit()
+			assert(not start.disabled and start.text.ends_with("2 / 2"))
+			assert(first.text.begins_with("2   ") and second.text.begins_with("3   "))
+			for k in range(friends.size()):
+				if k == i or k == j: continue
+				var third = menu.get_node(friends[k])
+				assert(third.disabled and not third.button_pressed)
+				third.pressed.emit()
+				assert(not third.button_pressed and start.text.ends_with("2 / 2"))
+				# Every biography remains accessible even when its card is disabled.
+				menu.get_node("Bio_" + friends[k]).pressed.emit()
+				assert(biography.text == translation.get_message("opening.bio." + friends[k]))
+			first.pressed.emit()
+			assert(start.disabled and start.text.ends_with("1 / 2"))
+			assert(second.text.begins_with("2   "))
+			var replacement_index = (j + 1) % friends.size()
+			if replacement_index == i:
+				replacement_index = (replacement_index + 1) % friends.size()
+			var replacement = menu.get_node(friends[replacement_index])
+			assert(not replacement.disabled)
+			replacement.pressed.emit()
+			assert(not start.disabled and replacement.text.begins_with("3   "))
+			replacement.pressed.emit()
+			first.pressed.emit()
+			assert(not start.disabled and first.text.begins_with("3   "))
+			first.pressed.emit()
+			second.pressed.emit()
+			assert(start.disabled and start.text.ends_with("0 / 2"))
+			assert(dave.disabled and dave.button_pressed)
+	print("OK selection: 15 pairs, fixed Dave, bios, counter and replacement (%s)" % ("EN" if english else "FR"))
+	return true
 
 func check_overlap(party):
 	var michael = party.get_node("michael")
