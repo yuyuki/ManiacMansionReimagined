@@ -1,4 +1,56 @@
 key,text
+opening.intro.original,"Jeu original"
+opening.intro.remake,"Remake"
+opening.intro.developer,"Réalisation et développement · Jaufré Devosse"
+opening.intro.subtitle,"Reimagined"
+opening.brief.mansion,"Bon, ça ressemble bien au vieux manoir."
+opening.brief.sandy,"Je suis sûr d’avoir vu le Dr Fred amener Sandy ici. À nous de la sortir de là !"
+opening.brief.danger,"Ça risque d’être dangereux. Si quelqu’un veut renoncer…"
+opening.brief.leaving,"D’accord, je file !"
+opening.brief.recall,"BERNARD ! Fais pas l’andouille ! On parle de Sandy !"
+opening.brief.okay,"D’accord."
+opening.brief.razor,"Il paraît que le Dr Fred est plutôt mignon."
+opening.brief.syd,"Allons-y."
+opening.brief.jeff,"Je croyais qu’on allait à la plage !"
+opening.brief.michael,"Vous avez vu ce film ? Quatre jeunes entrent dans une drôle de maison et… euh… laissez tomber."
+opening.brief.rescue,"Allez, on va sauver Sandy !"
+opening.line,"{0}  —  {1}"
+opening.sign,"Panneau"
+opening.read,"Lire"
+opening.inventory,"Inventaire"
+opening.inventory.empty,"Inventaire de {0} • Vide"
+opening.sign.warning,"ATTENTION ! Les intrus seront horriblement mutilés."
+opening.exit,"Jardin"
+opening.fence.help,"Clic gauche pour marcher • Clic droit sur le panneau"
+opening.intro.card,"Il y a vingt ans, jour pour jour…"
+opening.intro.credit.production,"Une production Lucasfilm Games"
+opening.intro.credit.design,"Conception et scénario • Ron Gilbert et Gary Winnick"
+opening.intro.credit.programming,"Programmation • Ron Gilbert, David Fox et Carl Mey"
+opening.intro.credit.art,"Graphismes et animation • Gary Winnick"
+opening.intro.credit.sound,"Effets sonores • Chris Grigg"
+opening.intro.credit.music,"Musique originale • Chris Grigg et David Lawrence"
+opening.intro.title,"MANIAC MANSION"
+opening.skip,Passer  ·  Échap
+opening.title,Qui part à la recherche de Sandy ?
+opening.hint,Dave est de la partie. Choisis deux amis ou clique à nouveau pour en retirer un.
+opening.start,En route !
+opening.language,English
+opening.walk,Clique sur la pelouse pour te déplacer
+opening.dave,Dave
+opening.bernard,Bernard
+opening.razor,Razor
+opening.jeff,Jeff
+opening.wendy,Wendy
+opening.michael,Michael
+opening.syd,Syd
+opening.biography,Biographie
+opening.bio.dave,Dave — Il mène l’équipe qui va tenter de sauver Sandy.
+opening.bio.razor,Razor — Chanteuse punk qui a donné son nom à son groupe.
+opening.bio.bernard,Bernard — Passionné de physique et champion des petits génies du campus.
+opening.bio.wendy,Wendy — Future romancière à la recherche de sa grande histoire.
+opening.bio.jeff,Jeff — Surfeur invétéré que l’on trouve le plus souvent sur la plage.
+opening.bio.michael,Michael — Photographe primé du journal universitaire.
+opening.bio.syd,Syd — Musicien en herbe qui rêve de monter un groupe de new wave.
 expressions.line,"Chut… Le papier peint nous écoute."
 expressions.help,"← / → Personnage     Espace Interrompre ou rejouer     L English"
 expressions.speak,Parole

@@ -1,4 +1,56 @@
 key,text
+opening.intro.original,"Original Game"
+opening.intro.remake,"Remake"
+opening.intro.developer,"Direction and development · Jaufré Devosse"
+opening.intro.subtitle,"Reimagined"
+opening.brief.mansion,"OK! This looks like the old mansion."
+opening.brief.sandy,"I’m sure I saw Dr. Fred take Sandy here. It’s up to us to get her out."
+opening.brief.danger,"This could be real dangerous. If anyone wants to back out…"
+opening.brief.leaving,"OK, I’m outta here!"
+opening.brief.recall,"BERNARD! Don’t be a tuna head! It’s Sandy we’re talking about!"
+opening.brief.okay,"OK."
+opening.brief.razor,"I heard Dr. Fred was kinda cute."
+opening.brief.syd,"Let’s do it."
+opening.brief.jeff,"I thought we were going to the beach!"
+opening.brief.michael,"Did you see that movie? Four kids went into this strange house and… uh… never mind."
+opening.brief.rescue,"OK, let’s go rescue Sandy!"
+opening.line,"{0}  —  {1}"
+opening.sign,"Sign"
+opening.read,"Read"
+opening.inventory,"Inventory"
+opening.inventory.empty,"{0}’s inventory • Empty"
+opening.sign.warning,"WARNING!! Trespassers will be horribly mutilated."
+opening.exit,"Garden"
+opening.fence.help,"Left-click to walk • Right-click the sign"
+opening.intro.card,"Twenty years ago today…"
+opening.intro.credit.production,"A Lucasfilm Games Production"
+opening.intro.credit.design,"Designed and written by Ron Gilbert and Gary Winnick"
+opening.intro.credit.programming,"Programmed by Ron Gilbert, David Fox and Carl Mey"
+opening.intro.credit.art,"Art and animation by Gary Winnick"
+opening.intro.credit.sound,"Sound effects by Chris Grigg"
+opening.intro.credit.music,"Original music by Chris Grigg and David Lawrence"
+opening.intro.title,"MANIAC MANSION"
+opening.skip,Skip  ·  Esc
+opening.title,Who’s going to look for Sandy?
+opening.hint,Dave is coming along. Choose two friends or click again to remove one.
+opening.start,Let’s go!
+opening.language,Français
+opening.walk,Click on the lawn to move
+opening.dave,Dave
+opening.bernard,Bernard
+opening.razor,Razor
+opening.jeff,Jeff
+opening.wendy,Wendy
+opening.michael,Michael
+opening.syd,Syd
+opening.biography,Biography
+opening.bio.dave,Dave — He's leading the team that will try to save Sandy.
+opening.bio.razor,Razor — A punk singer whose band is named after her.
+opening.bio.bernard,Bernard — A physics enthusiast and the campus champion of geeks.
+opening.bio.wendy,Wendy — An aspiring novelist in search of her big story.
+opening.bio.jeff,Jeff — A dedicated surfer who spends most of his time at the beach.
+opening.bio.michael,Michael — An award-winning photographer for the college newspaper.
+opening.bio.syd,Syd — A budding musician who dreams of starting a new wave band.
 expressions.line,"Shh… The wallpaper is listening."
 expressions.help,"← / → Character     Space Interrupt or replay     L Français"
 expressions.speak,Speaking

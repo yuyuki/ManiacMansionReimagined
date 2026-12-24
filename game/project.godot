@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Maniac Mansion Reimagined"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/opening.tscn"
 config/features=PackedStringArray("4.8", "C#")
 config/icon="res://icon.svg"
 

@@ -17,6 +17,8 @@ public partial class CharacterView : Node2D
 	private ClipPlayback? _playback;
 	private MoveCharacter? _movement;
 	private bool _hops;
+	private float _actorScale = 1;
+	private float _walkRate = 1;
 	private RoomCoordinateMapper _projection;
 	public bool IsMoving => _movement?.IsMoving == true;
 	private bool _subscribed;
@@ -29,7 +31,8 @@ public partial class CharacterView : Node2D
 		SetProcess(false);
 		DisconnectPlayer();
 		_player?.Stop();
-		if (_hops && _player != null) _player.SpeedScale = 1;
+		if (_player != null) _player.SpeedScale = 1;
+		_actorScale = _walkRate = 1;
 		_hops = false;
 		CurrentLine = null;
 		_playback = null;
@@ -50,9 +53,14 @@ public partial class CharacterView : Node2D
 		return true;
 	}
 
-	public bool Initialize(float startX, float startY, ClipCatalog? catalog = null)
+	public bool Initialize(float startX, float startY, ClipCatalog? catalog = null,
+		float actorScale = 1, float walkRate = 1)
 	{
 		ResetReader();
+		if (!float.IsFinite(actorScale) || actorScale <= 0 || !float.IsFinite(walkRate) || walkRate <= 0)
+			return false;
+		_actorScale = actorScale;
+		_walkRate = walkRate;
 		if (_player == null || !_player.HasAnimation("idle") || !_player.HasAnimation("walk")
 			|| !float.IsFinite(Stride) || Stride <= 0)
 		{
@@ -98,7 +106,8 @@ public partial class CharacterView : Node2D
 			depthSpeed = stride / walkDuration;
 		}
 		_hops = Rig!.GetMeta("hop", false).AsBool();
-		_movement = new MoveCharacter(startX, startY, Stride / walkDuration, depthSpeed, _hops ? walkDuration : 0);
+		_movement = new MoveCharacter(startX, startY, Stride * actorScale / walkDuration,
+			depthSpeed * actorScale, _hops ? walkDuration : 0);
 		_playback = new ClipPlayback(catalog, Orientation.Right, IsAvailable);
 		ConnectPlayer();
 		ApplyClip(null);
@@ -108,7 +117,7 @@ public partial class CharacterView : Node2D
 	public void SetProjection(RoomCoordinateMapper projection)
 	{
 		_projection = projection;
-		Scale = Vector2.One * projection.Scale;
+		Scale = Vector2.One * (projection.Scale * _actorScale);
 		PlaceAtFeet();
 	}
 
@@ -155,7 +164,7 @@ public partial class CharacterView : Node2D
 		if (_movement == null)
 			return;
 
-		_movement.Advance((float)delta);
+		_movement.Advance((float)delta * _walkRate);
 		if (_hops && _movement.IsMoving) _player!.Seek(_movement.HopTime, true);
 		PlaceAtFeet();
 		if (!_movement.IsMoving)
@@ -230,7 +239,7 @@ public partial class CharacterView : Node2D
 		if (clip.Id != "speak") CurrentLine = null;
 		Rig.Scale = new Vector2(clip.Mirror ? -1 : 1, 1);
 		// The movement clock drives a hop, including the stationary landing.
-		if (_hops) _player.SpeedScale = clip.Id == "walk" ? 0 : 1;
+		_player.SpeedScale = clip.Id == "walk" ? (_hops ? 0 : _walkRate) : 1;
 		if (ClipPlayback.RequiresRestart(previous, clip) || _player.CurrentAnimation != clip.ResourceName)
 		{
 			// Expression changes must release mouth/reaction parameters immediately.

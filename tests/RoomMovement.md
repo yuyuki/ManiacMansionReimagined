@@ -7,7 +7,7 @@ pwsh -NoProfile -File ./tests/RoomMovement.ps1
 dotnet build ./game/ManiacMansionReimagined.csproj
 ./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --import
 ./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --quit-after 5
-./Godot/Godot_v4.8-stable_mono_win64_console.exe --path game
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --path game res://scenes/main.tscn
 ```
 
 Le script doit terminer avec un code de sortie 0 et une ligne « OK » par contrôle. Il compile en mémoire les deux fichiers C# indépendants de Godot. Il contrôle les clés FR/EN et simule une référence absente dans une copie en mémoire de la scène. Vérifier également l’absence d’erreur de chargement dans la console du moteur.

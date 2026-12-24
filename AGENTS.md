@@ -3,6 +3,7 @@
 ## Priorité à la concision pour tous
 
 - **Réponses très brèves, en style télégraphique.** Mots-clés, groupes nominaux, puces. Éviter les phrases complètes, préambules, répétitions et reformulations.
+- **Toujours préciser le modèle utilisé** dans les réponses, par exemple dans la mention de l’agent ou du modèle actif.
 - Livrer l’essentiel seulement (résultat, fichiers, vérifications, limites, décisions attendues). Détails sur demande ou si nécessaires.
 - Citer les fichiers sans recopier leur contenu. Lectures, recherches et logs ciblés. Réutiliser le contexte à jour. Regrouper questions et recherches indépendantes.
 
@@ -53,6 +54,7 @@ Pour une évolution sans consigne explicite sur le mode ou l’agent, présenter
 - Maniac Mansion modernisé, humour absurde, personnages, énigmes point-and-click et progression par indices. Windows prioritaire, Linux si compatible.
 - [Architecture](docs/architecture.md) — Godot .NET/C# local dans `Godot/`, jeu dans `game/`, médias livrés dans `game/assets/`, IA dans `ai/`, outils dans `tools/`, documentation dans `docs/`. Séparer gameplay, dialogues, ressources et IA. Inspecter code et ressources avant décision importante, documenter les choix.
 - Préserver les sources de `Resources/`. Confirmation avant modification irréversible. Dérivés traçables via `asset-pipeline`.
+- Audio — vérifier à l’écoute que la source correspond au lieu, à l’heure et à l’action; ne pas se fier au seul numéro d’un son original. Pour une ambiance, privilégier une scène sonore crédible, variée et assez longue pour éviter une répétition perceptible pendant le jeu. Améliorer les dérivés à la demande sans modifier les sources, et documenter provenance, durée et raccord ou fin.
 - FR/EN pour tous les textes, prompts et dialogues. Aucun texte codé dans la logique.
 - IA locale, explicable et interchangeable à privilégier. Dialogues libres via `npc-ai`. Progression, objets, événements et indices sous contrôle du jeu.
 - Documenter chaque technique IA pour les non-experts (objectif, outils, entrées, sorties, étapes ou commandes, limites, validation, exemples).
