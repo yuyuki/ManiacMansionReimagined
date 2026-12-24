@@ -10,11 +10,11 @@ namespace ManiacMansionReimagined.Rooms;
 internal sealed class YardVisuals
 {
     private readonly YardLayer _yard, _fence;
-    private Tween? _motion, _flash;
+    private Tween? _motion;
     private YardGesture? _gesture;
     private AnimationPlayer? _speaker;
     private Bone2D? _head;
-    private float _tilt;
+    private float _tilt, _restRotation;
     private YardState _state;
 
     public YardVisuals(RoomView yard, RoomView fence)
@@ -53,6 +53,7 @@ internal sealed class YardVisuals
             actor.Rig.GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is not { } player) return;
         var delta = target - _yard.ToLocal(head.GlobalPosition);
         _tilt = Mathf.Clamp(Mathf.Atan2(delta.Y, Mathf.Abs(delta.X)), -.32f, .29f);
+        _restRotation = head.Rotation;
         _head = head;
         _speaker = player;
         player.MixerApplied += Tilt;
@@ -61,15 +62,12 @@ internal sealed class YardVisuals
 
     private void Tilt() => _head!.Rotation = _tilt;
 
-    public void Flash()
+    public void EndLook()
     {
-        _flash?.Kill();
-        _flash = _fence.CreateTween();
-        _flash.TweenMethod(Callable.From<float>(value =>
-        {
-            _yard.Glow = _fence.Glow = Mathf.Sin(value * Mathf.Pi);
-            Redraw();
-        }), 0f, 1f, .32);
+        if (GodotObject.IsInstanceValid(_speaker)) _speaker!.MixerApplied -= Tilt;
+        if (GodotObject.IsInstanceValid(_head)) _head!.Rotation = _restRotation;
+        _speaker = null;
+        _head = null;
     }
 
     public bool TryPlay(CharacterView actor, string verb, Vector2 contact, Action onContact, Action onFinished)
@@ -85,7 +83,16 @@ internal sealed class YardVisuals
         _yard.Contact = _fence.Contact = contact;
         _yard.Before = _fence.Before = _state;
         var motion = _motion = actor.CreateTween();
-        void Reach(float weight) => gesture.Pose(weight, Vector2.Zero);
+        void PoseMat(float weight, float phase)
+        {
+            var grip = YardLayer.MatPoint(contact, phase);
+            gesture.FollowPoint(weight, _yard.ToGlobal(grip));
+        }
+        void Reach(float weight)
+        {
+            if (verb == "lift" && _yard.Phase >= 0) PoseMat(weight, _yard.Phase);
+            else gesture.Pose(weight, Vector2.Zero);
+        }
         void Follow(float phase)
         {
             if (_motion != motion) return;
@@ -93,14 +100,14 @@ internal sealed class YardVisuals
             var offset = verb switch
             {
                 "tap" => new Vector2(-9 * Mathf.Sin(phase * Mathf.Pi), 0),
-                "lift" => new Vector2(-14, -12) * phase,
                 "part" => new Vector2(13, 0) * Mathf.Sin(phase * Mathf.Pi),
                 "take" or "detach" => new Vector2(-8, -9) * phase,
                 "open" or "unlock" => new Vector2(6, contact.X < 120 ? 12 : 0) * phase,
                 "close" => new Vector2(-8, 0) * phase,
                 _ => Vector2.Zero
             };
-            gesture.Pose(1, offset);
+            if (verb == "lift") PoseMat(1, phase);
+            else gesture.Pose(1, offset);
             Redraw();
         }
         motion.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
@@ -111,7 +118,8 @@ internal sealed class YardVisuals
             Follow(0);
             onContact();
         }));
-        motion.TweenMethod(Callable.From<float>(Follow), 0f, 1f, verb == "tap" ? .19 : .31);
+        double duration = verb switch { "tap" => .19, "lift" => .52, _ => .31 };
+        motion.TweenMethod(Callable.From<float>(Follow), 0f, 1f, duration);
         motion.TweenMethod(Callable.From<float>(Reach), 1f, 0f, .36);
         motion.TweenCallback(Callable.From(() =>
         {
@@ -129,10 +137,7 @@ internal sealed class YardVisuals
         _motion = null;
         _gesture?.End();
         _gesture = null;
-        if (GodotObject.IsInstanceValid(_speaker)) _speaker!.MixerApplied -= Tilt;
-        if (GodotObject.IsInstanceValid(_head)) _head!.Rotation = 0;
-        _speaker = null;
-        _head = null;
+        EndLook();
         _yard.Verb = _fence.Verb = "";
         _yard.Phase = _fence.Phase = -1;
         Redraw();

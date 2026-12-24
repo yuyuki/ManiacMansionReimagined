@@ -69,10 +69,16 @@ internal sealed class YardGesture
         _restFarArm = _farArm.Rotation;
     }
 
-    public bool Pose(float weight, Vector2 follow)
+    public void FollowPoint(float weight, Vector2 globalPoint)
     {
-        var target = _target + follow * _unit;
-        float reach = _forearm.Position.Length() + _forearm.Length;
+        PoseAt(weight, _hip.GetParent<Skeleton2D>().ToLocal(globalPoint));
+    }
+
+    public bool Pose(float weight, Vector2 follow) => PoseAt(weight, _target + follow * _unit);
+
+    private bool PoseAt(float weight, Vector2 target)
+    {
+        float reach = _forearm.Position.Length() + _forearm.GetLength();
         float crouch = Mathf.Clamp((target.Y + 650) / 590, 0, 1);
         float lean = Mathf.Lerp(.36f, 1.39f, crouch);
         var shoulder = _restHip + _chest.Position + _arm.Position.Rotated(lean);
@@ -89,7 +95,7 @@ internal sealed class YardGesture
         _farArm.Rotation = _restFarArm - weight * (lean + .35f);
 
         delta = target - (_hip.Position + _chest.Position + _arm.Position.Rotated(_chest.Rotation));
-        var (upper, bend) = Solve(delta, _forearm.Position.Length(), _forearm.Length, -1);
+        var (upper, bend) = Solve(delta, _forearm.Position.Length(), _forearm.GetLength(), -1);
         _arm.Rotation = Mathf.LerpAngle(_restArm, upper - _chest.Rotation, weight);
         _forearm.Rotation = Mathf.LerpAngle(_restForearm, bend, weight);
         return delta.Length() <= reach + 1;

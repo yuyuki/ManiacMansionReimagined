@@ -7,6 +7,8 @@ internal partial class OpeningFence : Node2D
 {
     internal static readonly Rect2 Sign = new(152, 493, 196, 146);
     internal static readonly Rect2 Gate = new(1380, 568, 300, 410);
+    internal static readonly Vector2 FenceFeet = new(Gate.GetCenter().X, 815);
+    internal static readonly Vector2 YardFeet = new(1590, 866);
 
     public override void _Draw()
     {

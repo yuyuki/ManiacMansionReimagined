@@ -12,6 +12,13 @@ internal sealed class YardEntrance
     internal bool Lifted { get; private set; }
     internal bool InMailbox { get; private set; }
     internal int? KeyOwner { get; private set; }
+    internal string MailboxContents => (InMailbox, Mail.LetterInside) switch
+    {
+        (true, true) => "keyAndLetter",
+        (true, false) => "keyInside",
+        (false, true) => "letterInside",
+        _ => "empty"
+    };
     internal bool KeyOnMat => Lifted && KeyOwner == null && !InMailbox;
     internal bool DoorOpen { get; private set; }
     private bool _locked = true;
@@ -45,7 +52,7 @@ internal sealed class YardEntrance
             case "mailbox":
                 yield return Mail.Open ? "close" : "open";
                 if (Mail.Open && KeyOwner == actor) yield return "depositKey";
-                if (Mail.LetterOwner == actor) yield return "send";
+                if (Mail.Open && Mail.LetterOwner == actor) yield return "send";
                 break;
             case "flag": yield return Mail.FlagRaised ? "lower" : "raise"; break;
             case "parcel":
@@ -67,7 +74,7 @@ internal sealed class YardEntrance
     internal string? Refusal(string target, string verb, int actor) => (target, verb) switch
     {
         ("door", "open") when _locked => "locked",
-        ("mailbox", "send") when !Mail.CanSend(actor) => "unsent",
+        ("mailbox", "send") when !Mail.CanDeposit(actor) => "unsent",
         ("vent", "open") when !_toolsUsed && !_strong.Contains(actor) => "rust",
         _ => null
     };

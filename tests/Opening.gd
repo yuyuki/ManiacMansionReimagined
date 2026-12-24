@@ -16,11 +16,18 @@ func press_key(key):
 	event.pressed = false
 	root.push_input(event)
 
-func click(target, point, button = MOUSE_BUTTON_LEFT):
+func click(target, point, button = MOUSE_BUTTON_LEFT, double_click = false):
 	var event = InputEventMouseButton.new()
 	event.position = point
 	event.button_index = button
+	event.double_click = double_click
 	event.pressed = true
+	if button == MOUSE_BUTTON_RIGHT:
+		event.position = target.get_global_transform_with_canvas() * point
+		root.push_input(event, true)
+		event.pressed = false
+		root.push_input(event, true)
+		return
 	target.gui_input.emit(event)
 
 func run():
@@ -54,8 +61,22 @@ func run():
 	assert(absf(night.stream.get_length() - 90.0) < 0.1)
 	assert(not night.playing and not music.playing)
 	var fence = scene.get_node("Fence")
-	if skip:
+	if "--mailbox" in OS.get_cmdline_user_args() or "--yard" in OS.get_cmdline_user_args():
+		intro.get_node("Skip").pressed.emit()
+		night.stop()
+		await process_frame
 		press_key(KEY_ESCAPE)
+		await process_frame
+		scene.get_node("Slot2").pressed.emit()
+		var garden = scene.get_node("Yard")
+		await cross_gate(scene, fence, garden, Vector2(1540, 860), "Garden" if skip else "Jardin")
+		if "--yard" in OS.get_cmdline_user_args():
+			await check_yard(scene, garden)
+		else:
+			await check_mailbox(scene, garden)
+		return
+	if skip:
+		intro.get_node("Skip").pressed.emit()
 	else:
 		await video.visibility_changed
 		await process_frame
@@ -149,14 +170,34 @@ func run():
 	assert(last.position.is_equal_approx(target))
 	assert(is_equal_approx(last.get_child(0).get_node("AnimationPlayer").speed_scale, 1.0))
 	var yard = scene.get_node("Yard")
-	click(fence, Vector2(1540, 860))
-	click(fence, Vector2(1540, 860))
-	await yard.visibility_changed
-	await process_frame
+	var gate = Vector2(1540, 860)
+	var back = Vector2(1700, 700)
+	var garden_name = "Garden" if skip else "Jardin"
+	var fence_name = "Fence" if skip else "Clôture"
+	var companions = [party.get_child(0), party.get_child(1)]
+	await cross_gate(scene, fence, yard, gate, garden_name)
 	assert(yard.visible and not fence.visible and party.get_child_count() == 2)
 	assert(yard.get_node("Party/wendy") == last)
 	assert(last.position.is_equal_approx(Vector2(1590, 866)))
 	await capture("yard")
+	check_inventory_only(scene, yard, Vector2(1350, 866))
+	click(yard, Vector2(875, 550), MOUSE_BUTTON_RIGHT)
+	var wheel = scene.get_node("Modal/Wheel")
+	assert(wheel.is_visible_in_tree() and wheel.get_child_count() == 3)
+	assert(wheel.size.x <= 150 and wheel.size.x == wheel.size.y)
+	assert(wheel.get_node("Open").tooltip_text == ("Open" if skip else "Ouvrir"))
+	assert(wheel.get_node("Inspect").tooltip_text == ("Inspect" if skip else "Examiner"))
+	assert(wheel.get_node("Inventory").tooltip_text == ("Inventory" if skip else "Inventaire"))
+	await capture("door_wheel")
+	var inspect_click = InputEventMouseButton.new()
+	inspect_click.position = wheel.get_global_transform_with_canvas() * (wheel.size / 2 + Vector2(24, 41))
+	inspect_click.button_index = MOUSE_BUTTON_LEFT
+	inspect_click.pressed = true
+	root.push_input(inspect_click, true)
+	inspect_click.pressed = false
+	root.push_input(inspect_click, true)
+	await process_frame
+	assert(not scene.get_node("Modal").visible and scene.get_node("Speech").visible)
 	press_key(KEY_1)
 	assert(fence.visible and scene.get_node("Slot0").button_pressed)
 	press_key(KEY_3)
@@ -164,14 +205,184 @@ func run():
 	click(yard, Vector2(1350, 866))
 	await create_timer(0.2).timeout
 	assert(last.position.x < 1590)
+	var positions = [companions[0].position, companions[1].position]
+	await cross_gate(scene, yard, fence, back, fence_name)
+	assert(party.get_node("wendy") == last and party.get_child_count() == 3)
+	assert(last.position.is_equal_approx(Vector2(1530, 815)))
+	assert(yard.get_node("Party").get_child_count() == 0)
+	# The two hotspots overlap here. The second press reaches the newly visible room.
+	var overlap = Vector2(1650, 700)
+	await cross_gate(scene, fence, yard, overlap, garden_name, true)
+	assert(last.position.is_equal_approx(Vector2(1590, 866)))
+	await cross_gate(scene, yard, fence, overlap, fence_name, true)
+	assert(last.position.is_equal_approx(Vector2(1530, 815)))
+	for i in range(2):
+		assert(companions[i].get_parent() == party and companions[i].position == positions[i])
+	assert(scene.get_node("Slot2").button_pressed)
 	scene.queue_free()
 	await process_frame
 	if "--credits" in OS.get_cmdline_user_args():
 		await check_credit_skips(packed)
 	if "--pairs" in OS.get_cmdline_user_args():
 		await check_briefings(packed)
-	print("OK opening, translations, sign, inventory, exit and walking")
+	print("OK opening, translations, sign, inventory, round trips and walking")
 	quit(0)
+
+func check_yard(scene, yard):
+	var actor = yard.get_node("Party/wendy")
+	var layer = yard.get_node("YardLayer")
+	var wheel = scene.get_node("Modal/Wheel")
+	for step in [
+		[Vector2(1280, 690), "", Vector2(1280, 690)],
+		[Vector2(350, 690), "", Vector2(350, 690)],
+		[Vector2(591, 670), "Part", Vector2(536, 705)],
+		[Vector2(919, 536), "Ring", Vector2(864, 625)],
+		[Vector2(754, 621), "Lift", Vector2(826, 627)],
+		[Vector2(773, 619), "Take", Vector2(821, 627)],
+		[Vector2(806, 533), "Unlock", Vector2(751, 625)],
+		[Vector2(806, 533), "Close", Vector2(751, 625)],
+		[Vector2(350, 790), "", Vector2(350, 790)],
+		[Vector2(806, 533), "Open", Vector2(751, 625)],
+		[Vector2(1042, 670), "Part", Vector2(1097, 705)]
+	]:
+		var point = layer.transform * step[0]
+		if step[1] == "":
+			click(yard, point)
+		else:
+			click(yard, point, MOUSE_BUTTON_RIGHT)
+			assert(wheel.is_visible_in_tree() and wheel.has_node(step[1]), step[1])
+			wheel.get_node(step[1]).pressed.emit()
+		if step[1] == "Take":
+			click(yard, layer.transform * Vector2(806, 533), MOUSE_BUTTON_RIGHT)
+			wheel.get_node("Inventory").pressed.emit()
+		if step[1] == "Unlock":
+			click(yard, point, MOUSE_BUTTON_RIGHT)
+			assert(wheel.is_visible_in_tree() and wheel.has_node("Unlock"))
+		if step[1] == "Open":
+			await create_timer(0.15).timeout
+			click(yard, layer.transform * Vector2(1280, 850), MOUSE_BUTTON_RIGHT)
+			assert(scene.get_node("Modal/Bag").is_visible_in_tree())
+		var deadline = create_timer(20)
+		while deadline.time_left > 0:
+			await process_frame
+			var feet = layer.transform.affine_inverse() * actor.position
+			if step[1] in ["Take", "Unlock", "Close"]:
+				assert(feet.y < 631)
+			if (feet.x >= 610 and feet.x <= 690) or (feet.x >= 960 and feet.x <= 1030):
+				assert(feet.y >= 714)
+			if feet.distance_to(step[2]) < 0.1:
+				break
+		assert(actor.position.distance_to(layer.transform * step[2]) < 0.2)
+		if step[1] == "Ring":
+			assert(not scene.get_node("Doorbell").playing)
+			await create_timer(0.65).timeout
+			assert(scene.get_node("Doorbell").playing)
+			scene.get_node("Doorbell").stop()
+		await create_timer(2).timeout
+		if step[1] == "Unlock":
+			assert(wheel.is_visible_in_tree() and wheel.has_node("Close") and not wheel.has_node("Unlock"))
+			press_key(KEY_ESCAPE)
+		await capture("yard_" + str(step[2].x))
+		if step[1] == "Take":
+			var bag = scene.get_node("Modal/Bag")
+			assert(bag.is_visible_in_tree())
+			var slots = bag.get_node("Slots")
+			assert(slots.columns == 8 and slots.get_child_count() == 24)
+			var first = slots.get_child(0)
+			assert(first.get_node("Icon").texture.region == Rect2(0, 0, 128, 128))
+			var motion = InputEventMouseMotion.new()
+			motion.position = first.get_global_rect().get_center()
+			root.push_input(motion, true)
+			await process_frame
+			assert(bag.get_node("ItemName").text == ("Key" if "--skip" in OS.get_cmdline_user_args() else "Clé"))
+			assert(first.get_theme_stylebox("panel").shadow_size > 0)
+			await capture("inventory")
+			motion.position = slots.get_child(1).get_global_rect().get_center()
+			root.push_input(motion, true)
+			assert(bag.get_node("ItemName").text.is_empty())
+			assert(first.get_theme_stylebox("panel").shadow_size == 0)
+			press_key(KEY_ESCAPE)
+			assert(not bag.is_visible_in_tree())
+		if step[1] == "Open":
+			assert(scene.get_node("Modal/Bag").is_visible_in_tree())
+			press_key(KEY_ESCAPE)
+			click(yard, point, MOUSE_BUTTON_RIGHT)
+			assert(wheel.is_visible_in_tree() and wheel.has_node("Close"))
+			press_key(KEY_ESCAPE)
+	await cross_gate(scene, yard, scene.get_node("Fence"), Vector2(1700, 700),
+		"Fence" if "--skip" in OS.get_cmdline_user_args() else "Clôture")
+	scene.queue_free()
+	await process_frame
+	print("OK yard")
+	quit()
+
+func check_mailbox(scene, yard):
+	var wheel = scene.get_node("Modal/Wheel")
+	var layer = yard.get_node("YardLayer")
+	for step in [
+		[Vector2(88, 610), "Open"],
+		[Vector2(61, 630), "Raise"],
+		[Vector2(95, 663), "Close"],
+		[Vector2(64, 607), "Lower"],
+		[Vector2(55, 618), "Open"],
+		[Vector2(88, 630), "Close"]
+	]:
+		click(yard, layer.transform * step[0], MOUSE_BUTTON_RIGHT)
+		if not wheel.is_visible_in_tree() or not wheel.has_node(step[1]):
+			push_error("Missing mailbox action " + step[1])
+			quit(1)
+			return
+		wheel.get_node(step[1]).pressed.emit()
+		await create_timer(18 if step[0].y == 610 else 3).timeout
+		await capture("mailbox_" + step[1])
+	for check in [[Vector2(61, 630), "Raise"], [Vector2(88, 610), "Open"]]:
+		click(yard, layer.transform * check[0], MOUSE_BUTTON_RIGHT)
+		if not wheel.is_visible_in_tree() or not wheel.has_node(check[1]):
+			push_error("Mailbox state did not reset after closing and lowering")
+			quit(1)
+			return
+		press_key(KEY_ESCAPE)
+	scene.queue_free()
+	await process_frame
+	print("OK mailbox and flag")
+	quit()
+
+func cross_gate(scene, source, destination, point, expected, second_after_arrival = false):
+	var motion = InputEventMouseMotion.new()
+	motion.position = point
+	source.gui_input.emit(motion)
+	var label = scene.get_node("Target")
+	assert(label.visible and label.text == expected)
+	click(source, point)
+	if not second_after_arrival:
+		click(source, point)
+	if not destination.visible:
+		await destination.visibility_changed
+	await process_frame
+	if second_after_arrival:
+		var actor = destination.get_node("Party/wendy")
+		var feet = actor.position
+		click(destination, point, MOUSE_BUTTON_LEFT, true)
+		await create_timer(0.2).timeout
+		assert(actor.get_parent() == destination.get_node("Party") and actor.position == feet)
+		assert(actor.get_child(0).get_node("AnimationPlayer").current_animation.begins_with("idle"))
+	assert(destination.visible and not source.visible and not label.visible)
+	assert(scene.get_node("Slot2").button_pressed)
+
+func check_gate_translations(translation, english):
+	var path = "res://localization/%s.csv" % ("en" if english else "fr")
+	var csv = FileAccess.open(path, FileAccess.READ)
+	assert(csv != null)
+	var seen = {}
+	while not csv.eof_reached():
+		var row = csv.get_csv_line()
+		if row.size() < 2 or not row[0].begins_with("opening."):
+			continue
+		assert(not seen.has(row[0]), "Duplicate key in %s: %s" % [path, row[0]])
+		seen[row[0]] = row[1]
+	for key in ["opening.exit", "opening.yard.back", "opening.fence.help", "opening.walk"]:
+		assert(seen.has(key) and not seen[key].is_empty())
+		assert(translation.get_message(key) == seen[key], "Reimport %s for %s" % [path, key])
 
 func check_credit_skips(packed):
 	Engine.time_scale = 6
@@ -211,6 +422,14 @@ func check_credit_skips(packed):
 	Engine.time_scale = 1
 	print("OK original and remake credits, title and skip transitions")
 
+func check_inventory_only(scene, target, point):
+	var modal = scene.get_node("Modal")
+	click(target, point, MOUSE_BUTTON_RIGHT)
+	assert(modal.get_node("Bag").is_visible_in_tree() and not modal.get_node("Wheel").visible)
+	assert(not scene.get_node("Target").visible)
+	press_key(KEY_ESCAPE)
+	assert(not modal.visible)
+
 func check_sign(scene, fence, party, english):
 	var modal = scene.get_node("Modal")
 	var wheel = modal.get_node("Wheel")
@@ -219,7 +438,10 @@ func check_sign(scene, fence, party, english):
 	fence.gui_input.emit(motion)
 	assert(scene.get_node("Target").visible)
 	assert(scene.get_node("Target").text == ("Sign" if english else "Panneau"))
-	click(fence, Vector2(890, 320), MOUSE_BUTTON_RIGHT)
+	check_inventory_only(scene, fence, Vector2(890, 320))
+	check_inventory_only(scene, scene, Vector2(5, 5))
+	var portrait = scene.get_node("Slot1")
+	check_inventory_only(scene, portrait, portrait.size / 2)
 	click(fence, motion.position)
 	assert(not modal.visible)
 	for slot in range(3):
@@ -241,7 +463,10 @@ func check_sign(scene, fence, party, english):
 			var contents = modal.get_node("Bag/Contents")
 			assert(contents.is_visible_in_tree() and not wheel.visible)
 			assert(contents.text.contains(String(actor.name).capitalize()))
-			assert(contents.text.contains("Empty" if english else "Vide"))
+			var slots = modal.get_node("Bag/Slots")
+			assert(slots.columns == 8 and slots.get_child_count() == 24)
+			for cell in slots.get_children():
+				assert(cell.get_node("Icon").texture == null)
 			if repeat == 0:
 				click(modal, Vector2(100, 900))
 			else:
@@ -298,6 +523,7 @@ func check_selection(menu, english):
 	var biography = menu.get_node("Biography")
 	var sound = menu.get_node("SelectionSound")
 	var translation = load("res://localization/%s.text.translation" % ("en" if english else "fr"))
+	check_gate_translations(translation, english)
 	assert(sound.stream != null and sound.stream.get_length() > 0)
 	assert(dave.disabled and dave.button_pressed)
 	assert(start.disabled and start.text.ends_with("0 / 2"))

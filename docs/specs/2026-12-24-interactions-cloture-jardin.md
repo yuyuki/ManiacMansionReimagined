@@ -86,6 +86,21 @@ Accord du 24/12 transmis par Bob sur les interactions extérieures et les animat
 
 **Méthode proposée pour accord technique.** Pour chaque ligne, R2D2 note ici la source, le scénario préparé, la pièce responsable du raccord et le résultat humain daté. À chaque nouvelle scène, Bob vérifie les lignes qui la citent et reporte leur identifiant dans la spec de cette scène. Deux résultats distincts à consigner, contrôle par état préparé puis parcours réel. Garder la ligne ouverte jusqu’au résultat humain du parcours réel. Choix de stockage et de notification à instruire lors de l’analyse technique.
 
+## État de réalisation au 24/12/2026
+
+État relevé sur les modifications locales présentes. « Implémenté » décrit le code ou le scénario de contrôle disponible, pas un résultat exécuté ni une validation visuelle.
+
+| Lot | État observé | Reste à faire |
+|---|---|---|
+| Clôture, panneau et aller-retour (étapes 1–2, critères A et passage de B) | Implémentation présente dans `Opening.cs` et `OpeningFence.cs`. `Opening.gd` couvre lecture, passage, retour et reclic au raccord. | Exécuter le parcours FR/EN et contrôler orientation, repos et interactions à plusieurs tailles. Aucune preuve d’exécution communiquée. |
+| Tapis, clé et porte (étapes 3–4, critères B–C) | États, actions, zones et gestes présents dans `YardEntrance.cs`, `YardDetails.cs`, `YardVisuals.cs` et `YardGesture.cs`. Le scénario `--yard` couvre massif, sonnette, tapis, clé, déverrouillage, fermeture/réouverture et retour. | Tester les transferts et annulations avec plusieurs jeunes, les doubles clics, les départs déjà au contact, les changements de taille/langue et les poses en F5/F6. Ces résultats ne sont pas consignés. |
+| Boîte, clé transférable et fanion (étape 5, critère D) | Les états et actions existent dans `YardMailbox.cs` et sont dessinés par `YardLayer.cs`. `--mailbox` prépare des contrôles d’ouverture/fermeture et de fanion. | Le scénario actuel ne prouve pas le transfert de clé entre sacs, les quatre combinaisons rabat/fanion, les interruptions ni la porte par un tiers. À compléter et exécuter. |
+| Colis, massifs, grille, sonnette et observations (étape 6, critère E) | Cibles et états apparaissent dans `YardDetails.cs`; le colis, la grille et les calques sont rendus par `YardLayer.cs`. `--yard` couvre massifs et sonnette. | Le contrôle n’établit pas toutes les actions de E, les sept personnages, le colis livré, ses timbres, ni la persistance entre visites. Compléter le scénario et contrôler visuellement. |
+| Journal EXT-01 à EXT-05 (étape 7) | Une logique d’événement différé et des états courrier/colis existent dans `YardMailbox.cs`. | Aucun scénario dédié aux événements différés n’est présent dans les commandes actuelles. Préparer les états, couvrir chaque condition et consigner séparément preuve préparée et parcours réel. EXT-01 à EXT-05 restent ouverts. |
+| Traductions, interfaces et animation | FR/EN et ressources UI/son ont des changements locaux; des contrôles de traduction et captures sont préparés. | Exécuter les contrôles; vérifier tous les retours, menus, animations et raccords en situation. Aucun résultat de test, build ou revue James n’est consigné dans cette reprise. |
+
+**Commandes préparées dans `tests/Opening.md`** : `--yard` et `--mailbox` en plus des parcours d’ouverture. Elles sont à exécuter par l’utilisateur après build/import. Les captures produites par le script ne remplacent pas le contrôle visuel. Le test courant fixe l’acteur jardin à Wendy; il ne couvre donc pas à lui seul les variantes des sept jeunes.
+
 ## Organisation — flux local
 
 R2D2 lit `docs/specs/2026-12-24-interactions-cloture-jardin.md` et l’accord daté avant chaque tâche. R2D2 utilise Sol pour le jeu. James relit chaque diff. R2D2 et James utilisent exclusivement GPT‑6.3 Astra pour réaliser et relire les animations selon la [spec d’ouverture](2026-12-23-ouverture.md).
@@ -112,4 +127,4 @@ Si un profil change, exécuter `python tools/sprite/check.py dave` en remplaçan
 
 ### Reprise
 
-24/12/2026 · Accord humain recueilli par Bob. Première tâche à préparer, étape 1. Contrôles extérieurs et raccords futurs à exécuter par l’utilisateur.
+24/12/2026 · Accord humain recueilli par Bob. Implémentation locale des étapes 1–6 partiellement présente; couverture de contrôle incomplète. Première suite : compléter la préparation des transferts et des événements EXT, puis transmettre les commandes à l’utilisateur. Parcours, build/import, revue et contrôles visuels restent à consigner selon leurs résultats réels.

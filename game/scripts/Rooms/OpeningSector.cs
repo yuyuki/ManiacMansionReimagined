@@ -2,58 +2,81 @@ using Godot;
 
 namespace ManiacMansionReimagined.Rooms;
 
-/// <summary>Two curved choices with a transparent hub. The hit test follows the painted sector.</summary>
+/// <summary>One clickable slice of the contextual wheel, with a transparent hub.</summary>
 internal partial class OpeningSector : BaseButton
 {
-    internal bool Inventory { get; init; }
-    private Vector2[] _outline = [];
-    private static readonly Color Ink = new("0c0b21");
+    internal static readonly Vector2 WheelSize = new(144, 144);
+    private static readonly Texture2D Icons = GD.Load<Texture2D>("res://assets/ui/actions.svg");
+    private static readonly Color Ivory = new("fff1d2");
+    private static readonly Color Gold = new("ffb849");
+    private readonly Vector2[] _outline = new Vector2[66];
+    private readonly string _verb;
+    private readonly Vector2 _iconCenter;
 
-    public override void _Ready()
+    public OpeningSector(string verb, int index, int count)
     {
-        Size = new Vector2(440, 440);
+        _verb = verb;
+        Name = char.ToUpperInvariant(verb[0]) + verb[1..];
+        Size = WheelSize;
         MouseDefaultCursorShape = CursorShape.PointingHand;
         FocusMode = FocusModeEnum.None;
-        var points = new Vector2[99];
-        for (int i = 0; i <= 48; i++)
+
+        float angle = Mathf.Pi + index * Mathf.Tau / count;
+        float halfWidth = Mathf.Pi / count - 0.035f;
+        _iconCenter = Size / 2 + Vector2.Right.Rotated(angle) * 47;
+        for (int i = 0; i <= 32; i++)
         {
-            float angle = (Inventory ? Mathf.Pi : 0) + Mathf.Lerp(-1.445f, 1.445f, i / 48f);
-            var ray = Vector2.Right.Rotated(angle);
-            points[i] = Size / 2 + ray * 214;
-            points[97 - i] = Size / 2 + ray * 48;
+            var ray = Vector2.Right.Rotated(angle + Mathf.Lerp(-halfWidth, halfWidth, i / 32f));
+            _outline[i] = Size / 2 + ray * 71;
+            _outline[65 - i] = Size / 2 + ray * 22;
         }
-        points[98] = points[0];
-        _outline = points;
         MouseEntered += QueueRedraw;
         MouseExited += QueueRedraw;
     }
 
-    public override bool _HasPoint(Vector2 point) =>
-        _outline.Length > 0 && Geometry2D.IsPointInPolygon(point, _outline);
+    public override bool _HasPoint(Vector2 point) => Geometry2D.IsPointInPolygon(point, _outline);
 
     public override void _Draw()
     {
-        var fill = new Color(Inventory ? "633899" : "128157");
-        DrawColoredPolygon(_outline[..^1], IsHovered() ? fill.Lightened(0.25f) : fill);
-        DrawPolyline(_outline, Ink, 14, true);
-        DrawPolyline(_outline, fill.Lightened(0.65f), 5, true);
-        var p = new Vector2(Inventory ? 89 : 351, 189);
-        if (Inventory)
+        var fill = new Color(_verb == "inventory" ? "502e78eb" : "16203aeb");
+        DrawColoredPolygon(_outline, IsHovered() ? fill.Lightened(0.24f) : fill);
+        DrawSetTransform(_iconCenter);
+        DrawIcon();
+    }
+
+    private void DrawIcon()
+    {
+        if (_verb == "take")
         {
-            DrawRect(new Rect2(p + new Vector2(-14, -40), 28, 22), Ink, false, 8);
-            DrawRect(new Rect2(p + new Vector2(-41, -29), 82, 65), Ink);
-            DrawRect(new Rect2(p + new Vector2(-35, -23), 70, 53), new Color("c37226"));
-            DrawRect(new Rect2(p + new Vector2(-35, -23), 70, 27), new Color("ffac36"));
-            DrawRect(new Rect2(p + new Vector2(-8, -4), 16, 18), Ink);
-            DrawRect(new Rect2(p + new Vector2(-4, 0), 8, 10), new Color("ffe67b"));
+            DrawColoredPolygon([new(2, -15), new(9, -9), new(2, -3), new(-5, -9)], Gold);
+            DrawColoredPolygon([new(-9, 2), new(-5, -1), new(3, -1), new(5, 1),
+                new(3, 3), new(-2, 3), new(-2, 5), new(4, 5), new(12, -2),
+                new(14, -2), new(16, 0), new(6, 10), new(-9, 10)], Ivory);
+            DrawRect(new Rect2(-15, 0, 4, 12), Gold);
+            return;
         }
-        else
+
+        // Rows of four 64 px tiles in actions.svg.
+        var (column, row) = _verb switch
         {
-            DrawLine(p + new Vector2(-16, 14), p + new Vector2(-42, 40), Ink, 22, true);
-            DrawLine(p + new Vector2(-16, 14), p + new Vector2(-42, 40), new Color("ffad3d"), 11, true);
-            DrawCircle(p + new Vector2(7, -7), 36, Ink);
-            DrawCircle(p + new Vector2(7, -7), 28, new Color("90e6ff"));
-            DrawArc(p + new Vector2(7, -7), 20, 3.4f, 4.9f, 12, Colors.White, 6, true);
-        }
+            "inventory" => (0, 0),
+            "inspect" => (1, 0),
+            "read" => (2, 0),
+            "tap" => (3, 0),
+            "open" => (0, 1),
+            "close" => (1, 1),
+            "unlock" => (2, 1),
+            "depositKey" => (3, 1),
+            "lift" => (0, 2),
+            "raise" => (1, 2),
+            "lower" => (2, 2),
+            "part" => (3, 2),
+            "send" => (0, 3),
+            "detach" => (1, 3),
+            "turn" => (2, 3),
+            "ring" => (3, 3),
+            _ => throw new System.ArgumentException($"Unknown wheel action '{_verb}'.")
+        };
+        DrawTextureRectRegion(Icons, new Rect2(-16, -16, 32, 32), new Rect2(column * 64, row * 64, 64, 64));
     }
 }

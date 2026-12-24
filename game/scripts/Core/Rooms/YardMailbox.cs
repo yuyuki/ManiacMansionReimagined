@@ -21,6 +21,7 @@ internal sealed class YardMailbox
     internal bool FlagRaised { get; private set; }
     internal int? LetterOwner { get; private set; }
     private bool _sealed, _addressed, _stamped;
+    internal bool LetterInside { get; private set; }
     internal bool Sent { get; private set; }
     internal bool StampsAttached { get; private set; } = true;
     internal bool CanDetach(int actor) => ParcelOwner == actor && StampsAttached;
@@ -88,14 +89,21 @@ internal sealed class YardMailbox
 
     internal void PrepareLetter(int actor, bool sealedEnvelope, bool addressed, bool stamped)
     {
-        if (Sent || LetterOwner.HasValue && LetterOwner != actor) return;
+        if (Sent || LetterInside || LetterOwner.HasValue && LetterOwner != actor) return;
         LetterOwner = actor;
         _sealed = sealedEnvelope;
         _addressed = addressed;
         _stamped |= stamped;
     }
 
-    internal bool CanSend(int actor) =>
+    internal void LeaveGarden()
+    {
+        if (!LetterInside || Open || !FlagRaised) return;
+        LetterInside = false;
+        Sent = true;
+    }
+
+    internal bool CanDeposit(int actor) =>
         Open && LetterOwner == actor && _sealed && _addressed && _stamped;
 
     internal void Apply(string verb, int actor)
@@ -112,9 +120,9 @@ internal sealed class YardMailbox
                 StampsAttached = false;
                 StampOwner = actor;
                 break;
-            case "send" when CanSend(actor):
+            case "send" when CanDeposit(actor):
                 LetterOwner = null;
-                Sent = true;
+                LetterInside = true;
                 break;
         }
     }
