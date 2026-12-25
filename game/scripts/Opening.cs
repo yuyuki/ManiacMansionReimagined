@@ -7,6 +7,7 @@ using ManiacMansionReimagined.Animations;
 using ManiacMansionReimagined.Characters;
 using ManiacMansionReimagined.Core.Rooms;
 using ManiacMansionReimagined.Rooms;
+using ManiacMansionReimagined.Dialogue;
 using Orientation = ManiacMansionReimagined.Animations.Orientation;
 
 namespace ManiacMansionReimagined;
@@ -125,6 +126,7 @@ public partial class Opening : Control
 			return;
 		}
 		if (@event is not InputEventKey { Pressed: true, Keycode: Key.Escape } key) return;
+		if (_dialoguePanel != null) return;
 		if (_stage == OpeningStage.Selection || (_stage == OpeningStage.Room && !_modal.Visible)) return;
 		GetViewport().SetInputAsHandled();
 		if (key.Echo) return;
@@ -520,6 +522,7 @@ public partial class Opening : Control
 	}
 
 	private Control _modal = null!, _wheel = null!;
+	private DialoguePanel? _dialoguePanel;
 	private Panel _bag = null!;
 	private InventoryGrid _inventory = null!;
 	private Label _contents = null!, _hover = null!;
@@ -688,6 +691,21 @@ public partial class Opening : Control
 			ShowInventory();
 		});
 		_stamp.Text = TextFor("yard.stamp");
+		if (OS.HasFeature("windows"))
+		{
+			var settings = MakeButton(this, "DialogueSettings", 1610, 115, 225, 58, OpenDialoguePilot);
+			settings.Text = TextFor("dialogue.settings");
+		}
+	}
+
+	private void OpenDialoguePilot()
+	{
+		if (!CanInteract) return;
+		CancelCommand();
+		_dialoguePanel = new DialoguePanel { Position = new Vector2(510, 120), Size = new Vector2(880, 820), ZIndex = 110 };
+		AddChild(_dialoguePanel);
+		_dialoguePanel.Closed += () => _dialoguePanel = null;
+		_dialoguePanel.Open(TextFor, _team[_active], _english ? "en" : "fr");
 	}
 
 	private void ShowInventory()
@@ -745,7 +763,7 @@ public partial class Opening : Control
 		_modal.Show();
 	}
 
-	private bool CanInteract => _stage == OpeningStage.Room && !_modal.Visible && !_exiting;
+	private bool CanInteract => _stage == OpeningStage.Room && !_modal.Visible && !_exiting && _dialoguePanel == null;
 
 	private YardDetails? HitTest(RoomView room, Vector2 point, out Vector2? yardPoint)
 	{
@@ -883,7 +901,7 @@ public partial class Opening : Control
 
 	private void Activate(int slot)
 	{
-		if (_stage != OpeningStage.Room || _modal.Visible || _exiting)
+		if (_stage != OpeningStage.Room || _modal.Visible || _exiting || _dialoguePanel != null)
 		{
 			_slots[slot].SetPressedNoSignal(slot == _active);
 			return;
