@@ -50,6 +50,11 @@ public partial class Opening : Control
 	private bool _english;
 	private int _active;
 	private bool _exiting;
+	private int _touchIndex = -1;
+	private Vector2 _touchOrigin;
+	private double _touchTime;
+	private bool _touchConsumed;
+	private RoomView? _touchRoom;
 
 	public override void _Ready()
 	{
@@ -106,6 +111,7 @@ public partial class Opening : Control
 
 	public override void _Input(InputEvent @event)
 	{
+		if (OS.HasFeature("android") && HandleRoomTouch(@event)) return;
 		// Catch right clicks before the HUD or the margins outside the room consume them.
 		if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } click
 			&& CanInteract)
@@ -473,6 +479,17 @@ public partial class Opening : Control
 
 	public override void _Process(double delta)
 	{
+		if (_touchIndex >= 0 && !_touchConsumed)
+		{
+			if (!CanInteract || _touchRoom?.Visible != true) _touchConsumed = true;
+			else if ((_touchTime += delta) >= 0.55)
+			{
+				_touchConsumed = true;
+				_hover.Hide();
+				if (_playing) ShowInventory();
+				else ShowContext(_touchOrigin);
+			}
+		}
 		if (_speaker != null && (_lineTime -= delta) <= 0) Silence();
 		if (_stage == OpeningStage.Briefing && _speaker == null && _walking?.IsMoving != true)
 		{
@@ -742,6 +759,58 @@ public partial class Opening : Control
 		if (!room.Projection().TryMapClick(point.X, point.Y, out var x, out var y)) return null;
 		yardPoint = new Vector2(x, y);
 		return YardDetails.Hit(yardPoint.Value, _entrance);
+	}
+
+	private bool HandleRoomTouch(InputEvent input)
+	{
+		// Intercept only room touches; ordinary HUD and modal controls retain mouse emulation.
+		if (input is InputEventScreenTouch touch)
+		{
+			if (touch.Pressed)
+			{
+				if (_touchIndex >= 0)
+				{
+					_touchConsumed = true;
+					GetViewport().SetInputAsHandled();
+					return true;
+				}
+				if (!CanInteract) return false;
+				var point = MakeCanvasPositionLocal(touch.Position);
+				var room = _fence.Visible ? _fence : _yard;
+				if (point.Y < 130 || !new Rect2(room.Position, room.Size).HasPoint(point)) return false;
+				_touchIndex = touch.Index;
+				_touchOrigin = point;
+				_touchRoom = room;
+				_touchTime = 0;
+				_touchConsumed = false;
+			}
+			else
+			{
+				if (touch.Index != _touchIndex) return false;
+				var room = _touchRoom;
+				var point = MakeCanvasPositionLocal(touch.Position);
+				bool tap = !touch.Canceled && !_touchConsumed && CanInteract && room?.Visible == true
+					&& point.DistanceTo(_touchOrigin) <= 24;
+				_touchIndex = -1;
+				_touchRoom = null;
+				if (tap && room != null)
+					RoomInput(room, new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = point - room.Position });
+			}
+			GetViewport().SetInputAsHandled();
+			return true;
+		}
+		if (input is InputEventScreenDrag drag && drag.Index == _touchIndex)
+		{
+			if (MakeCanvasPositionLocal(drag.Position).DistanceTo(_touchOrigin) > 24) _touchConsumed = true;
+			GetViewport().SetInputAsHandled();
+			return true;
+		}
+		if (_touchIndex >= 0 && input is InputEventMouse mouse && mouse.Device == -1)
+		{
+			GetViewport().SetInputAsHandled();
+			return true;
+		}
+		return false;
 	}
 
 	private void RoomInput(RoomView room, InputEvent input)
