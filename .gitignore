@@ -25,3 +25,9 @@ Godot/
 
 # Exclude Codegraph
 .codegraph/
+
+# Android 
+game/android
+
+# output
+output
