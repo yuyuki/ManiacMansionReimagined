@@ -1,6 +1,8 @@
 #nullable enable
 using System;
 using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
@@ -14,6 +16,8 @@ public sealed class DialogueSettings
     public bool UseAi { get; set; }
     public string Endpoint { get; set; } = "http://127.0.0.1:1234/v1/chat/completions";
     public string Model { get; set; } = "";
+    // Session-only credential; never persisted in plaintext.
+    public string ApiKey { get; set; } = "";
     public bool AiAvailable => OS.HasFeature("windows");
     public bool EffectiveAi => AiAvailable && UseAi;
 
@@ -46,11 +50,34 @@ public sealed class DialogueSettings
         EffectiveAi && TryEndpoint(out var uri) && !string.IsNullOrWhiteSpace(Model)
             ? new LocalNpcReplyModel(client, uri!, Model, prompt) : new ClassicReplyModel();
 
-    public static HttpClient CreateClient() => new(new HttpClientHandler
+    public HttpClient CreateClient()
     {
-        AllowAutoRedirect = false,
-        UseProxy = false
-    });
+        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
+        if (!string.IsNullOrWhiteSpace(ApiKey))
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ApiKey);
+        return client;
+    }
+
+    public async Task<bool> TestAsync(CancellationToken cancellationToken)
+    {
+        if (!AiAvailable || !TryEndpoint(out var uri) || string.IsNullOrWhiteSpace(Model)) return false;
+        using var client = CreateClient();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        try
+        {
+            var models = new Uri(uri!, "models");
+            using var response = await client.GetAsync(models, timeout.Token);
+            if (!response.IsSuccessStatusCode) return false;
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+            if (!doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array) return false;
+            foreach (var item in data.EnumerateArray())
+                if (item.TryGetProperty("id", out var id) && id.GetString() == Model) return true;
+            return false;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException or FormatException)
+        { return false; }
+    }
 
     private sealed class ClassicReplyModel : INpcReplyModel
     {
