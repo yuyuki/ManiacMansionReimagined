@@ -9,6 +9,34 @@
 [ext_resource type="AudioStream" path="res://assets/Intro/intro_theme.ogg" id="7"]
 [ext_resource type="AudioStream" path="res://assets/Intro/doorbell.ogg" id="8"]
 
+[sub_resource type="Shader" id="Shader_door"]
+code = "shader_type canvas_item;
+
+// Interpolate the top and bottom edges across the opening so both
+// triangles sample the same continuous panel, including the glass.
+uniform vec2 bounds = vec2(208.0, 639.0);
+varying vec2 edges;
+varying float height_px;
+varying vec4 tint;
+
+void vertex() {
+    float depth = VERTEX.y < (bounds.x + bounds.y) * 0.5 ? (VERTEX.y - bounds.x) / 52.0 : (bounds.y - VERTEX.y) / 40.0;
+    edges = bounds + vec2(52.0, -40.0) * depth;
+    height_px = VERTEX.y;
+    tint = COLOR;
+}
+
+void fragment() {
+    float v = (height_px - edges.x) / (edges.y - edges.x);
+    vec2 sample_uv = vec2(UV.x, mix(bounds.x, bounds.y, v) * TEXTURE_PIXEL_SIZE.y);
+    COLOR = tint * texture(TEXTURE, sample_uv);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="Material_door"]
+resource_local_to_scene = true
+shader = SubResource("Shader_door")
+
 [node name="Opening" type="Control"]
 offset_right = 1900.0
 offset_bottom = 1024.0
@@ -50,6 +78,21 @@ volume_db = 0.0
 
 [node name="Doorbell" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("8")
+
+[node name="EdInterior" type="TextureRect" parent="."]
+visible = false
+z_index = 180
+offset_right = 1900.0
+offset_bottom = 1024.0
+expand_mode = 1
+
+[node name="Passage" type="Polygon2D" parent="EdInterior"]
+polygon = PackedVector2Array(1160, 208, 1404, 208, 1404, 639, 1160, 639)
+color = Color(0.055, 0.045, 0.105, 1)
+
+[node name="Door" type="Polygon2D" parent="EdInterior/Passage"]
+material = SubResource("Material_door")
+uv = PackedVector2Array(938, 208, 1135, 208, 1135, 639, 938, 639)
 
 [node name="Selection" type="ColorRect" parent="."]
 offset_right = 1900.0

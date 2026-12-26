@@ -7,6 +7,7 @@ using ManiacMansionReimagined.Characters;
 using ManiacMansionReimagined.Core.Dialogue;
 using ManiacMansionReimagined.Core.Rooms;
 using ManiacMansionReimagined.Rooms;
+using Orientation = ManiacMansionReimagined.Animations.Orientation;
 
 namespace ManiacMansionReimagined;
 
@@ -58,9 +59,11 @@ public partial class Opening
         if (rings > 0) { GetNode<AudioStreamPlayer>("Doorbell").Play(); RefreshYard(); }
         if (_ed == null)
         {
-            if (!mail.EdEnRoute || (_visitTime += delta) < 3) return;
+            ShowInterior();
+            if (!mail.AtDoor) return;
             SpawnEd(Inside);
             BeginDoor(VisitPhase.OpeningOut);
+            SwingDoor(mail.Journey!.Opening);
             return;
         }
         if (_visitPhase is VisitPhase.OpeningOut or VisitPhase.OpeningIn or VisitPhase.ClosingOut or VisitPhase.ClosingIn)
@@ -120,13 +123,180 @@ public partial class Opening
         motion.TweenCallback(Callable.From(() => { gesture.End(); Return(); }));
     }
 
+    private TextureRect _interior = null!;
+    private CharacterView? _traveller;
+    private Polygon2D _bedroomDoor = null!;
+    private Label _subtitleEd = null!;
+    private int _shownRoom;
+    private string? _pose;
+
+    private void ShowInterior()
+    {
+        var mail = _entrance.Mail;
+        if (mail.Interior != _shownRoom)
+        {
+            bool visible = mail.Interior != 0;
+            if (visible && _traveller == null)
+            {
+                _bedroomDoor = _interior.GetNode<Polygon2D>("Passage/Door");
+                _traveller = CreateEd();
+                _interior.AddChild(_traveller);
+                _traveller.InitializeStationary(Orientation.Front);
+                _subtitleEd = Caption(_interior, 30, 42);
+                _subtitleEd.Name = "Line";
+                _subtitleEd.ZIndex = 16;
+            }
+            if (visible)
+            {
+                _interior.Texture = GD.Load<Texture2D>($"res://assets/rooms/room_{mail.Interior}.png");
+                // The door is painted into the background. Pivot that same region over the dark opening.
+                _bedroomDoor.GetParent<Polygon2D>().Visible = mail.Interior == YardMailbox.Bedroom;
+                if (mail.Interior == YardMailbox.Bedroom) _bedroomDoor.Texture = _interior.Texture;
+                _hover.Hide();
+                if (_touchIndex >= 0)
+                {
+                    _touchIndex = -1;
+                    _touchRoom = null;
+                    _touchConsumed = _ignoreRelease = true;
+                }
+                _interior.MoveToFront();
+            }
+            var mode = visible ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
+            _yard.ProcessMode = _fence.ProcessMode = _modal.ProcessMode = mode;
+            if (_dialoguePanel != null) _dialoguePanel.ProcessMode = mode;
+            _interior.Visible = visible;
+            _interior.ProcessMode = visible ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
+            _shownRoom = mail.Interior;
+            _pose = null;
+        }
+        if (_shownRoom == 0 || mail.Journey is not { } trip) return;
+
+        var actor = _traveller!;
+        _subtitleEd.Text = trip.Line is { } line
+            ? string.Format(TextFor("line"), TextFor(EdProfile.Id), Ed.Line(line)) : "";
+        actor.Scale = Vector2.One * .76f;
+        actor.Modulate = Colors.White;
+        float progress = (float)(trip.Travel % 5 / 5);
+        var player = actor.Rig!.GetNode<AnimationPlayer>("AnimationPlayer");
+        void Pose(string clip, Orientation direction, float rate = 1)
+        {
+            if (_pose != clip || actor.Facing != direction)
+            {
+                actor.CancelPlayback();
+                actor.PlayClip(clip, direction, AnimationPriority.Cinematic, ClipFallback.SafeIdle);
+                _pose = clip;
+            }
+            player.SpeedScale = rate;
+        }
+        void Walk(Vector2 from, Vector2 to, Orientation direction, float t, float seconds)
+        {
+            actor.Position = from.Lerp(to, t);
+            float stride = direction is Orientation.Front or Orientation.Back
+                ? actor.Rig!.GetMeta("depth_stride").AsSingle() : actor.Stride;
+            Pose("walk", direction, from.DistanceTo(to) * .95f / (stride * actor.Scale.X * seconds));
+        }
+
+        void Descend(Vector2 from, Vector2 to, int steps, float t)
+        {
+            // Each tread takes half a cycle. Seek from journey time even on late camera cuts.
+            float step = t * steps;
+            float planted = Mathf.Floor(step);
+            float transfer = Mathf.SmoothStep(.12f, .94f, step - planted);
+            actor.Position = new(Mathf.Lerp(from.X, to.X, t),
+                Mathf.Lerp(from.Y, to.Y, (planted + transfer) / steps));
+            Pose("walk", Orientation.Front, 0);
+            player.Seek((step * .5f % 1) * player.CurrentAnimationLength, true);
+        }
+
+        switch (_shownRoom)
+        {
+            case YardMailbox.Bedroom:
+                float walk = (float)trip.Walk;
+                const float contact = 3.28f;
+                // Project the free edge into the hall. The right jamb stays fixed.
+                float swing = Mathf.SmoothStep(contact, 4, walk) * (1 - Mathf.SmoothStep(4.98f, 5.5f, walk));
+                float angle = swing * Mathf.DegToRad(83);
+                float depth = Mathf.Sin(angle);
+                float left = 1404 - 244 * Mathf.Cos(angle);
+                _bedroomDoor.Polygon = [new(left, 208 + 52 * depth), new(1404, 208),
+                    new(1404, 639), new(left, 639 - 40 * depth)];
+                _bedroomDoor.SelfModulate = Colors.White.Lerp(new Color(.56f, .58f, .7f), depth);
+                _bedroomDoor.ZIndex = walk >= 4.98f ? 8 : 0;
+                if (walk < 0)
+                {
+                    actor.Position = new(420, 670);
+                    Pose("speak", walk < -1.6f ? Orientation.Front : Orientation.Right);
+                }
+                else if (walk < 3) Walk(new(420, 670), new(1136, 665), Orientation.Right, walk / 3, 3);
+                else if (walk < 4)
+                {
+                    actor.Position = new(1136, 665);
+                    Pose("idle", Orientation.Right);
+                    // Hold the profile while reaching, then follow the handle until release.
+                    player.Pause();
+                    player.Seek(0, true);
+                    var arm = actor.Rig.GetNode<Bone2D>("Skeleton/Hip/Chest/ArmR");
+                    var forearm = arm.GetNode<Bone2D>("ForearmR");
+                    float reach = Mathf.SmoothStep(3, contact, walk) * (1 - Mathf.SmoothStep(3.43f, 4, walk));
+                    float push = Mathf.SmoothStep(contact, 3.43f, walk);
+                    arm.Rotation = Mathf.Lerp(arm.Rotation, -.96f - .23f * push, reach);
+                    forearm.Rotation = Mathf.Lerp(forearm.Rotation, -1.87f + .56f * push, reach);
+                }
+                else
+                {
+                    float exit = (walk - 4) / 1.5f;
+                    if (exit < .5f)
+                        Walk(new(1136, 665), new(1260, 660), Orientation.Right, exit * 2, .75f);
+                    else
+                    {
+                        float through = (exit - .5f) * 2;
+                        actor.Scale *= 1 - through * .16f;
+                        Walk(new(1260, 660), new(1260, 592), Orientation.Back, through, .75f);
+                        actor.Modulate = Colors.White.Lerp(new Color(.26f, .24f, .42f), through);
+                    }
+                }
+                break;
+            case 38:
+                Walk(new(1130, 580), new(95, 630), Orientation.Left, progress, 5);
+                break;
+            case 12:
+                if (progress < .36f)
+                    Descend(new(162, 365), new(110, 600), 9, progress / .36f);
+                else
+                    Walk(new(110, 600), new(1310, 655), Orientation.Right, (progress - .36f) / .64f, 3.2f);
+                break;
+            case 13:
+                if (progress < .3f)
+                    Descend(new(1740, 360), new(1820, 600), 8, progress / .3f);
+                else
+                    Walk(new(1820, 600), new(420, 650), Orientation.Left, (progress - .3f) / .7f, 3.5f);
+                break;
+            case 11:
+                actor.Scale = Vector2.One * Mathf.Lerp(.68f, .9f, progress);
+                Walk(new(925, 545), new(950, 850), Orientation.Front, progress, 5);
+                break;
+            case 10:
+                if (progress < .4f)
+                    Descend(new(1120, 365), new(1000, 660), 8, progress / .4f);
+                else
+                    Walk(new(1000, 660), new(135, 710), Orientation.Left, (progress - .4f) / .6f, 3);
+                break;
+        }
+    }
+
     private static readonly Vector2 Inside = new(787, 599);
+
+    private static CharacterView CreateEd()
+    {
+        var rig = GD.Load<PackedScene>("res://assets/sprites/weird_ed/weird_ed.tscn").Instantiate<Node2D>();
+        var actor = new CharacterView { Name = EdProfile.Id, Rig = rig, Stride = rig.GetMeta("walk_stride").AsSingle() };
+        actor.AddChild(rig);
+        return actor;
+    }
 
     private void SpawnEd(Vector2 feet)
     {
-        var rig = GD.Load<PackedScene>("res://assets/sprites/weird_ed/weird_ed.tscn").Instantiate<Node2D>();
-        _ed = new CharacterView { Name = EdProfile.Id, Rig = rig, Stride = rig.GetMeta("walk_stride").AsSingle() };
-        _ed.AddChild(rig);
+        _ed = CreateEd();
         _yard.GetNode<Node2D>("Party").AddChild(_ed);
         var map = _yard.Projection();
         Place(_ed, _yard, new(map.ProjectX(feet.X), map.ProjectY(feet.Y)), Animations.Orientation.Front);

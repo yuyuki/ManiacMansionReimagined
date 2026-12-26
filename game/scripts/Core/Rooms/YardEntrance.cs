@@ -117,7 +117,7 @@ internal sealed class YardEntrance
                 InMailbox = true;
                 break;
             case "vent" when verb != "tap": VentOpen = verb == "open"; break;
-            case "bell": Mail.TryDepart(edHome, busy); break;
+            case "bell": Mail.Ring(edHome, busy); break;
             case "mailbox" or "flag" or "parcel": Mail.Apply(verb, actor); break;
         }
         return true;
@@ -132,7 +132,7 @@ internal sealed class YardEntrance
         _toolsUsed, Lifted, InMailbox, KeyOwner, DoorOpen,
         _locked, VentOpen, [.. _strong], Mail.Snapshot());
 
-    internal void Restore(State state)
+    internal void Restore(State state, bool edWaiting = false, double visitTime = 0)
     {
         _toolsUsed = state.ToolsUsed;
         Lifted = state.Lifted;
@@ -143,6 +143,6 @@ internal sealed class YardEntrance
         VentOpen = state.VentOpen;
         _strong.Clear();
         _strong.UnionWith(state.Strong);
-        Mail.Restore(state.Mail);
+        Mail.Restore(state.Mail, edWaiting, visitTime);
     }
 }

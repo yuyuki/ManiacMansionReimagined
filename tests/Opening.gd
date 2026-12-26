@@ -291,6 +291,62 @@ func select_line(list: ItemList, index: int):
 	root.push_input(event, true)
 	await process_frame
 
+func wait_interior(scene, visible, seconds):
+	var view = scene.get_node("EdInterior")
+	var limit = create_timer(seconds)
+	while view.visible != visible and limit.time_left > 0:
+		await process_frame
+	assert(view.visible == visible)
+	return view
+
+func wait_ed_outside(scene, yard, seconds):
+	var limit = create_timer(seconds)
+	while not yard.has_node("Party/weird_ed") and limit.time_left > 0:
+		await process_frame
+	assert(yard.has_node("Party/weird_ed") and not scene.get_node("EdInterior").visible)
+
+func check_ed_rooms(scene, english):
+	var view = scene.get_node("EdInterior")
+	var rooms = [38, 12, 13, 11, 10]
+	for step in range(rooms.size()):
+		scene.call("PrepareFollow", step)
+		if step == 0:
+			await create_timer(2.8).timeout
+			room_touch(scene, scene.get_node("Yard"), Vector2(920, 740), true)
+		await wait_interior(scene, true, 3.2)
+		if step == 0:
+			var release = InputEventScreenTouch.new()
+			release.pressed = false
+			root.push_input(release, true)
+		assert(view.texture.resource_path.ends_with("room_%d.png" % rooms[step]))
+		assert(view.get_node("Line").text.is_empty())
+		await create_timer(.5).timeout
+		await capture("ed_room_%d" % rooms[step])
+		if rooms[step] == 10:
+			await create_timer(1.2).timeout
+			assert(view.visible and view.get_node("Line").text.is_empty())
+			await wait_interior(scene, false, .5)
+			assert(view.get_node("Line").text.is_empty())
+			scene.call("FinishFollow")
+			continue
+		await create_timer(1.6).timeout
+		assert(view.get_node("Line").text.contains("I’m on my way!" if english else "J’arrive"))
+		await capture("ed_reply_%d" % rooms[step])
+		await create_timer(2).timeout
+		assert(view.visible and view.get_node("Line").text.is_empty())
+		press_key(KEY_ESCAPE)
+		await wait_interior(scene, false, .2)
+		scene.call("FinishFollow")
+		if step == 0:
+			var yard = scene.get_node("Yard")
+			var bell = yard.get_node("YardLayer").transform * Vector2(919, 536)
+			room_touch(scene, yard, bell, true)
+			await create_timer(.7).timeout
+			room_touch(scene, yard, bell, false)
+			assert(scene.get_node("Modal/Wheel/Ring").is_visible_in_tree())
+			press_key(KEY_ESCAPE)
+	print("OK Ed 38, 12, 13, 11, 10")
+
 func check_ed(scene, yard, english):
 	await check_touch(scene, yard)
 	var layer = yard.get_node("YardLayer")
@@ -302,12 +358,63 @@ func check_ed(scene, yard, english):
 	await process_frame
 	click(yard, layer.transform * Vector2(919, 536), MOUSE_BUTTON_RIGHT)
 	wheel.get_node("Ring").pressed.emit()
-	var deadline = create_timer(30)
-	while not yard.has_node("Party/weird_ed") and deadline.time_left > 0:
-		if scene.get_node("Doorbell").playing:
-			scene.get_node("Doorbell").stop()
+	var bell = scene.get_node("Doorbell")
+	var deadline = create_timer(12)
+	while not bell.playing and deadline.time_left > 0:
 		await process_frame
-	assert(yard.has_node("Party/weird_ed"))
+	assert(bell.playing)
+	bell.stop()
+	var interior = scene.get_node("EdInterior")
+	await create_timer(1.25).timeout
+	click(yard, layer.transform * Vector2(919, 536), MOUSE_BUTTON_RIGHT)
+	wheel.get_node("Ring").pressed.emit()
+	await create_timer(1.6).timeout
+	assert(bell.playing)
+	bell.stop()
+	assert(not interior.visible and not yard.has_node("Party/weird_ed"))
+	await wait_interior(scene, true, .3)
+	assert(interior.texture.resource_path == "res://assets/rooms/room_26.png")
+	assert(interior.get_node("Passage/Door").texture == interior.texture)
+	assert(interior.get_node("Line").text.contains("Was that the bell?" if english else "Tiens, la sonnette"))
+	await capture("ed_room_26")
+	await create_timer(2.2).timeout
+	assert(interior.get_node("Line").text.contains("Could that be my parcel?" if english else "Mon colis"))
+	await capture("ed_bedroom_walk")
+	await create_timer(3.08).timeout
+	await capture("ed_contact")
+	await create_timer(.27).timeout
+	var door = interior.get_node("Passage/Door")
+	assert(door.polygon[0].x > 1160 and door.polygon[1] == Vector2(1404, 208))
+	await capture("ed_bedroom_door")
+	await create_timer(1.3).timeout
+	await capture("ed_cross")
+	await create_timer(.4).timeout
+	await capture("ed_close")
+	await create_timer(.4).timeout
+	assert(interior.texture.resource_path.ends_with("room_38.png"))
+	assert(not interior.get_node("Passage").visible)
+	await create_timer(2).timeout
+	assert(interior.get_node("Line").text.contains("I’m on my way!" if english else "J’arrive"))
+	# Absolute route times sampled after the first 2.15 s of travel.
+	var route_limit = create_timer(42)
+	for sample in [[4.8, 38], [7, 12], [14.7, 12], [17, 13], [25, 13], [26.5, 13], [27.3, 11], [31.5, 11], [34, 10], [40.8, 10]]:
+		while scene.call("RouteTime") < sample[0] and route_limit.time_left > 0:
+			await process_frame
+		assert(interior.visible and interior.texture.resource_path.ends_with("room_%d.png" % sample[1]))
+		assert(interior.get_node("Line").text.is_empty())
+		if sample[1] in [13, 11]:
+			assert(interior.get_node("Passage").visible)
+			if sample[0] == 25:
+				assert(interior.get_node("Wheel").rotation > 0)
+			if sample[0] == 26.5:
+				assert(door.polygon[1].x < 400)
+		await capture("ed_route_%s" % sample[0])
+	await wait_interior(scene, false, .6)
+	assert(yard.visible and not scene.has_node("Options"))
+	await create_timer(.8).timeout
+	assert(not yard.has_node("Party/weird_ed"))
+	await wait_ed_outside(scene, yard, .4)
+	deadline = create_timer(6)
 	var visitor = yard.get_node("Party/weird_ed")
 	assert(not visitor.visible)
 	while not visitor.visible and deadline.time_left > 0:
@@ -362,10 +469,20 @@ func check_ed(scene, yard, english):
 	await create_timer(.6).timeout
 	assert(layer.VisitDoor == 0 and not yard.has_node("Party/weird_ed"))
 	print("OK Ed, classic, history, departure ", english)
+	if "--rooms" in OS.get_cmdline_user_args():
+		await check_ed_rooms(scene, english)
 	if "--delivery" in OS.get_cmdline_user_args():
 		scene.call("PrepareDelivery")
-		await create_timer(14).timeout
-		assert(yard.has_node("Party/weird_ed") and not scene.call("EdCollected"))
+		interior = await wait_interior(scene, true, 12)
+		assert(interior.get_node("Line").text.contains("Again?" if english else "Encore ?"))
+		press_key(KEY_ESCAPE)
+		await process_frame
+		assert(not interior.visible and not scene.has_node("Options"))
+		await wait_ed_outside(scene, yard, 43)
+		deadline = create_timer(6)
+		while (not yard.get_node("Party/weird_ed").visible or layer.VisitDoor > 0) and deadline.time_left > 0:
+			await process_frame
+		assert(layer.VisitDoor == 0 and not scene.call("EdCollected"))
 		var live = OS.get_environment("ED_TEST_LIVE") == "1"
 		if live:
 			scene.call("ConfigureTestModel", true)
@@ -394,6 +511,15 @@ func check_ed(scene, yard, english):
 		await create_timer(50).timeout
 		assert(not yard.has_node("Party/weird_ed") and scene.call("EdCollected"))
 		print("OK EXT-04 automatic visit and parcel contact")
+	if "--rooms" in OS.get_cmdline_user_args() and "--delivery" not in OS.get_cmdline_user_args():
+		scene.call("PrepareFollow", 0)
+		await wait_interior(scene, true, 3.2)
+		scene.call("RestartDuringFollow")
+		await process_frame
+		await process_frame
+		var fresh = root.get_child(root.get_child_count() - 1)
+		assert(fresh.get_node("Selection").visible and fresh.call("FreshBell"))
+		print("OK restart during follow")
 	quit()
 
 func check_yard(scene, yard):
@@ -449,6 +575,9 @@ func check_yard(scene, yard):
 			await create_timer(0.65).timeout
 			assert(scene.get_node("Doorbell").playing)
 			scene.get_node("Doorbell").stop()
+			await wait_interior(scene, true, 3)
+			press_key(KEY_ESCAPE)
+			assert(not scene.get_node("EdInterior").visible)
 		await create_timer(2).timeout
 		if step[1] == "Unlock":
 			assert(wheel.is_visible_in_tree() and wheel.has_node("Close") and not wheel.has_node("Unlock"))

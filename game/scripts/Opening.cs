@@ -92,6 +92,7 @@ public partial class Opening : Control
 		_introTimer.Timeout += AdvanceIntroduction;
 		_video.Finished += VideoFinished;
 		ShowSelection();
+		_interior = GetNode<TextureRect>("EdInterior");
 		SetupMenu();
 	}
 
@@ -118,6 +119,16 @@ public partial class Opening : Control
 
 	public override void _Input(InputEvent @event)
 	{
+		if (_stage == OpeningStage.Room && _interior.Visible)
+		{
+			if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+			{
+				_entrance.Mail.SkipInterior();
+				ShowInterior();
+			}
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (OS.HasFeature("android") && HandleRoomTouch(@event)) return;
 		// Catch right clicks before the HUD or the margins outside the room consume them.
 		if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } click
@@ -503,7 +514,11 @@ public partial class Opening : Control
 			_walking = null;
 			NextCue();
 		}
-		if (_stage == OpeningStage.Room) { AdvanceCommand(); AdvanceEd(delta); }
+		if (_stage == OpeningStage.Room)
+		{
+			if (!_interior.Visible) AdvanceCommand();
+			AdvanceEd(delta);
+		}
 		UpdateDepth();
 	}
 
@@ -804,7 +819,8 @@ public partial class Opening : Control
 		_modal.Show();
 	}
 
-	private bool CanInteract => !_menu.Visible && _stage == OpeningStage.Room && !_modal.Visible && !_exiting && _dialoguePanel == null;
+	private bool CanInteract => !_menu.Visible && _stage == OpeningStage.Room && !_interior.Visible
+		&& !_modal.Visible && !_exiting && _dialoguePanel == null;
 
 	private YardDetails? HitTest(RoomView room, Vector2 point, out Vector2? yardPoint)
 	{

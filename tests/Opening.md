@@ -38,7 +38,7 @@ flowchart LR
 | Tous les états de sélection | Basculer FR/EN | Compteur, libellés, biographies et ordre conservés | opening.language |
 | Après briefing | Cliquer sur un nom ou taper 1, 2, 3 puis cliquer sur la pelouse | Seul le personnage actif reçoit la destination | opening.walk |
 | Panneau jaune à gauche | Survol puis clic droit | « Panneau » ou « Sign », deux secteurs actifs, loupe pour Lire et sac pour Inventaire | opening.sign |
-| Porte du jardin | Clic droit puis survol de chaque ic�ne | Roue compacte sans liser� blanc. Sac � gauche, porte en haut � droite, �il en bas � droite. Infobulles Inventaire, Ouvrir et Examiner dans la langue active. | opening.yard.inspect |
+| Porte du jardin | Clic droit puis survol de chaque ic�ne | Roue compacte sans liser� blanc. Sac � gauche, porte en haut � droite, �il en bas � droite. Infobulles Inventaire, Ouvrir et Examiner dans la langue active. | opening.yard.inspect |
 | Menu | Relire deux fois avec chaque jeune | Avertissement de ce jeune, sans déplacement ni gain | opening.sign.warning |
 | Inventaire | Fermer par Échap puis, à la réouverture, par clic au sol | Nom du jeune et 3 rangées de 8 cases vides, aucun mouvement au clic de fermeture | opening.inventory.title |
 | Hors objet | Clic droit sur le ciel, la pelouse, une marge ou un portrait | Seul l’inventaire du personnage actif apparaît. Échap ou clic extérieur pour fermer. | opening.inventory.title |
@@ -58,6 +58,37 @@ dotnet build game/ManiacMansionReimagined.csproj
 ```
 
 Le scénario vérifie aussi l’unicité des clés `opening.*` dans chaque CSV et compare les deux noms de passage et les deux aides aux traductions importées. En F5, contrôler le son, la lisibilité des aides FR/EN et les zones de survol à 1900 × 1024 puis 950 × 512. Depuis le jardin, un clic sur la pelouse hors de la clôture doit déclencher une marche ordinaire.
+
+## Sonnette et descente d’Ed
+
+À exécuter par l’utilisateur depuis la racine, PowerShell 7.4+, .NET 10 et Godot .NET 4.8. Fermer le jeu avant chaque compilation. La compilation temporaire prépare les visites et la livraison. Les captures graphiques sont enregistrées dans `user://opening_ed_*.png`.
+
+```powershell
+$g = './Godot/Godot_v4.8-stable_mono_win64_console.exe'
+./tests/NpcDialogue.ps1
+& $g --headless --path game --import
+try {
+    dotnet build game "-p:CustomAfterMicrosoftCommonTargets=$PWD/tests/Dialogue.targets"
+    & $g --headless --fixed-fps 30 --path game --script ../tests/Opening.gd -- --yard --ed --rooms
+    & $g --headless --fixed-fps 60 --path game --script ../tests/Opening.gd -- --yard --ed --skip --delivery
+    & $g --headless --fixed-fps 30 --path game --script ../tests/Opening.gd -- --yard
+    & $g --headless --fixed-fps 30 --path game --script ../tests/Opening.gd -- --mailbox
+    & $g --fixed-fps 60 --path game --script ../tests/Opening.gd -- --yard --ed --rooms --capture --skip
+} finally {
+    dotnet build game -t:Rebuild
+}
+```
+
+Attendre le code de sortie 0 et les messages OK. Les cinq visites de `--rooms` préparent le contact dans une pièce différente à chaque passage. Le premier appel passe par la roue du jardin. `--skip` choisit l’anglais.
+
+| Critère | Manipulation et résultat attendu |
+|---|---|
+| A | Annuler l’approche du bouton puis sonner. Sonner une seconde fois 1,25 s plus tard. Un son par contact. À +3 s, chambre et deux répliques. Après sortie de chambre, porte du jardin fermée jusqu’à +26 s. |
+| B | Sonner à +3 s du trajet. À +6 s, escalier. À +8 s, réponse en marche. Suivi continu jusqu’au jardin à +25 s, ouverture à +26 s. Refaire avec Échap pendant le suivi et vérifier la reprise immédiate du jeune sans décaler l’arrivée. |
+| C | Sonner en rafale puis à 4 s et 1 s de l’arrivée sur deux visites. Conserver la première échéance. Couper la caméra et le texte à l’arrivée. Son seul au seuil. Après retour, « Encore ? » tant qu’Ed attend le colis. |
+| D | F6 sur `game/scenes/opening.tscn`, puis F5 en FR et EN. Examiner la chambre et les cinq plans capturés, pieds sur les marches, sens de marche, échelle, gonds fixes, passage dans l’ouverture, sous-titres et retour à la caméra extérieure. |
+| E | Pendant le trajet, changer de jeune, revenir à la clôture puis sauvegarder par F5 et charger par F6. Même trajet restant et même inventaire. Dans Options, temps suspendu. Échap en chambre conserve les cinq étapes, Échap en suivi libère la vue. Une nouvelle partie retrouve la première réaction. |
+| F | Vérifier avertissement, farce, conversation, livraison hors champ et prise du colis. Prendre le colis avant Ed, détacher les timbres, déposer la clé, vérifier le verrou. Après récupération par Ed, attendre son retour puis sonner, son seul. |
 
 ## Inventaire des ressources pour la clôture et le jardin
 

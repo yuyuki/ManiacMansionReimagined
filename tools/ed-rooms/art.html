@@ -1,0 +1,281 @@
+<!doctype html><meta charset="utf-8"><body>
+<script>
+const canvas=document.createElement("canvas"), board=document.createElement("canvas")
+board.width=1520; board.height=1229
+const ctx=canvas.getContext("2d"), ink="#160f25", brass="#ed9e44"
+function grad(x,y,u,v,...colors){
+    const g=ctx.createLinearGradient(x,y,u,v)
+    colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c))
+    return g
+}
+const vertical=(y,h,...colors)=>grad(0,y,0,y+h,...colors)
+function paint(c,w,s){
+    if(c){ctx.fillStyle=c;ctx.fill()}
+    if(w){ctx.lineWidth=w;ctx.strokeStyle=s;ctx.stroke()}
+}
+function box(x,y,w,h,c,b=4,r=0,s=ink){
+    ctx.beginPath();ctx.roundRect(x,y,w,h,r);paint(c,b,s)
+}
+function oval(x,y,w,h,c,b=4,s=ink){
+    ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,7);paint(c,b,s)
+}
+function shape(points,c,w=4,s=ink){
+    ctx.beginPath();ctx.moveTo(...points.slice(0,2))
+    for(let i=2;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1])
+    if(c)ctx.closePath()
+    paint(c,w,s)
+}
+const line=(points,c=ink,w=4)=>shape(points,null,w,c)
+function light(x,y,r,c="#ff9c3bbc"){
+    let g=ctx.createRadialGradient(x,y,0,x,y,r)
+    g.addColorStop(0,c);g.addColorStop(1,"transparent")
+    oval(x,y,r,r,g,0)
+}
+function trim(x,y,w,h){
+    box(x,y,w,h,vertical(y,h,"#ffd577","#ae5229","#492032","#30132b"),4)
+}
+function panel(x,y,w,h){
+    box(x,y,w,h,vertical(y,h,"#43162a","#b45429"),5)
+    box(x+10,y+11,w-20,h-22,vertical(y,h,"#34182c","#8f3623","#c36128"),2,2,"#d68143")
+}
+function knob(x,y){
+    oval(x,y,18,33,"#572224")
+    oval(x,y,16,16,vertical(y-15,30,"#fff9ac","#ef922b","#853323"))
+    oval(x-5,y-6,5,4,"#fffdeb",0)
+}
+function door(x,y,w,h,hand=1){
+    box(x,y,w,h,grad(x,0,x+w,0,"#3d1724","#a03a19","#732623","#461526"))
+    panel(x+26,y+24,w-52,h*.39)
+    panel(x+26,y+h*.57,w-52,h*.38)
+    knob(x+(hand?35:w-35),y+(w===320?380:h*.51))
+}
+function frame(x,y,w,h){
+    box(x-32,y-34,w+64,h+34,"#50202a",7)
+    for(let i of [x-30,x+w])box(i,y-24,30,h+24,grad(i,0,i+30,0,"#ab5027","#ffb456","#542134"))
+    trim(x-50,y-54,w+100,34)
+    trim(x-38,y-20,w+76,14)
+    box(x,y,w,h,vertical(y,h,"#090822","#1c1c46","#444180"))
+}
+function lamp(x,y){
+    light(x,y,290)
+    oval(x,y+47,26,46,"#522238")
+    line([x-42,y,x-42,y+32,x,y+60,x+42,y+32,x+42,y],"#351424",12)
+    for(let i of [-42,42]){
+        box(x+i-9,y-38,18,46,"#ffc25a",3)
+        oval(x+i,y-51,10,20,"#fff9ad",2,"#ff9b35")
+        light(x+i,y-48,86,"#fff37295")
+    }
+    knob(x,y+68)
+}
+function windowPane(x,y,w,h,moon=true){
+    frame(x,y,w,h)
+    box(x,y,w,h,vertical(y,h,"#091259","#2855ad","#8bbdff"))
+    if(moon)oval(x+w*.68,y+68,42,42,"#c0faff",1)
+    for(let i=0;i<32;i++)oval(x+11+(i*109)%(w-20),y+10+(i*37)%(h-20),2,2,"#d3ebff",0)
+    for(let i=0;i<5;i++){
+        let a=x+w*(i+.5)/5
+        shape([a-28,y+h,a,y+h-50-25*(i%3),a+28,y+h],"#101649",0)
+    }
+    for(let i=1;i<4;i++)box(x+i*w/4-5,y,10,h,"#251636",2)
+    for(let i=1;i<3;i++)box(x,y+h*i/3-6,w,12,"#40203b",2)
+    trim(x-45,y+h,w+90,22)
+    light(x+w/2,y+h*.65,400,"#599aff53")
+}
+function portrait(x,y){
+    box(x-105,y-128,210,256,"#61262b",6)
+    box(x-96,y-119,192,238,"#311530",7,0,brass)
+    oval(x,y,80,103,vertical(y-100,200,"#21214b","#954456"),5,brass)
+    shape([x-54,y+65,x-35,y+21,x+33,y+25,x+55,y+64,x,y+94],"#201533")
+    oval(x,y-20,29,53,"#6d8974")
+    oval(x,y-57,33,23,ink)
+    for(let i of [-14,14]){
+        oval(x+i,y-22,11,8,"#ffe99a",2)
+        oval(x+i-3,y-22,4,6,ink,0)
+    }
+    shape([x-4,y-15,x-18,y+8,x+4,y+4],"#ce9361",2)
+    shape([x-27,y+17,x,y+8,x+29,y+17,x+5,y+22,x,y+17,x-10,y+22],ink)
+}
+function wall(top,bottom){
+    box(0,0,1900,1024,vertical(0,710,top,bottom,top),0)
+    for(let x=0;x<1900;x+=64){
+        box(x,0,18,600,"#16082529",0)
+        for(let y=85;y<500;y+=98)shape([x+9,y-27,x+20,y,x+9,y+27,x-2,y],"#ffd09622",0)
+    }
+    trim(0,0,1900,52);trim(0,52,1900,16)
+    box(0,484,1900,250,"#41132a")
+    for(let x=0;x<1900;x+=120)panel(x+9,510,100,174)
+    trim(0,470,1900,34);trim(0,692,1900,28)
+    box(0,720,1900,305,vertical(720,304,"#321835","#99503e","#42213a"),0)
+    for(let x=-1000;x<2900;x+=145)line([x,720,950+(x-950)*1.6,1024],"#240f27",4)
+    for(let y of [749,790,846,920,1018])line([0,y,1900,y],"#281127",5)
+    box(0,769,1900,132,vertical(769,132,"#70152c","#bc2934","#640e28"))
+    for(let y of [778,787,881,890])line([0,y,1900,y],brass,3)
+    for(let x=0;x<1900;x+=47)shape([x,818,x+17,836,x,852,x-17,836],null,3,"#e8864c69")
+}
+function bedroom(){
+    wall("#082739","#418378")
+    frame(1350,200,320,520)
+    for(let x=1370;x<1670;x+=49)box(x,210,7,396,"#91abff14",0)
+    box(1352,605,316,110,vertical(605,110,"#15152f","#493462"),0)
+    trim(1350,706,320,14)
+    windowPane(118,166,320,288)
+    lamp(1180,289)
+    // Campaign pennant and crossed regimental sabres.
+    shape([566,97,805,97,805,317,687,397,566,317],"#4f202e",6,brass)
+    for(let d of [-1,1]){
+        line([687-77*d,309,687+84*d,145],"#e0ca9d",12)
+        line([687-84*d,272,687-37*d,314],brass,14)
+    }
+    star(687,209,59)
+    for(let x of [25,555]){
+        box(x,448,33,287,"#383942",5,12)
+        oval(x+16,448,27,24,brass)
+    }
+    box(52,535,500,130,"#313c40")
+    box(49,508,510,80,vertical(510,78,"#fbcd97","#94685b"),5,26)
+    box(66,467,182,62,"#e9c79a",5,30)
+    box(232,495,326,144,vertical(495,144,"#8c9852","#34432c"),5,14)
+    for(let x of [257,266,510,519])box(x,500,5,132,"#dda658",0)
+    star(392,569,49)
+    panel(819,515,239,197)
+    trim(792,505,292,26)
+    knob(938,565)
+    // Wheel, bedding and cage.
+    box(821,340,234,160,"#192240",7,26)
+    oval(976,415,58,58,null,9,"#d07238")
+    for(let a=0;a<6;a++)line([976,415,976+58*Math.cos(a*1.047),415+58*Math.sin(a*1.047)],"#cd8c4d")
+    box(829,463,218,31,"#c48f4f")
+    for(let x=841;x<1048;x+=22)line([x,351,x,491],"#849da7",4)
+    trim(808,483,260,22)
+    oval(936,329,25,11,null,6,brass)
+}
+function star(x,y,r){
+    let p=[]
+    for(let i=0;i<10;i++){
+        let a=i*Math.PI/5-Math.PI/2,d=i%2?r*.46:r
+        p.push(x+d*Math.cos(a),y+d*Math.sin(a))
+    }
+    shape(p,"#ffcf65")
+}
+function hallway(id){
+    wall("#191347",id===38?"#5c408d":"#325cac")
+    for(let x of id===38?[420,960,1500]:[580,1150]){
+        frame(x,200,288,520);door(x,200,288,520,0)
+        if(x===1150 || x===420)lamp(x-134,295)
+    }
+    if(id===38){portrait(833,252);portrait(1367,252)}
+    else {portrait(317,271);windowPane(1570,155,234,300)}
+    box(0,132,201,588,vertical(132,588,"#0a0a23","#191539"))
+    for(let i=0;i<7;i++)trim(0,570+22*i,200-i*24,20)
+    trim(0,93,226,39)
+    box(182,132,33,588,"#663040")
+}
+</script>
+<script>
+function rail(x,y,u,v,n){
+    for(let i=0;i<=n;i++){
+        let a=x+(u-x)*i/n,b=y+(v-y)*i/n
+        box(a-9,b-177,18,177,"#a9562e",4)
+        for(let j of [40,113])oval(a,b-j,15,23,"#d27933")
+        trim(a-15,b-23,30,19)
+    }
+    line([x-9,y-174,u+9,v-174],ink,32)
+    line([x-9,y-176,u+9,v-176],"#bc622f",22)
+    line([x-9,y-185,u+9,v-185],"#ffc96c",5)
+}
+function descent(){
+    wall("#111841","#494f94")
+    windowPane(661,155,292,257);windowPane(1193,155,292,257,false)
+    lamp(1720,320)
+    rail(0,485,200,485,3);rail(200,485,1700,860,25)
+    for(let i=0;i<=15;i++){
+        let x=i===0?0:200+100*i,y=520+25*i,w=i===0?300:i===15?200:100
+        box(x,y,w,1024-y,"#39172f",0)
+        box(x,y-33,w,33,"#cb8548",1)
+        box(x,y-24,w,17,"#9f2435",0)
+        trim(x-2,y,w+6,25)
+    }
+    line([0,567,239,567,1760,947,1900,947],ink,42)
+    line([0,563,239,563,1760,943,1900,943],"#89432a",28)
+    line([0,553,239,553,1760,933,1900,933],brass,4)
+}
+function landing(){
+    wall("#102541","#3b9399")
+    for(let x of [295,1605])portrait(x,295)
+    for(let x of [550,1350])lamp(x,255)
+    frame(786,110,328,460);door(786,110,328,460)
+    for(let i=0;i<=10;i++){
+        let y=600+i*30,w=250+i*32
+        trim(950-w,y-28,2*w,31)
+        box(950-w*.74,y-28,w*1.48,30,vertical(y-28,30,"#e44c39","#a12331","#500e22"),1)
+        for(let d of [-1,1])box(950+d*w*.7,y-28,9,30,brass,0)
+    }
+    for(let d of [-1,1])rail(950+d*256,580,950+d*600,900,8)
+}
+function foyer(){
+    wall("#1a2544","#367b8a")
+    frame(104,192,448,528)
+    for(let x of [104,328]){
+        door(x,192,224,528,x===328)
+        ctx.beginPath()
+        ctx.ellipse(x+112,340,62,54,0,Math.PI,2*Math.PI)
+        ctx.closePath()
+        paint("#182854",8,brass)
+        line([x+112,286,x+112,340],"#612733",7)
+    }
+    lamp(683,290);lamp(1210,290)
+    portrait(950,265)
+    oval(950,724,223,21,"#100d3188",0)
+    for(let x of [810,1060])box(x,561,28,150,"#8c4128")
+    panel(793,530,320,77);trim(774,511,354,25)
+    oval(955,467,44,47,"#3d4594",5,brass)
+    for(let i=-2;i<=2;i++){
+        line([955,439,955+i*38,404+Math.abs(i)*10],"#32663b",6)
+        oval(955+i*38,404+Math.abs(i)*10,20,16,"#dc3442")
+    }
+    for(let i=0;i<12;i++){
+        let x=1350+40*i,y=691-38*i
+        box(x,y,1900-x,720-y,"#562035",2)
+        trim(x-8,y,1900-x+8,28)
+    }
+    rail(1350,692,1840,227,10)
+}
+const rooms=[26,38,12,13,11,10]
+const file=(name,c)=>{
+    const output=document.createElement("pre")
+    output.textContent=name+" "+c.toDataURL().split(",")[1]
+    document.body.append(output)
+}
+function draw(i){
+    canvas.width=1900;canvas.height=1024
+    switch(rooms[i]){
+        case 26:bedroom();break
+        case 12:descent();break
+        case 11:landing();break
+        case 10:foyer();break
+        default:hallway(rooms[i])
+    }
+    let g=ctx.createRadialGradient(950,540,470,950,540,1100)
+    g.addColorStop(0,"#09062600");g.addColorStop(1,"#08031fbc")
+    box(0,0,1900,1024,g,0)
+}
+const ed=new Image()
+ed.onload=()=>{
+    const b=board.getContext("2d")
+    for(let i=0;i<6;i++){
+        draw(i)
+        if(!i)door(1350,200,320,520)
+        let x=i%2*760,y=Math.floor(i/2)*410
+        b.drawImage(canvas,x,y,760,410)
+        const [u,v,h]=[[600,820,400],[1300,800,400],[850,670,400],[740,816,400],[950,750,385],[600,827,400]][i]
+        let w=h*ed.width/ed.height
+        b.drawImage(ed,x+(u-w/2)*.4,y+(v-h)*.4,w*.4,h*.4)
+    }
+    file("board",board)
+    for(let i=0;i<6;i++){draw(i);file("room_"+rooms[i],canvas)}
+    canvas.width=320;canvas.height=520
+    door(0,0,320,520)
+    file("door_26",canvas)
+}
+ed.src="../../game/assets/sprites/weird_ed/parts/front_idle.png"
+</script>
