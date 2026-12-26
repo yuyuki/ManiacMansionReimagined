@@ -8,14 +8,26 @@ Godot étire chaque fond de 1536 × 1024 dans le cadre de 1900 × 1024. Les coor
 
 | Fond | Pieds | Repère |
 |---|---|---|
-| room_26.png | (420,670) → (1130,665) → (1280,635) | Porte verte, sortie de dos |
-| room_38.png | (1130,580) → (95,630) | Escalier à gauche |
-| room_12.png | (162,365) → (110,600) → (1310,655) | 9 marches puis traversée vers la droite |
-| room_13.png | (1740,360) → (1820,600) → (420,650) | 8 marches puis traversée vers la gauche |
-| room_11.png | (925,545) → (950,850) | Avancée de face sur le palier |
-| room_10.png | (1120,365) → (1000,660) → (135,710) | 8 marches puis double porte à gauche |
+| room_26.png | (420,670) → (1136,665) → (1260,592) | Poignée, ouverture, franchissement et fermeture |
+| room_38.png | (1130,575) → (126,606) → (20,566) | 0 à 5 s · passage de gauche |
+| room_12.png | (294,142) → (100,601) → (1240,563) → (1470,678) | 5 à 15 s · descente, traversée et départ derrière la rampe |
+| room_13.png | (1640,145) → (1814,587) → (510,605) → (472,500) | 15 à 27 s · escalier, roue de la porte blindée et passage de dos |
+| room_11.png | (930,502) → (950,839) → (950,1085) | 27 à 32 s · sortie de face puis premières marches |
+| room_10.png | (1040,180) → (1000,661) → (193,745) | 32 à 41 s · volée courbe et poignée de gauche avant le plan extérieur |
 
-Le battant reprend la région (938,212) de 197 × 428 pixels de la chambre. Dans le cadre de jeu, le gond reste en (1404,212). La largeur passe de 244 à 10 pixels pour révéler le passage sombre dessiné par Godot.
+Le temps part de la sortie de chambre. Les 41 s remplacent les 25 s du script original pour laisser voir les appuis et les gestes. Le rappel ne remet pas le trajet à zéro. L’ouverture extérieure commence à 42 s.
+
+Les battants utilisent les pixels des fonds et un quadrilatère dont le bord libre se raccourcit en profondeur. Le gond de la chambre reste en (1404,208). Le [script 82](../Resources/Scripts/C/Scripts.c#L3256) ouvre les deux faces 160 et 149. L’[objet 160](../Resources/Scripts/C/ObjectScripts.c#L2785) ne demande aucun code dans ce sens. Le tour de roue illustre cette ouverture. La porte reste ouverte côté palier.
+
+```mermaid
+flowchart LR
+    A[26 · Chambre] --> B[38 · Couloir]
+    B --> C[12 · Escalier et rampe]
+    C --> D[13 · Porte blindée]
+    D --> E[11 · Palier]
+    E --> F[10 · Hall]
+    F --> G[1 · Jardin]
+```
 
 [Rig](../game/assets/sprites/weird_ed/weird_ed.tscn) à 76 % dans les intérieurs, de 68 à 90 % sur le palier, cycle 0,95 s. Profil droit et miroir gauche, face et dos. Clips idle, walk, speak, fear, surprise et variantes _front, _back. Dans Opening.Ed.cs, chaque marche correspond à un demi-cycle synchronisé sur le trajet avec transfert vertical progressif. Après 3 s de marche en chambre, le bras droit rejoint la poignée en 0,28 s, accompagne le battant pendant 0,15 s puis revient au repos. Angles ajustés au rig actuel, sans verrouillage individuel des pieds ni des doigts. Contrôler particulièrement la main, la descente et le contact des semelles. La marche prime sur la bouche pendant le déplacement, sous-titres lisibles en continu.
 

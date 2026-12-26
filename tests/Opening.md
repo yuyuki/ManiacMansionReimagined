@@ -83,10 +83,10 @@ Attendre le code de sortie 0 et les messages OK. Les cinq visites de `--rooms` p
 
 | Critère | Manipulation et résultat attendu |
 |---|---|
-| A | Annuler l’approche du bouton puis sonner. Sonner une seconde fois 1,25 s plus tard. Un son par contact. À +3 s, chambre et deux répliques. Après sortie de chambre, porte du jardin fermée jusqu’à +26 s. |
-| B | Sonner à +3 s du trajet. À +6 s, escalier. À +8 s, réponse en marche. Suivi continu jusqu’au jardin à +25 s, ouverture à +26 s. Refaire avec Échap pendant le suivi et vérifier la reprise immédiate du jeune sans décaler l’arrivée. |
+| A | Annuler l’approche du bouton puis sonner. Sonner une seconde fois 1,25 s plus tard. Un son par contact. À +3 s, chambre et deux répliques. Après sortie de chambre, porte du jardin fermée jusqu’à +42 s. |
+| B | Sonner à +3 s du trajet. À +6 s, escalier. À +8 s, réponse en marche. Suivi continu jusqu’au jardin à +41 s, ouverture à +42 s. Refaire avec Échap pendant le suivi et vérifier la reprise immédiate du jeune sans décaler l’arrivée. |
 | C | Sonner en rafale puis à 4 s et 1 s de l’arrivée sur deux visites. Conserver la première échéance. Couper la caméra et le texte à l’arrivée. Son seul au seuil. Après retour, « Encore ? » tant qu’Ed attend le colis. |
-| D | F6 sur `game/scenes/opening.tscn`, puis F5 en FR et EN. Examiner la chambre et les cinq plans capturés, pieds sur les marches, sens de marche, échelle, gonds fixes, passage dans l’ouverture, sous-titres et retour à la caméra extérieure. |
+| D | F6 sur `game/scenes/opening.tscn`, puis F5 en FR et EN. Examiner la chambre et les cinq plans capturés, pieds sur les marches, sens de marche, échelle, gonds fixes, rotation de la roue en 13, passage ouvert en 11, main sur la poignée en 10, sous-titres et retour à la caméra extérieure. |
 | E | Pendant le trajet, changer de jeune, revenir à la clôture puis sauvegarder par F5 et charger par F6. Même trajet restant et même inventaire. Dans Options, temps suspendu. Échap en chambre conserve les cinq étapes, Échap en suivi libère la vue. Une nouvelle partie retrouve la première réaction. |
 | F | Vérifier avertissement, farce, conversation, livraison hors champ et prise du colis. Prendre le colis avant Ed, détacher les timbres, déposer la clé, vérifier le verrou. Après récupération par Ed, attendre son retour puis sonner, son seul. |
 

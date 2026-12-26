@@ -14,9 +14,9 @@ public partial class Opening
 
     private bool EdCollected() => _entrance.Mail.ParcelOwner == YardMailbox.Ed;
 
-    // Five independent visits. Only the time before contact is simulated.
     private double RouteTime() => _entrance.Mail.Journey?.Travel ?? -1;
 
+    // Five independent visits. Only the time before contact is simulated.
     private void PrepareFollow(int step)
     {
         var mail = _entrance.Mail;
