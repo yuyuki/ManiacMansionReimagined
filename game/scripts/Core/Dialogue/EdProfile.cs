@@ -34,7 +34,7 @@ public sealed class EdProfile
             throw new JsonException("Incomplete dialogue profile");
         var topics = _data.Lines.Values.Select(l => l.Topic).ToHashSet();
         var questions = _data.Lines.Values.Select(l => l.Pending).ToHashSet();
-        if (!_data.Lines.ContainsKey("fallback") || _data.ExcludeRecent < 1 ||
+        if (!_data.Lines.ContainsKey("fallback") || !_data.Lines.ContainsKey("choice.goodbye") || _data.ExcludeRecent < 1 ||
             _data.Intents.Values.Any(i => string.IsNullOrWhiteSpace(i.Fr) || string.IsNullOrWhiteSpace(i.En)) ||
             _data.Rules.Any(r => !topics.Contains(r.Topic) || !questions.Contains(r.Pending)) || _data.Rules.Last().Intent != "unknown" ||
             _data.Rules.Last().Replies.Distinct().Count() <= _data.ExcludeRecent ||
@@ -94,11 +94,18 @@ public sealed class EdProfile
         _data.Classic.Values.SelectMany(ids => ids).Prepend("fallback").Distinct()
             .Where(id => Available(id, context, relation)).Select(Reply).ToArray();
 
-    public IEnumerable<string> Choices(DialogueOption[] options) =>
-        _data.Classic.Keys.Where(id => _data.Classic[id].Any(reply => NarrativeGuard.Resolve(reply, options) != null));
-
-    public DialogueOption Classic(string choice, DialogueOption[] options) =>
-        _data.Classic[choice].Select(id => NarrativeGuard.Resolve(id, options)).FirstOrDefault(o => o != null) ?? options[0];
+    public Dictionary<string, DialogueOption> Choices(DialogueContext context, NpcMemory memory)
+    {
+        var options = Options(context, memory.Relation(Id, context.PlayerCharacterId));
+        var choices = new Dictionary<string, DialogueOption>();
+        foreach (var (id, replies) in _data.Classic)
+        {
+            if (memory.HasUsedChoice(Id, context.PlayerCharacterId, id)) continue;
+            var reply = replies.Select(key => NarrativeGuard.Resolve(key, options)).FirstOrDefault(o => o != null);
+            if (reply != null) choices.Add(id, reply);
+        }
+        return choices;
+    }
 
     public string Meaning(string intent)
     {

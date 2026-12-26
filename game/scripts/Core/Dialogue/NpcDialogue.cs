@@ -8,8 +8,12 @@ namespace ManiacMansionReimagined.Core.Dialogue;
 public sealed record DialogueOption(string Id, string Text, int HintLevel = 0, string? RequiredFact = null, string? ActionId = null,
     string? Topic = null, string? Pending = null, string? Intent = null);
 public sealed record DialogueTurn(string PlayerMessage, string ReplyId, string? Choice = null,
-    string? Wording = null, string? Language = null, string? Topic = null, string? Pending = null)
+    string? Wording = null, string? Language = null, string? Topic = null, string? Pending = null,
+    bool? Classic = null)
 {
+    // Older slots only distinguished typed social choices by their topic.
+    public bool IsClassic() => Choice != null && (Classic ?? Topic == null);
+
     public static DialogueTurn Accepted(string message, DialogueOption reply, string language, string? choice = null) =>
         new(message, reply.Id, choice, reply.Text, language, reply.Topic, reply.Pending);
 }
@@ -74,6 +78,10 @@ public sealed class NpcMemory
 
     public Relationship Relation(string npc, string player) =>
         _relations.GetValueOrDefault((npc, player), new Relationship(0, 0));
+
+    public bool HasUsedChoice(string npc, string player, string choice) =>
+        _history.TryGetValue((npc, player), out var turns) &&
+        turns.Any(turn => turn.IsClassic() && turn.Choice == choice);
 
     public MemoryEntry[] Snapshot() => _history.Select(pair =>
         new MemoryEntry(pair.Key.Npc, pair.Key.Player, pair.Value.ToArray())).ToArray();

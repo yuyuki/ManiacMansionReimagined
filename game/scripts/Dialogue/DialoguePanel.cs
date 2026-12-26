@@ -1,6 +1,5 @@
 #nullable enable
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Godot;
@@ -252,7 +251,6 @@ public partial class DialoguePanel : PanelContainer
     internal void Talk(DialogueSlots slots, Func<DialogueContext?> current, Action<bool> onTurn, EdProfile ed)
     {
         if (current() is not { } initial) { ClosePanel(); return; }
-        // Four lines of history plus the header, actions and padding.
         const int compactHeight = 240;
         SetAnchorsPreset(LayoutPreset.BottomWide);
         OffsetLeft = 190;
@@ -260,6 +258,7 @@ public partial class DialoguePanel : PanelContainer
         OffsetBottom = -48;
         LayoutBody(8, 4);
         Theme = new Theme { DefaultFontSize = 20 };
+        AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = new Color("0d1426ed") });
         var player = initial.PlayerCharacterId;
         var memory = slots.Memory;
         var header = new HBoxContainer();
@@ -279,29 +278,44 @@ public partial class DialoguePanel : PanelContainer
         };
         _body.AddChild(history);
         var status = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, HorizontalAlignment = HorizontalAlignment.Right };
-        var actions = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
+        var actions = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End, Visible = false };
         actions.AddThemeConstantOverride("separation", 10);
+        var choices = new ItemList
+        {
+            Name = "Choices", AutoHeight = true,
+            MouseDefaultCursorShape = CursorShape.PointingHand
+        };
+        choices.AddThemeConstantOverride("v_separation", 6);
+        choices.AddThemeColorOverride("font_color", Colors.White);
+        choices.AddThemeColorOverride("font_hovered_color", new Color("ffcd59"));
+        _body.AddChild(choices);
         _body.AddChild(actions);
         bool hasHistory = false;
         void Display(DialogueTurn turn)
         {
             if (hasHistory) history.AddText("\n");
             hasHistory = true;
-            var message = turn.Choice == null || turn.Topic != null ? turn.PlayerMessage : ed.Line("choice." + turn.Choice);
+            var message = turn.IsClassic() ? ed.Line("choice." + turn.Choice) : turn.PlayerMessage;
             if (message.Length > 0) history.AddText(string.Format(_text("line"), _text(player), message) + "\n");
             var reply = turn.Language == initial.Language && turn.Wording != null ? turn.Wording : ed.Line(turn.ReplyId);
             history.AddText(string.Format(_text("line"), _text(EdProfile.Id), reply));
         }
         foreach (var turn in memory.Recent(EdProfile.Id, player, int.MaxValue)) Display(turn);
 
-        DialogueOption[] Options(DialogueContext ctx) => ed.Options(ctx, memory.Relation(EdProfile.Id, player));
+        void RefreshChoices(DialogueContext ctx)
+        {
+            choices.Clear();
+            foreach (var id in ed.Choices(ctx, memory).Keys.Append("goodbye"))
+                choices.SetItemMetadata(choices.AddItem(ed.Line("choice." + id)), id);
+        }
+        RefreshChoices(initial);
+
         void Commit(DialogueContext ctx, DialogueOption reply, string message, string? choice, bool free = false)
         {
             if (!IsInsideTree() || IsQueuedForDeletion() || slots.Memory != memory || current() is not { } now
                 || !NarrativeGuard.IsCurrent(ctx, now)) return;
-            if (free ? !ed.FreeOptions(now, memory).Any(o => o.Intent == reply.Intent && o.Id == reply.Id)
-                     : NarrativeGuard.Resolve(reply.Id, Options(now)) == null) return;
-            var turn = DialogueTurn.Accepted(message, reply, ctx.Language, choice);
+            if (free && !ed.FreeOptions(now, memory).Any(o => o.Intent == reply.Intent && o.Id == reply.Id)) return;
+            var turn = DialogueTurn.Accepted(message, reply, ctx.Language, choice) with { Classic = !free };
             bool dismiss = ed.EndsVisit(turn, memory.Relation(EdProfile.Id, player).After(choice));
             if (dismiss)
                 turn = turn with { ReplyId = ed.Farewell, Wording = ed.Line(ed.Farewell), Topic = free ? "closure" : null, Pending = null };
@@ -310,17 +324,26 @@ public partial class DialoguePanel : PanelContainer
             status.Text = slots.Active is int slot && !slots.Save(slot) ? _text("dialogue.slotError") : "";
             if (dismiss) ClosePanel();
             onTurn(dismiss);
+            if (!dismiss && current() is { } updated) RefreshChoices(updated);
         }
 
-        var choices = new List<Button>();
-        foreach (var id in ed.Choices(Options(initial)))
+        void Choose(int index)
         {
-            choices.Add(AddButton("dialogue.choice." + id, () =>
-            {
-                if (_pending == null && current() is { } ctx)
-                    Commit(ctx, ed.Classic(id, Options(ctx)), ed.Line("choice." + id), id);
-            }, actions, ed.Line("choice." + id)));
+            if (!choices.Visible || _pending != null || index < 0 || index >= choices.ItemCount) return;
+            var id = choices.GetItemMetadata(index).AsString();
+            if (id == "goodbye") { ClosePanel(); return; }
+            if (current() is { } ctx && ed.Choices(ctx, memory).TryGetValue(id, out var reply))
+                Commit(ctx, reply, ed.Line("choice." + id), id);
         }
+        choices.ItemClicked += (index, _, button) =>
+        {
+            if (button == (long)MouseButton.Left) Choose((int)index);
+        };
+        choices.GuiInput += input =>
+        {
+            if (input.IsActionPressed("ui_accept") && choices.GetSelectedItems() is [var index])
+                Choose(index);
+        };
         if (_settings.AiAvailable)
         {
             var mode = new CheckButton { Text = _text("dialogue.ai"), ButtonPressed = _settings.EffectiveAi && _settings.Valid };
@@ -331,7 +354,6 @@ public partial class DialoguePanel : PanelContainer
                 SizeFlagsHorizontal = SizeFlags.ExpandFill
             };
             actions.AddChild(input);
-            Button send = null!;
             async void Send()
             {
                 if (_pending != null || !mode.ButtonPressed || !_settings.EffectiveAi || !_settings.Valid
@@ -365,13 +387,16 @@ public partial class DialoguePanel : PanelContainer
                 }
             }
             input.TextSubmitted += _ => Send();
-            send = AddButton("dialogue.send", Send, actions);
+            AddButton("dialogue.send", Send, actions);
+            AddButton("dialogue.cancel", ClosePanel, actions);
             void Switch(bool ai)
             {
                 Cancel();
                 input.Editable = true;
-                input.Visible = send.Visible = ai;
-                foreach (var button in choices) button.Visible = !ai;
+                choices.Visible = !ai;
+                actions.Visible = ai;
+                if (ai) input.GrabFocus();
+                else choices.GrabFocus();
             }
             mode.Toggled += ai =>
             {
@@ -400,13 +425,16 @@ public partial class DialoguePanel : PanelContainer
         arrow.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         void ResizeHistory(bool expanded)
         {
-            OffsetTop = OffsetBottom - (expanded ? compactHeight * 2 : compactHeight);
+            var extra = choices.Visible ? choices.GetCombinedMinimumSize().Y - 46 : 0;
+            OffsetTop = OffsetBottom - (expanded ? compactHeight * 2 : compactHeight) - extra;
             arrow.FlipV = !expanded;
             resize.TooltipText = _text(expanded ? "dialogue.collapse" : "dialogue.expand");
         }
         resize.Toggled += ResizeHistory;
+        choices.MinimumSizeChanged += () => ResizeHistory(resize.ButtonPressed);
+        choices.VisibilityChanged += () => ResizeHistory(resize.ButtonPressed);
         ResizeHistory(false);
-        AddButton("dialogue.cancel", ClosePanel, actions);
+        if (!_settings.AiAvailable) choices.GrabFocus();
     }
 
     private LineEdit Field(string label, string value, bool secret = false)

@@ -10,7 +10,7 @@
 | `intents` | Un identifiant stable et une description du sens en français et en anglais. Le modèle classe les formulations libres. |
 | `rules` | Parcours dans l’ordre du fichier. La règle correspond à une `intent` sélectionnée par le modèle. Les champs facultatifs `pending`, `topic` et `relation` limitent les suites. |
 | `lines` | Identifiant stable, texte FR/EN, éventuelles variantes, sujet et prochaine question. `known` ajoute la ligne au contexte public. `requires` impose une observation du jeu et `relation` filtre selon la confiance. |
-| `classic`, `dismissal`, `excludeRecent` | Réponses aux boutons classiques, seuil de départ et nombre d’intentions récentes à éviter. |
+| `classic`, `dismissal`, `excludeRecent` | Réponses aux répliques classiques, seuil de départ et nombre d’intentions récentes à éviter. |
 
 Le premier appel à LM Studio identifie le sens de la phrase. Il reçoit les descriptions des intentions, le dernier sujet, la question en attente et la saisie. Le modèle choisit un identifiant dans une liste fermée. Le jeu sélectionne la première réponse autorisée pour ce sens. Une intention inconnue entraîne une clarification. Un second appel, seulement pour les répliques avec variantes, permet au modèle de choisir une formulation. Les deux appels partagent un délai de 15 secondes.
 
@@ -52,6 +52,8 @@ flowchart TD
 ```
 
 Le modèle interprète les réponses brèves. Le jeu rattache « où ça ? » au dernier sujet quand il existe. Pour Sandy, Ed reconnaît ignorer sa position. Quand les suites possibles ont déjà servi, il demande une précision ou termine l’échange.
+
+En mode classique, un clic ou les flèches puis Entrée sélectionnent une réplique. La liste retire chaque choix utilisé pour ce duo dans la mémoire active et s’actualise selon les faits visibles. « Au revoir, commandant ! » et Échap ferment le panneau et laissent Ed poursuivre sa visite. Les messages saisis en mode libre gardent leurs effets sur la relation et laissent les répliques classiques disponibles.
 
 Une farce avouée par le choix classique ou une expression complète augmente la suspicion du duo. À partir de deux points, si la suspicion dépasse la confiance, le jeu remplace la réponse par « Rompez ! Je retourne à mon poste. ». Ed met fin au dialogue, se retourne puis repart. Il garde sa routine de collecte si un colis attend. La position du joueur et la serrure restent inchangées. Une nouvelle visite reste possible par la sonnette. Le modèle ne peut pas déclencher cette réaction par sa réponse.
 

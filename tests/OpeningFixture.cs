@@ -22,8 +22,8 @@ public partial class Opening
 
     private void DisconnectTestModel() => _settings!.Endpoint = "http://127.0.0.1:1/v1/chat/completions";
 
-    private void ConfigureTestModel()
+    private void ConfigureTestModel(bool enabled = true)
     {
-        _settings = new() { UseAi = true };
+        _settings = new() { UseAi = enabled };
     }
 }
