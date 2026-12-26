@@ -360,4 +360,140 @@ public static class DialogueScenarios
         mail.Arrive();
         Check(mail.ParcelOwner == 0, "revalidate parcel");
     }
+
+    public static void Doorbell(string json, int fps)
+    {
+        foreach (var language in new[] { "fr", "en" })
+        {
+            var profile = new EdProfile(json, language);
+            var context = new DialogueContext(language, EdProfile.Id, "dave", "yard", "doorbell", [], [], 0, 1);
+            foreach (var id in new[] { "bellHeard", "bellPackage", "bellAgain", "bellComing" })
+            {
+                Check(profile.Line(id) != profile.Line("fallback") &&
+                    !profile.Knowledge(context, new(0,0)).ContainsKey(id) &&
+                    profile.Options(context, new(0,0)).All(o => o.Id != id), id + language);
+            }
+        }
+
+        var yard = new YardEntrance();
+        var mail = yard.Mail;
+        void Ring() => Check(yard.Contact("bell", "ring", 0, true, false), "contact");
+        void Tick(double seconds) => mail.Advance(seconds, YardMailbox.Garden, true, false);
+        void Frames(int seconds)
+        {
+            for (int i = 0; i < fps * seconds; i++) Tick(1.0 / fps);
+        }
+        Check(!yard.Contact("bell","open",0,true,false) && !mail.EdEnRoute, "invalid contact");
+        Ring();
+        Tick(2.99);
+        Check(mail.Interior == 0, "garden at 2.99");
+        Tick(.01);
+        Check(mail.Interior == 26 && mail.BellLine == "bellHeard", "bedroom at 3");
+        Frames(2);
+        Check(mail.BellLine == "bellPackage", "first visit");
+        Tick(5.5);
+        var start = yard.Snapshot();
+        (int, int)[] rooms = [(38, 5), (12, 10), (13, 12), (11, 5), (10, 9), (1, 0)];
+        foreach (var (room, duration) in rooms)
+        {
+            Check(mail.Journey?.Room == room, $"Ed in room {room} at {fps} fps");
+            Frames(duration);
+        }
+        foreach (bool repeat in new[] { false, true })
+        {
+            yard.Restore(start);
+            Frames(3);
+            if (repeat) Ring();
+            Frames(1);
+            if (repeat) Ring();
+            var saved = yard.Snapshot();
+            Tick(0);
+            Check(saved.Mail == mail.Snapshot(), "pause");
+            Frames(2);
+            Check(mail.Interior == (repeat ? 12 : 0), "camera at +3 after crossing");
+            yard.Restore(saved);
+            mail.Advance(4, YardMailbox.Fence, true, false);
+            Check(mail.BellLine == (repeat ? "bellComing" : null), "answer at +5 after restore");
+            Frames(2);
+            Check(mail.Interior == (repeat ? 12 : 0) && mail.BellLine == null, "follow after line");
+            Frames(30);
+            Check(mail.Interior == (repeat ? 10 : 0), "follow until garden");
+            Frames(1);
+            Check(mail.Interior == 0 && !mail.AtDoor, "arrival cancels recall");
+            Frames(1);
+            Check(mail.AtDoor, "door after 42 seconds");
+            Ring();
+            Check(mail.AtDoor && mail.Interior == 0, "sound only at door");
+        }
+        foreach (int remaining in new[] { 4, 3, 1 })
+        {
+            yard.Restore(start);
+            Tick(41 - remaining);
+            Ring();
+            Tick(remaining - .01);
+            Check(mail.Interior == (remaining == 4 ? 10 : 0), "late recall");
+            Tick(.01);
+            Check(mail.Interior == 0 && mail.BellLine == null, "arrival priority");
+        }
+        mail.EndVisit();
+        var collision = new YardMailbox();
+        collision.FirstStairs();
+        collision.Advance(313, 44, true, false);
+        Check(collision.Journey is { Repeat: false, Time: 0, FollowAt: null },
+            "automatic departure without recall");
+        collision.Ring(true, false);
+        Check(collision.Journey is { Repeat: false, Time: 0, FollowAt: 10.5 },
+            "early button queues recall without restarting automatic visit");
+        collision.Advance(3, 44, false, true);
+        collision.SkipInterior();
+        collision.Advance(41, 44, false, true);
+        collision.Apply("take", 0);
+        collision.Apply("detach", 0);
+        collision.Restore(collision.Snapshot() with { ParcelOwner = YardMailbox.Ed });
+        collision.EndVisit();
+        collision.Ring(true, false);
+        Check(collision.Journey == null && collision.StampOwner == 0, "handed to Ed, stamps preserved");
+
+        var old = new YardMailbox().Snapshot() with { EdAway = true, EdEnRoute = true };
+        var loaded = new YardMailbox();
+        loaded.Restore(old, edWaiting: false, visitTime: 2.99);
+        Check(loaded.Interior == 0 && !loaded.AtDoor, "old save before bedroom");
+        loaded.Advance(.01, 1, true, false);
+        Check(loaded.Interior == 26 && loaded.BellLine == "bellHeard", "old save at 3 seconds");
+        loaded.SkipInterior();
+        loaded.Advance(42, 1, true, false);
+        Check(loaded.AtDoor, "old departure reaches garden");
+        loaded.Restore(old, edWaiting: true, visitTime: 12);
+        Check(loaded.Journey == null && !loaded.AtDoor, "old save waiting outside");
+        loaded.Restore(old, edWaiting: false, visitTime: 3);
+        Check(loaded.Interior == 26, "old save at bedroom boundary");
+        loaded.EndVisit();
+        loaded.Ring(true, false);
+        loaded.Advance(3, 1, true, false);
+        Check(loaded.BellLine == "bellAgain", "first reaction consumed after migration");
+        Ring();
+        Ring();
+        Tick(3);
+        Check(mail.BellLine == "bellAgain", "bedroom priority on second visit");
+        mail.SkipInterior();
+        Check(mail.Interior == 38, "deferred recall");
+        Tick(2);
+        Check(mail.BellLine == "bellComing", "deferred reply");
+        mail.SkipInterior();
+        Ring();
+        Tick(3);
+        Check(mail.Interior == 12, "second recall same visit");
+        mail.EndVisit();
+        foreach (var owner in new[] { YardMailbox.Ed, 0 })
+        {
+            var parcel = new YardMailbox();
+            parcel.FirstStairs();
+            Check(parcel.Advance(313,44,true,false) == 2 && !parcel.TryDepart(true,false), "automatic visit");
+            if (owner == 0) parcel.Apply("take",0);
+            parcel.Advance(53,1,false,true);
+            parcel.Arrive();
+            parcel.EndVisit();
+            Check(parcel.ParcelOwner == owner && parcel.TryDepart(true,false) == (owner == 0), "bell after parcel");
+        }
+    }
 }

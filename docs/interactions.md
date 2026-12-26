@@ -74,11 +74,15 @@ Accord utilisateur du 24/12/2026 transmis par Bob pour le [lot extérieur élarg
 
 ### EXT-04
 
-**Réaction d’Ed · ouverte.** Après EXT-01, attendre le contrôle de présence d’Ed en chambre. Répéter la sonnerie si le jardin est hors champ puis déclencher son départ une fois. Au jardin, vérifier la disponibilité du colis avant toute prise. La sonnette manuelle vérifie immédiatement la disponibilité d’Ed et son occupation. [Attente](../Resources/Scripts/C/Scripts.c#L4595) · [Sonnette](../Resources/Scripts/C/ObjectScripts.c#L489) · [Départ](../Resources/Scripts/C/Scripts.c#L3163) · [Arrivée](../Resources/Scripts/C/Scripts.c#L3637)
+**Réaction d’Ed · à vérifier en jeu.** À chaque contact validé, la sonnette retentit. Après EXT-01, vérifier la présence d’Ed en chambre, répéter le son si le jardin est hors champ et lancer le même départ qu’au bouton. Un seul départ par visite. [Attente](../Resources/Scripts/C/Scripts.c#L4595) · [Sonnette](../Resources/Scripts/C/ObjectScripts.c#L489) · [Départ](../Resources/Scripts/C/Scripts.c#L3163) · [Arrivée](../Resources/Scripts/C/Scripts.c#L3637)
+
+À +3 s, Ed se tourne dans sa chambre (26). Il évoque son colis la première fois puis dit « Encore ? » aux visites suivantes. Après la sortie, le joueur reprend la main. Ed traverse les pièces 38, 12, 13, 11 et 10 en 5, 10, 12, 5 et 9 s. Il ouvre la porte blindée depuis le couloir sans composer de code ([objets 160 et 149](../Resources/Scripts/C/ObjectScripts.c#L2785)). Retour au jardin à +41 s, ouverture à +42 s, attente de 12 s après la sortie. Vérifier la disponibilité du colis au contact.
+
+Pendant le trajet, le premier rappel déclenche un plan dans la pièce courante à +3 s, puis la réponse à +5 s. La chambre a priorité sur une relance précoce. La réplique dure 2 s. Le suivi continue jusqu’au jardin, sauf si le joueur appuie sur Échap pour reprendre la main. Le trajet garde sa durée. Au seuil, pendant le retour et dès qu’Ed possède le colis, la sonnette produit le son seul. [Parcours et captures](../tests/Opening.md#sonnette-et-descente-ded)
 
 | ID | État préparé · à exécuter | Parcours réel · à exécuter |
 |---|---|---|
-| EXT-04 | Ed absent puis disponible, occupé ou déjà en route. Simuler un rappel tardif. Une réaction par événement reçu | Suivre Ed de sa chambre au jardin avec puis sans colis disponible. Contrôler aussi les sonneries manuelles pendant le trajet |
+| EXT-04 | Ed absent puis disponible, occupé ou en route. Rafale, rappel tardif, sauvegarde et reprise. Même échéance avec ou sans rappel | Suivre Ed jusqu’au jardin. Vérifier le retour au même jeune, les sonneries, la prise unique du colis et les appels après son retour |
 
 ### EXT-05
 

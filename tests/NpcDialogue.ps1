@@ -21,3 +21,7 @@ foreach ($lang in 'fr','en') {
         $null = [DialogueScenarios]::Live($lang, $json).GetAwaiter().GetResult()
     }
 }
+foreach ($fps in 30,60) {
+    [DialogueScenarios]::Doorbell($json, $fps)
+    Write-Host "OK Ed doorbell $fps fps"
+}

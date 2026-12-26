@@ -169,7 +169,7 @@ public partial class Opening
         _team.Clear();
         _team.AddRange(state.Players.Select(p => p.Id));
         _dialogues.RestoreGame(memory);
-        _entrance.Restore(state.Yard);
+        _entrance.Restore(state.Yard, state.EdWaiting, state.VisitTime);
         _stage = OpeningStage.Briefing;
         EnterFirstRoom();
         FinishBriefing();

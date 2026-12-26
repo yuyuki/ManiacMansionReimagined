@@ -811,6 +811,22 @@
     }
   ],
   "lines": {
+    "bellHeard": {
+      "fr": "Tiens, la sonnette !",
+      "en": "Was that the bell?"
+    },
+    "bellPackage": {
+      "fr": "Mon colis, peut-être ?",
+      "en": "Could that be my parcel?"
+    },
+    "bellAgain": {
+      "fr": "Encore ?",
+      "en": "Again?"
+    },
+    "bellComing": {
+      "fr": "J’arrive, j’arrive !",
+      "en": "I’m on my way! Hold on!"
+    },
     "fallback": {
       "fr": "Qu’est-ce que tu veux ?",
       "en": "What do you want?",

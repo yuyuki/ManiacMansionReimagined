@@ -13,6 +13,79 @@ internal sealed class YardMailbox
     private bool _delivered;
     private bool _edAway;
     internal bool EdEnRoute { get; private set; }
+    private bool _heardBefore;
+
+    // The visit clock starts at contact. Bedroom and follow-up share it, so
+    // following Ed through a room boundary never delays his arrival.
+    internal sealed record Trip(bool Repeat, double Time = 0, double? FollowAt = null)
+    {
+        internal const int UpperStairs = 5, VaultHall = 15, Landing = 27, Foyer = 32, Arrival = 41;
+        internal double RoomTime => Travel - (Room switch
+        {
+            12 => UpperStairs, 13 => VaultHall, 11 => Landing, 10 => Foyer, _ => 0
+        });
+        // Turn and speak on the first visit, walk, open, cross.
+        internal double Walk => Time - (Repeat ? 3 : 5);
+        internal double Start => (Repeat ? 3 : 5) + 3 + 1 + 1.5;
+        internal double Travel => Time - Start;
+        internal double Opening => Travel - Arrival - 1;
+        internal double? Follow => Time - FollowAt;
+        internal int Room => Travel switch
+        {
+            < 0 => Bedroom,
+            < UpperStairs => 38,
+            < VaultHall => 12,
+            < Landing => 13,
+            < Foyer => 11,
+            < Arrival => 10,
+            _ => Garden
+        };
+        internal int Camera => Time >= 3 && Travel < Arrival && (Travel < 0 || Follow >= 0) ? Room : 0;
+        internal string? Line => Camera switch
+        {
+            Bedroom when Walk < 0 => "bellHeard",
+            Bedroom when Walk < 3 => Repeat ? "bellAgain" : "bellPackage",
+            not 0 when Follow is >= 2 and < 4 => "bellComing",
+            _ => null
+        };
+    }
+
+    internal Trip? Journey { get; private set; }
+    internal int Interior => Journey?.Camera ?? 0;
+    internal string? BellLine => Journey?.Line;
+    internal bool AtDoor => Journey?.Opening >= 0;
+
+    internal void Ring(bool edHome, bool busy)
+    {
+        if (ParcelOwner == Ed) return;
+        if (Journey is { Travel: < Trip.Arrival, FollowAt: null } trip)
+            Journey = trip with { FollowAt = Math.Max(trip.Start, trip.Time + 3) };
+        else TryDepart(edHome, busy);
+    }
+
+    internal void SkipInterior()
+    {
+        if (Journey is not { Camera: > 0 } trip) return;
+        Journey = trip.Camera == Bedroom ? trip with { Time = trip.Start } : trip with { FollowAt = null };
+    }
+
+    private void AdvanceTrip(double seconds)
+    {
+        if (Journey is not { } trip || seconds == 0) return;
+        // Remove floating point drift at exact 30/60 Hz script boundaries.
+        double time = trip.Time + seconds;
+        double halfSecond = Math.Round(time * 2) / 2;
+        if (Math.Abs(time - halfSecond) < 1e-9) time = halfSecond;
+        if (trip.FollowAt is double at)
+        {
+            double elapsed = time - at;
+            if (Math.Abs(elapsed - Math.Round(elapsed)) < 1e-9) time = at + Math.Round(elapsed);
+        }
+        Journey = trip with { Time = time };
+        if (Journey.Travel >= Trip.Arrival)
+            Journey = Journey with { FollowAt = null };
+    }
+
     internal int? ParcelOwner { get; private set; }
     internal int? StampOwner { get; private set; }
     internal bool ParcelVisible => _delivered && ParcelOwner == null;
@@ -41,6 +114,7 @@ internal sealed class YardMailbox
     {
         if (!double.IsFinite(seconds) || seconds < 0) throw new ArgumentOutOfRangeException(nameof(seconds));
         _clock += seconds;
+        AdvanceTrip(seconds);
         int rings = 0;
         if (!_delivered && _deliveryAt is double due && _clock >= due)
         {
@@ -57,6 +131,7 @@ internal sealed class YardMailbox
         {
             if (TryDepart(edHome, busy))
             {
+                AdvanceTrip(_clock - check);
                 if (activeRoom != Garden) rings++;
             }
             else _reactionAt = NextAttempt(check, 8);
@@ -69,7 +144,9 @@ internal sealed class YardMailbox
 
     internal bool TryDepart(bool edHome, bool busy)
     {
-        if (!edHome || busy || _edAway) return false;
+        if (!edHome || busy || _edAway || ParcelOwner == Ed) return false;
+        Journey = new(_heardBefore);
+        _heardBefore = true;
         _edAway = EdEnRoute = true;
         _reactionAt = null;
         return true;
@@ -78,12 +155,14 @@ internal sealed class YardMailbox
     internal void Arrive()
     {
         if (!EdEnRoute) return;
+        Journey = null;
         EdEnRoute = false;
         if (ParcelVisible) ParcelOwner = Ed;
     }
 
     internal void EndVisit()
     {
+        Journey = null;
         EdEnRoute = false;
         ReturnHome();
     }
@@ -138,21 +217,26 @@ internal sealed class YardMailbox
         bool EdAway, bool EdEnRoute, int? ParcelOwner, int? StampOwner,
         bool Scribble, bool Open, bool FlagRaised, int? LetterOwner,
         bool Sealed, bool Addressed, bool Stamped, bool LetterInside,
-        bool Sent, bool StampsAttached);
+        bool Sent, bool StampsAttached, bool HeardBefore = false, Trip? Journey = null);
 
     internal State Snapshot() => new(
         _clock, _deliveryAt, _reactionAt, _delivered, _edAway,
         EdEnRoute, ParcelOwner, StampOwner, Scribble, Open,
         FlagRaised, LetterOwner, _sealed, _addressed, _stamped,
-        LetterInside, Sent, StampsAttached);
+        LetterInside, Sent, StampsAttached, _heardBefore, Journey);
 
-    internal void Restore(State state)
+    internal void Restore(State state, bool edWaiting = false, double visitTime = 0)
     {
         _clock = state.Clock;
         _deliveryAt = state.DeliveryAt;
         _reactionAt = state.ReactionAt;
         _delivered = state.Delivered;
         _edAway = state.EdAway;
+        Journey = state.Journey;
+        // Version 1 used VisitTime for both the initial three seconds and the outside wait.
+        if (state.EdEnRoute && !edWaiting && Journey == null)
+            Journey = new Trip(false, Math.Clamp(visitTime, 0, 3));
+        _heardBefore = state.HeardBefore || state.EdEnRoute;
         EdEnRoute = state.EdEnRoute;
         ParcelOwner = state.ParcelOwner;
         StampOwner = state.StampOwner;
