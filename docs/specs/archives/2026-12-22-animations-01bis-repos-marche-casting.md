@@ -6,7 +6,7 @@
 | Décision de périmètre | Utilisateur, 22 décembre 2026 : « ok. vas y » à la proposition de prioriser Dr Fred, Nurse Edna et Weird Ed, puis ajout explicite de Syd et Wendy. Reprendre Bernard ensuite. Tentacules dans une tranche distincte. |
 | Approbation | Utilisateur, 22 décembre 2026 : approbation explicite de la spec 01bis et de ses critères détaillés. |
 | Statut | Approuvée le 22 décembre 2026 ; mise en œuvre autorisée |
-| Dépendances | [01 architecture commune](2026-12-22-animations-01-architecture.md), clôturée, PR #23 fusionnée |
+| Dépendances | [01 architecture commune](archives/2026-12-22-animations-01-architecture.md), clôturée, PR #23 fusionnée |
 | État | 2/8 tâches terminées ; Fred et Edna validés par l’utilisateur le 22 décembre 2026 |
 | Reprise | 01bis.3 à 6 préparées, validation groupée des quatre démos attendue ; reprendre [02 orientations](2026-12-22-animations-02-orientations.md) après clôture |
 
@@ -64,7 +64,7 @@ Fred d'abord pour la blouse asymétrique et sa variante de sens, Edna ensuite po
 
 ### Contrat partagé
 
-Conserver les conventions `prepare_parts.py` et `build.mjs`, identifiants ASCII, profils et scènes générées à partir des sources, contrats `idle`/`walk` de [01](2026-12-22-animations-01-architecture.md). R2D2 peut adapter `tools/sprite/{prepare_parts.py,build.mjs,check.py}`, `game/assets/sprites/{skirt.gd,side_texture.gd}` et les tests associés si les vêtements ou variantes l'exigent. Identifier les éventuels nouveaux chemins avant écriture. Les changements communs doivent rester compatibles avec le travail local 02.1, sans en déclarer la validation.
+Conserver les conventions `prepare_parts.py` et `build.mjs`, identifiants ASCII, profils et scènes générées à partir des sources, contrats `idle`/`walk` de [01](archives/2026-12-22-animations-01-architecture.md). R2D2 peut adapter `tools/sprite/{prepare_parts.py,build.mjs,check.py}`, `game/assets/sprites/{skirt.gd,side_texture.gd}` et les tests associés si les vêtements ou variantes l'exigent. Identifier les éventuels nouveaux chemins avant écriture. Les changements communs doivent rester compatibles avec le travail local 02.1, sans en déclarer la validation.
 
 ### Tests à préparer et vérification utilisateur
 

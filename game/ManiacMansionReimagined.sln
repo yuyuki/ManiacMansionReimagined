@@ -4,7 +4,7 @@ VisualStudioVersion = 17.5.2.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "game", "game", "{AE49D761-A782-2099-29A5-159B937B43CB}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ManiacMansionReimagined", "game\ManiacMansionReimagined.csproj", "{E97FECAB-4AD4-9FB6-3776-9374DA5899FE}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ManiacMansionReimagined", "ManiacMansionReimagined.csproj", "{E97FECAB-4AD4-9FB6-3776-9374DA5899FE}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

@@ -22,6 +22,22 @@ internal sealed class YardEntrance
     internal bool KeyOnMat => Lifted && KeyOwner == null && !InMailbox;
     internal bool DoorOpen { get; private set; }
     private bool _locked = true;
+    private bool? _lockBeforePassage;
+    private bool LockedForPlayer => _lockBeforePassage ?? _locked;
+
+    // Ed uses the inside lock. The player's key and any prior unlock stay intact.
+    internal void BeginEdPassage()
+    {
+        _lockBeforePassage ??= _locked;
+        _locked = false;
+    }
+
+    internal void EndEdPassage()
+    {
+        if (_lockBeforePassage is bool locked) _locked = locked;
+        _lockBeforePassage = null;
+    }
+
     internal bool VentOpen { get; private set; }
 
     internal void GiveStrength(int actor) => _strong.Add(actor);
@@ -44,7 +60,7 @@ internal sealed class YardEntrance
                 if (!Lifted) yield return "lift";
                 yield break;
             case "door":
-                yield return DoorOpen ? "close" : _locked && KeyOwner == actor ? "unlock" : "open";
+                yield return DoorOpen ? "close" : LockedForPlayer && KeyOwner == actor ? "unlock" : "open";
                 break;
             case "key":
                 if (KeyOnMat || InMailbox && Mail.Open) yield return "take";
@@ -73,7 +89,7 @@ internal sealed class YardEntrance
 
     internal string? Refusal(string target, string verb, int actor) => (target, verb) switch
     {
-        ("door", "open") when _locked => "locked",
+        ("door", "open") when LockedForPlayer => "locked",
         ("mailbox", "send") when !Mail.CanDeposit(actor) => "unsent",
         ("vent", "open") when !_toolsUsed && !_strong.Contains(actor) => "rust",
         _ => null
@@ -93,6 +109,7 @@ internal sealed class YardEntrance
                 break;
             case "door":
                 DoorOpen = verb != "close";
+                if (_lockBeforePassage.HasValue) _lockBeforePassage = false;
                 _locked = false;
                 break;
             case "mailbox" when verb == "depositKey":
@@ -104,5 +121,28 @@ internal sealed class YardEntrance
             case "mailbox" or "flag" or "parcel": Mail.Apply(verb, actor); break;
         }
         return true;
+    }
+
+    internal sealed record State(
+        bool ToolsUsed, bool Lifted, bool InMailbox, int? KeyOwner,
+        bool DoorOpen, bool Locked, bool VentOpen, int[] Strong,
+        YardMailbox.State Mail);
+
+    internal State Snapshot() => new(
+        _toolsUsed, Lifted, InMailbox, KeyOwner, DoorOpen,
+        _locked, VentOpen, [.. _strong], Mail.Snapshot());
+
+    internal void Restore(State state)
+    {
+        _toolsUsed = state.ToolsUsed;
+        Lifted = state.Lifted;
+        InMailbox = state.InMailbox;
+        KeyOwner = state.KeyOwner;
+        DoorOpen = state.DoorOpen;
+        _locked = state.Locked;
+        VentOpen = state.VentOpen;
+        _strong.Clear();
+        _strong.UnionWith(state.Strong);
+        Mail.Restore(state.Mail);
     }
 }

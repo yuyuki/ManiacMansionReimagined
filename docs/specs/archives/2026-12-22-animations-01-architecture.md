@@ -100,11 +100,11 @@ Modèle choisi par l’utilisateur : GPT-6.2 Sol pour spécification et dévelop
 | Ordre | Spec | Prérequis | État initial |
 |---|---|---|---|
 | 1 | [architecture commune](2026-12-22-animations-01-architecture.md) | Aucune | Approuvée ; 6/6 ; clôturée, PR 01 à créer |
-| 2 | [Orientations et expressions](2026-12-22-animations-02-orientations.md) | 01 architecture validée et vérifiée | Approuvée ; 0/6 ; dépendances en attente |
-| 3 | [Interactions des personnages](2026-12-22-animations-03-interactions.md) | 01 et 02 validées et vérifiées | Approuvée ; 0/6 ; dépendances en attente |
-| 4 | [Variantes et situations particulières](2026-12-22-animations-04-situations.md) | 01 à 03 validées et vérifiées | Approuvée ; 0/6 ; dépendances en attente |
-| 5 | [Animations du décor](2026-12-22-animations-05-decor.md) | 01 et 03 validées ; 04 si acteur en situation particulière | Approuvée ; 0/6 ; dépendances en attente |
-| 6 | [Cinématiques et fins](2026-12-22-animations-06-cinematiques.md) | 01, 02, 04 et 05 validées ; 03 pour gestes utilisés | Approuvée ; 0/6 ; dépendances en attente |
+| 2 | [Orientations et expressions](../2026-12-22-animations-02-orientations.md) | 01 architecture validée et vérifiée | Approuvée ; 0/6 ; dépendances en attente |
+| 3 | [Interactions des personnages](../2026-12-22-animations-03-interactions.md) | 01 et 02 validées et vérifiées | Approuvée ; 0/6 ; dépendances en attente |
+| 4 | [Variantes et situations particulières](../2026-12-22-animations-04-situations.md) | 01 à 03 validées et vérifiées | Approuvée ; 0/6 ; dépendances en attente |
+| 5 | [Animations du décor](../2026-12-22-animations-05-decor.md) | 01 et 03 validées ; 04 si acteur en situation particulière | Approuvée ; 0/6 ; dépendances en attente |
+| 6 | [Cinématiques et fins](../2026-12-22-animations-06-cinematiques.md) | 01, 02, 04 et 05 validées ; 03 pour gestes utilisés | Approuvée ; 0/6 ; dépendances en attente |
 
 **Prochaine action globale :** préparer la PR 01, qui regroupe les six specs approuvées. La documentation, les liens, le diagramme, les commandes et la traçabilité sont cohérents avec les fichiers livrés. L’utilisateur a déclaré les tests et démos de 01.1 à 01.3 réussis ; les sorties détaillées ne sont pas consignées. La revue James est statique et favorable, sans tests rejoués. Aucun changement de code après ces validations. Accord humain explicite sur les six specs reçu et consigné le 22 décembre 2026. Après chaque tâche, inscrire fichiers touchés, décisions, commandes et résultats fournis, blocage éventuel et prochaine tâche ; cocher uniquement après critères vérifiés et mettre à jour le compteur et la prochaine tâche dans la spec ainsi que le tableau global. Si crédits interrompus en cours de tâche, noter travail partiel et reprendre après contrôle du diff. Aucun statut fictif. Aucun dépôt de capture temporaire.
 

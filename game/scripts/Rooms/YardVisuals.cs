@@ -39,6 +39,12 @@ internal sealed class YardVisuals
         return layer;
     }
 
+    public void SetVisitDoor(float opening)
+    {
+        _yard.VisitDoor = _fence.VisitDoor = opening;
+        Redraw();
+    }
+
     public void Refresh(YardState state)
     {
         _state = state;

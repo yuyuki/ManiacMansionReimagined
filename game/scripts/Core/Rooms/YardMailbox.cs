@@ -82,6 +82,12 @@ internal sealed class YardMailbox
         if (ParcelVisible) ParcelOwner = Ed;
     }
 
+    internal void EndVisit()
+    {
+        EdEnRoute = false;
+        ReturnHome();
+    }
+
     internal void ReturnHome()
     {
         if (!EdEnRoute) _edAway = false;
@@ -125,5 +131,40 @@ internal sealed class YardMailbox
                 LetterInside = true;
                 break;
         }
+    }
+
+    internal sealed record State(
+        double Clock, double? DeliveryAt, double? ReactionAt, bool Delivered,
+        bool EdAway, bool EdEnRoute, int? ParcelOwner, int? StampOwner,
+        bool Scribble, bool Open, bool FlagRaised, int? LetterOwner,
+        bool Sealed, bool Addressed, bool Stamped, bool LetterInside,
+        bool Sent, bool StampsAttached);
+
+    internal State Snapshot() => new(
+        _clock, _deliveryAt, _reactionAt, _delivered, _edAway,
+        EdEnRoute, ParcelOwner, StampOwner, Scribble, Open,
+        FlagRaised, LetterOwner, _sealed, _addressed, _stamped,
+        LetterInside, Sent, StampsAttached);
+
+    internal void Restore(State state)
+    {
+        _clock = state.Clock;
+        _deliveryAt = state.DeliveryAt;
+        _reactionAt = state.ReactionAt;
+        _delivered = state.Delivered;
+        _edAway = state.EdAway;
+        EdEnRoute = state.EdEnRoute;
+        ParcelOwner = state.ParcelOwner;
+        StampOwner = state.StampOwner;
+        Scribble = state.Scribble;
+        Open = state.Open;
+        FlagRaised = state.FlagRaised;
+        LetterOwner = state.LetterOwner;
+        _sealed = state.Sealed;
+        _addressed = state.Addressed;
+        _stamped = state.Stamped;
+        LetterInside = state.LetterInside;
+        Sent = state.Sent;
+        StampsAttached = state.StampsAttached;
     }
 }

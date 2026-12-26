@@ -56,7 +56,7 @@ Le workflow de changelog et son générateur n’acceptent actuellement que des 
 
 ### Task — Accepter les tags X.Y.Z
 
-**Agent prompt:** Read the spec `docs/specs/2026-12-18-bare-semver-tags.md`. Aligner les fichiers listés dans la tâche 1 sur le format canonique approuvé, sans changer le reste du flux.
+**Agent prompt:** Read the spec `docs/specs/archives/2026-12-18-bare-semver-tags.md`. Aligner les fichiers listés dans la tâche 1 sur le format canonique approuvé, sans changer le reste du flux.
 **Tests to write:** Adapter les vérifications existantes pour couvrir un tag valide sans préfixe, un tag mal formé et l’ordre numérique des versions.
 **Verification:** L’utilisateur exécutera `python .agents/skills/changelog/scripts/test_generate.py -v`.
 

@@ -5,7 +5,8 @@ namespace ManiacMansionReimagined.Rooms;
 /// <summary>Foreground in the 1820 × 1024 room viewport. The gap on the right leads to the lawn.</summary>
 internal partial class OpeningFence : Node2D
 {
-    internal static readonly Rect2 Sign = new(152, 493, 196, 146);
+    internal static readonly Rect2 Sign = new(100, 482, 300, 174);
+    internal string[] Inscription { get; init; } = [];
     internal static readonly Rect2 Gate = new(1380, 568, 300, 410);
     internal static readonly Vector2 FenceFeet = new(Gate.GetCenter().X, 815);
     internal static readonly Vector2 YardFeet = new(1590, 866);
@@ -44,9 +45,21 @@ internal partial class OpeningFence : Node2D
         DrawRect(Sign.Grow(7), ink);
         DrawRect(Sign, new Color("ffcd64"));
         DrawRect(Sign.Grow(-7), new Color("85252a"), false, 6);
-        DrawColoredPolygon([new(250, 509), new(320, 620), new(180, 620)], new Color("922129"));
-        DrawLine(new(250, 544), new(250, 585), Colors.White, 13);
-        DrawCircle(new(250, 602), 7, Colors.White);
-        foreach (int x in new[] { 174, 326 }) DrawCircle(new(x, 566), 5, ink);
+        var red = new Color("922129");
+        DrawRect(new Rect2(111, 493, 278, 51), red);
+        DrawColoredPolygon([new(145, 499), new(167, 537), new(123, 537)], new Color("ffcd64"));
+        DrawLine(new(145, 510), new(145, 524), red, 5);
+        DrawCircle(new(145, 530), 3, red);
+        var font = GD.Load<Font>("res://assets/fonts/Bungee-Regular.ttf");
+        for (int i = 0; i < Inscription.Length; i++)
+        {
+            bool heading = i == 0;
+            float width = heading ? 201 : 264;
+            int size = heading ? 29 : 23;
+            while (size > 10 && font.GetStringSize(Inscription[i], fontSize: size).X > width) size--;
+            DrawString(font, new(heading ? 174 : 118, heading ? 529 : 547 + i * 30),
+                Inscription[i], HorizontalAlignment.Center, width, size, heading ? Colors.White : ink);
+        }
+        foreach (int x in new[] { 117, 383 }) DrawCircle(new(x, 640), 4, ink);
     }
 }

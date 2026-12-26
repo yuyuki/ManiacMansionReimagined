@@ -60,7 +60,7 @@ Le trio peut se laisser la clé dans la boîte. Les manipulations restent facult
 
 ## 3. Éléments à préserver
 
-Trio, sélection 1–3, inventaires individuels, positions des autres, échelles et vitesses par pièce, ambiance continue, cuisine F6 et sources intactes. [Contrat animation](../architecture.md#contrat-commun-des-animations) et [journal](2026-12-22-animations-01-architecture.md#point-dentrée-pour-reprise-des-six-specs) applicables. Portée proposée pour Astra limitée aux besoins de ce lot, avec vérification des prérequis par personnage.
+Trio, sélection 1–3, inventaires individuels, positions des autres, échelles et vitesses par pièce, ambiance continue, cuisine F6 et sources intactes. [Contrat animation](../architecture.md#contrat-commun-des-animations) et [journal](archives/2026-12-22-animations-01-architecture.md#point-dentrée-pour-reprise-des-six-specs) applicables. Portée proposée pour Astra limitée aux besoins de ce lot, avec vérification des prérequis par personnage.
 
 ## Périmètre approuvé et dépendances
 

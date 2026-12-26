@@ -29,7 +29,7 @@ La création des agents, l’intégration du LLM et la suppression du prototype 
 
 ## Organisation locale
 
-Lire la spécification `docs/specs/2026-12-18-workflow-agents.md` avant chaque tâche. Le même agent réalise les étapes dans l’ordre.
+Lire la spécification `docs/specs/archives/2026-12-18-workflow-agents.md` avant chaque tâche. Le même agent réalise les étapes dans l’ordre.
 
 | Ordre | Responsable et fichiers | Objectif et vérification |
 | --- | --- | --- |

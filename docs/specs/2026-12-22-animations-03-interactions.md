@@ -8,7 +8,7 @@
 | Dépendances | 01 et 02 validées et vérifiées |
 | État | 0/6 tâches terminées ; tests à exécuter par l’utilisateur |
 | Prochaine tâche | 03.1 après satisfaction des dépendances |
-| Reprise | [Point d’entrée commun](2026-12-22-animations-01-architecture.md) |
+| Reprise | [Point d’entrée commun](archives/2026-12-22-animations-01-architecture.md) |
 
 ## Contexte
 
@@ -48,7 +48,7 @@ Sources locales : Resources/Scripts/Txt/ (scripts historiques), Resources/Sprite
 
 ## Organisation : flux de travail local
 
-Contrat partagé : appliquer [01](2026-12-22-animations-01-architecture.md). Les fichiers ci-dessous définissent la responsabilité envisagée ; identifier les chemins exacts des nouveaux fichiers avant écriture. R2D2 seul sur le code et les médias, James en lecture seule, Doc sur guides concernés. Lire cette spec et l’accord daté à chaque reprise.
+Contrat partagé : appliquer [01](archives/2026-12-22-animations-01-architecture.md). Les fichiers ci-dessous définissent la responsabilité envisagée ; identifier les chemins exacts des nouveaux fichiers avant écriture. R2D2 seul sur le code et les médias, James en lecture seule, Doc sur guides concernés. Lire cette spec et l’accord daté à chaque reprise.
 
 - [ ] **03.1 — Ramasser, tendre le bras, prendre et donner** — R2D2 ; après approbation et dépendances.
   - Fichiers : `game/scripts/Application/, game/scripts/Animations/, game/assets/sprites/`.
