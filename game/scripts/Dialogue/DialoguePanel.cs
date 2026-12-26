@@ -143,12 +143,23 @@ public partial class DialoguePanel : PanelContainer
         layout.AddChild(new HSeparator());
         var footer = new HBoxContainer();
         layout.AddChild(footer);
-        MenuButton(footer, "quit", quit).Flat = true;
+        var confirmation = new ConfirmationDialog
+        {
+            Name = "QuitConfirmation", Title = _text("menu.quit"),
+            DialogText = _text("menu.quitConfirm"), OkButtonText = _text("menu.quit")
+        };
+        confirmation.GetCancelButton().Text = _text("dialogue.cancel");
+        confirmation.Confirmed += quit;
+        AddChild(confirmation);
+        var quitButton = AddButton("menu.quit", () => confirmation.PopupCentered(), footer);
         footer.AddSpacer(false);
         var close = AddButton("dialogue.close", ClosePanel, footer);
-        close.CustomMinimumSize = new(160, 60);
-        close.AddThemeFontSizeOverride("font_size", 26);
-        close.AddThemeStyleboxOverride("normal", MenuStyle("263b60", "263b60"));
+        foreach (var button in new[] { quitButton, close })
+        {
+            button.CustomMinimumSize = new(160, 60);
+            button.AddThemeFontSizeOverride("font_size", 26);
+            button.AddThemeStyleboxOverride("normal", MenuStyle("263b60", "263b60"));
+        }
         ResetSize();
         first.GrabFocus();
     }

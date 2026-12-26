@@ -23,6 +23,7 @@ Pour une évolution sans consigne explicite sur le mode ou l’agent, présenter
 - Si `.codegraph/` existe, utiliser CodeGraph avant toute recherche ou lecture de code. Sinon, inspection directe.
 - Vérifier le diff initial, préserver l’existant. Travail local par défaut. Respecter les opérations Git explicitement autorisées. Valider une spec ne vaut pas accord de publication.
 - Petits changements vérifiables. Reproduire les bugs si possible. Relire le diff, indiquer les critères couverts, résultats réels, hypothèses et risques.
+- Après l’implémentation complète d’une spec, déplacer son fichier dans `docs/specs/archives/`.
 - Skills ciblés dans `.agents/skills/<nom>/SKILL.md` selon le besoin. Avec Bob, Spock consulte les guides pendant l’analyse et la mise en œuvre attend l’accord sur la spec.
   - Code — `godot-csharp`, `csharp-code`, `csharp-project`, `architecture-decision`, `performance`
   - Jeu — `game-design`, `game-animation`, `asset-pipeline`, `localization`, `npc-ai`
