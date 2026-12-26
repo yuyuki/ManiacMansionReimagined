@@ -82,7 +82,7 @@ func run():
 		else:
 			await check_mailbox(scene, garden)
 		return
-	if skip:
+	if skip or "--menu" in OS.get_cmdline_user_args():
 		intro.get_node("Skip").pressed.emit()
 	else:
 		await video.visibility_changed
@@ -953,7 +953,8 @@ func check_overlap(party):
 
 func check_menu(scene, english):
 	var path = "user://opening-save.json"
-	if FileAccess.file_exists(path):
+	var user_dir = DirAccess.open("user://")
+	if Array(user_dir.get_files()).any(func(file): return file.match("opening-save*.json")):
 		push_error("Run the menu test in a clean user directory.")
 		quit(1)
 		return
@@ -999,7 +1000,10 @@ func check_menu(scene, english):
 	press_key(KEY_F6)
 	assert(scene.get_node("GameNotice").visible)
 	press_key(KEY_F5)
-	assert(FileAccess.file_exists(path))
+	var created = Array(user_dir.get_files()).filter(func(file): return file.match("opening-save-*.json"))
+	assert(created.size() == 1)
+	# Simulate the single file used by previous versions.
+	assert(user_dir.rename(created[0], "opening-save.json") == OK)
 	assert(scene.get_node("GameNotice").text == ("Game saved" if english else "Partie sauvegardée"))
 	await capture("saved")
 	press_key(KEY_3)
@@ -1046,20 +1050,55 @@ func check_menu(scene, english):
 	assert(game.get_node("save").disabled)
 	game.get_node("load").pressed.emit()
 	await process_frame
+	var options = scene.get_node("Options")
+	var rows = options.find_child("Rows", true, false)
+	assert(rows.is_visible_in_tree() and rows.get_child_count() == 2)
+	assert(options.find_child("back", true, false).text == ("Back" if english else "Retour"))
+	var tooltip = rows.get_child(1).get_node("load").tooltip_text
+	assert(ProjectSettings.globalize_path(path).simplify_path() in tooltip.replace("\\", "/"))
+	var latest = rows.get_child(0)
+	assert("Wendy" in latest.get_node("load").text)
+	assert(("Garden" if english else "Jardin") in latest.get_node("load").tooltip_text)
+	assert(latest.get_node("delete").icon != null)
+	await process_frame
+	await capture("saves")
+	var confirmation = options.get_node("DeleteConfirmation")
+	latest.get_node("delete").pressed.emit()
+	assert(confirmation.visible)
+	confirmation.get_cancel_button().pressed.emit()
+	await process_frame
+	assert(rows.get_child_count() == 2 and not confirmation.visible)
+	latest.get_node("delete").pressed.emit()
+	confirmation.get_ok_button().pressed.emit()
+	await process_frame
+	assert(rows.get_child_count() == 1 and FileAccess.file_exists(path))
+	assert("Michael" in rows.get_child(0).get_node("load").text)
+	rows.get_child(0).get_node("load").pressed.emit()
+	await process_frame
 	await process_frame
 	scene = root.get_node("Opening")
 	assert(scene.get_node("GameNotice").is_visible_in_tree() and scene.get_node("GameNotice").text == loaded)
 	assert(scene.has_node("Yard/Party/wendy"))
-	check_active(scene, "Wendy")
+	check_active(scene, "Michael")
+	press_key(KEY_3)
 	yard = scene.get_node("Yard")
 	layer = yard.get_node("YardLayer")
 	click(yard, layer.transform * Vector2(749, 533), MOUSE_BUTTON_RIGHT)
 	assert(scene.has_node("Modal/Wheel/Unlock"))
 	press_key(KEY_ESCAPE)
-	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(path)) == OK)
-	print("OK menu, options, F5/F6, positions, active character, mailbox, flag, key inventory, new and load")
 	press_key(KEY_ESCAPE)
-	assert(scene.get_node("Options").find_child("quit", true, false).is_visible_in_tree())
+	options = scene.get_node("Options")
+	game = options.find_child("Game", true, false)
+	game.get_node("load").pressed.emit()
+	rows = options.find_child("Rows", true, false)
+	rows.get_child(0).get_node("delete").pressed.emit()
+	options.get_node("DeleteConfirmation").get_ok_button().pressed.emit()
+	await process_frame
+	assert(not FileAccess.file_exists(path))
+	assert(rows.get_child(0).text == ("No saved game available" if english else "Aucune sauvegarde disponible"))
+	options.find_child("back", true, false).pressed.emit()
+	assert(game.is_visible_in_tree() and options.find_child("quit", true, false).is_visible_in_tree())
+	print("OK menu, F5/F6, legacy save, list, tooltip, cancel, delete, load, empty and back")
 	scene.queue_free()
 	await process_frame
 	quit()
