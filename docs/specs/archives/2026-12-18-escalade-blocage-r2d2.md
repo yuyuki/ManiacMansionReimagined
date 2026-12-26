@@ -64,7 +64,7 @@ R2D2 signale le blocage à Bob avec contexte utile. Bob peut alors recommander u
 
 ### Tâche — Formaliser l’escalade des blocages
 
-**Prompt agent :** Lire `docs/specs/2026-12-18-escalade-blocage-r2d2.md`. Mettre à jour uniquement les instructions listées, de façon cohérente; appliquer la préférence de génération récente sous réserve d’inventaire et de compatibilité, et préserver l’accord préalable aux modèles coûteux. Le choix Astra 6.3 approuvé pour la tâche jeu reste indépendant et ne modifie pas les instructions.
+**Prompt agent :** Lire `docs/specs/archives/2026-12-18-escalade-blocage-r2d2.md`. Mettre à jour uniquement les instructions listées, de façon cohérente; appliquer la préférence de génération récente sous réserve d’inventaire et de compatibilité, et préserver l’accord préalable aux modèles coûteux. Le choix Astra 6.3 approuvé pour la tâche jeu reste indépendant et ne modifie pas les instructions.
 **Tests à écrire :** Aucun test logiciel; vérifier par relecture les scénarios du tableau de critères.
 **Vérification :** Comparer les règles entre les six fichiers listés; confirmer qu’un blocage mène à un rapport R2D2, à une proposition Bob facultative et à aucun appel coûteux sans accord explicite.
 

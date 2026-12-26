@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Source | Discussion Maniac du 25/12/2026, Jaufré et ChatGPT |
-| Statut | Brouillon à approuver ; réalisation partielle non validée |
-| Approuvé par | Jaufré — revue attendue |
+| Statut | Pilote Ed intégré au jardin, validation sur appareil et parcours complet en attente |
+| Approuvé par | Jaufré — décisions fonctionnelles du 25/12/2026, mode direct |
 | Branche | [feature/ai-npc-dialogue](https://github.com/yuyuki/ManiacMansionReimagined/tree/feature/ai-npc-dialogue) |
 
 ## Contexte
@@ -42,6 +42,33 @@ Dialogues originaux, menu radial et clic droit Windows, contrôles tactiles ordi
 | IA Android embarquée ou serveur LAN/distant personnel | Lot ultérieur ; prévoir fournisseur interchangeable, HTTPS et authentification ; aucun serveur commun |
 | Distribution facultative du modèle et benchmark intégré | Lot autonome ultérieur ; LM Studio gère le modèle initial |
 | Généralisation à tous les NPC | Après validation d'Ed |
+
+## Décisions du 25/12/2026 et contrat partagé
+
+- Mode classique avec choix de répliques. Sous Windows, bascule vers la saisie libre et la reformulation contrôlée dans Dialogues ou pendant la conversation. Android reste en classique.
+- Ed au jardin uniquement. Sonnette, colis visible et réactions des [scripts locaux](../../Resources/Scripts/C/Scripts.c#L3637). Aucun mensonge ni nouvel indice. Les choix de conversation ajoutés pour le pilote ne sont pas des citations des scripts.
+- Trois slots de dialogue indépendants. Démarrage avec mémoire vide. Enregistrement explicite ou chargement pour activer un slot, puis sauvegarde automatique des tours acceptés. En l’absence du premier slot, Charger 1 lit le pilote historique sans l’effacer. Nouvelle mémoire détache le slot. Ces opérations concernent uniquement les conversations.
+- Contrat de sélection INpcReplyModel.ChooseAsync conservé. IRephraseModel propose un identifiant et une phrase. Le jeu filtre les candidats, vérifie les mots et revalide le contexte avant affichage. Une phrase hors vocabulaire revient à la réplique écrite du candidat valide. Une panne ou un identifiant invalide rétablit les choix classiques. Le contrôle lexical ne garantit ni le sens ni la qualité grammaticale.
+- La relation par couple Ed/jeune résume les salutations polies et les farces explicites. Chaque compteur est plafonné à trois. Les choix classiques et leur équivalent textuel exact sont reconnus. Le modèle reçoit au plus douze tours filtrés et les compteurs. Il ne modifie aucun état.
+
+## Table narrative et raccords
+
+| Événement | Décision du jeu |
+|---|---|
+| Sonnerie | Vérifier la disponibilité au contact. Un seul départ. En attendant les pièces intérieures, délai de trajet simulé de 3 s. |
+| Arrivée sans colis | Réaction au panneau si un jeune est proche ou à la farce sinon. Fenêtre de 12 s suspendue pendant le menu, l’approche et la conversation. |
+| Parler | Menu radial sur Ed présent. Approche puis contrôle de proximité, identité, langue, pièce, faits et révision. Fermeture ou changement de mode annule la requête. |
+| Colis visible | Réplique du colis disponible uniquement tant qu’il est visible. Ed se déplace vers le colis et revérifie sa présence au contact avant la prise. Si le jeune l’a déjà pris, il le garde. |
+| Action demandée en texte libre | Aucune action accordée au modèle pour ce pilote. Seule la séquence autonome EXT-04 autorise la prise. |
+
+## Vérifications et limites
+
+[Commandes et mesures](../../tests/NpcDialogue.md) · [Android](../../tests/AndroidDialogue.md)
+
+Le jardin et la clôture sont jouables. Le premier passage de l’escalier intérieur reste absent. Le scénario de test simule cet événement pour vérifier la livraison et la visite. La validation sur appareil 8 Go, le parcours de toutes les énigmes et les mesures sur GPU cible restent ouverts.
+
+<details>
+<summary>Archive du brouillon avant décisions et réalisation directe</summary>
 
 ## Hypothèses et état réel au 25/12/2026
 
@@ -114,3 +141,5 @@ Conserver INpcReplyModel.ChooseAsync(ReplyRequest, CancellationToken) pour le ch
 ### Décisions requises avant la mise en œuvre
 
 Consigner les réponses aux trois questions dans le contrat partagé et la table narrative. Attendre l'approbation humaine de cette spec avant toute nouvelle modification de code.
+
+</details>

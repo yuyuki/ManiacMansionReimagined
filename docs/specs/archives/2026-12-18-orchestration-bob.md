@@ -8,7 +8,7 @@
 
 ## Contexte
 
-Le dépôt dispose de skills et d’un processus de validation. La [spécification précédente](2026-12-18-workflow-agents.md) réservait la création des agents à une évolution ultérieure. Le [prompt d’installation](prompt-installation-bob.md) propose cette évolution.
+Le dépôt dispose de skills et d’un processus de validation. La [spécification précédente](archives/2026-12-18-workflow-agents.md) réservait la création des agents à une évolution ultérieure. Le [prompt d’installation](prompt-installation-bob.md) propose cette évolution.
 
 ## 1. Comportement attendu
 

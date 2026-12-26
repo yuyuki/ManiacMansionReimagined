@@ -1,3 +1,4 @@
+#nullable enable
 using Godot;
 
 namespace ManiacMansionReimagined.Rooms;
@@ -5,17 +6,19 @@ namespace ManiacMansionReimagined.Rooms;
 /// <summary>One clickable slice of the contextual wheel, with a transparent hub.</summary>
 internal partial class OpeningSector : BaseButton
 {
-    internal static readonly Vector2 WheelSize = new(144, 144);
+    internal static readonly Vector2 WheelSize = new(216, 216);
     private static readonly Texture2D Icons = GD.Load<Texture2D>("res://assets/ui/actions.svg");
     private static readonly Color Ivory = new("fff1d2");
     private static readonly Color Gold = new("ffb849");
     private readonly Vector2[] _outline = new Vector2[66];
     private readonly string _verb;
+    private readonly Texture2D? _portrait;
     private readonly Vector2 _iconCenter;
 
-    public OpeningSector(string verb, int index, int count)
+    public OpeningSector(string verb, int index, int count, Texture2D? portrait)
     {
         _verb = verb;
+        _portrait = portrait;
         Name = char.ToUpperInvariant(verb[0]) + verb[1..];
         Size = WheelSize;
         MouseDefaultCursorShape = CursorShape.PointingHand;
@@ -23,12 +26,12 @@ internal partial class OpeningSector : BaseButton
 
         float angle = Mathf.Pi + index * Mathf.Tau / count;
         float halfWidth = Mathf.Pi / count - 0.035f;
-        _iconCenter = Size / 2 + Vector2.Right.Rotated(angle) * 47;
+        _iconCenter = Size / 2 + Vector2.Right.Rotated(angle) * 70;
         for (int i = 0; i <= 32; i++)
         {
             var ray = Vector2.Right.Rotated(angle + Mathf.Lerp(-halfWidth, halfWidth, i / 32f));
-            _outline[i] = Size / 2 + ray * 71;
-            _outline[65 - i] = Size / 2 + ray * 22;
+            _outline[i] = Size / 2 + ray * 107;
+            _outline[65 - i] = Size / 2 + ray * 32;
         }
         MouseEntered += QueueRedraw;
         MouseExited += QueueRedraw;
@@ -46,6 +49,41 @@ internal partial class OpeningSector : BaseButton
 
     private void DrawIcon()
     {
+        if (_portrait != null)
+        {
+            var size = _portrait.GetSize();
+            size *= 66 / Mathf.Max(size.X, size.Y);
+            DrawTextureRect(_portrait, new Rect2(-size / 2, size), false);
+            return;
+        }
+        if (_verb == "options")
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                DrawSetTransform(_iconCenter, i * Mathf.Tau / 8);
+                DrawRect(new Rect2(-3, -19, 6, 8), Ivory);
+            }
+            DrawCircle(Vector2.Zero, 14, Ivory);
+            DrawCircle(Vector2.Zero, 7, new Color("16203a"));
+            return;
+        }
+        if (_verb == "switch")
+        {
+            foreach (int side in new[] { -1, 1 })
+            {
+                var color = side < 0 ? Ivory : Gold;
+                DrawCircle(new(side * 9, -7), 7, color);
+                DrawArc(new(side * 9, 14), 7, Mathf.Pi, Mathf.Tau, 16, color, 5);
+            }
+            return;
+        }
+        if (_verb == "talk")
+        {
+            DrawRect(new Rect2(-15, -12, 30, 21), Ivory);
+            DrawColoredPolygon([new(-9, 8), new(-9, 15), new(-2, 8)], Ivory);
+            for (int i = -1; i <= 1; i++) DrawCircle(new(i * 8, -2), 2, Colors.Black);
+            return;
+        }
         if (_verb == "take")
         {
             DrawColoredPolygon([new(2, -15), new(9, -9), new(2, -3), new(-5, -9)], Gold);

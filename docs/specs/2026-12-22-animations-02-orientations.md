@@ -8,7 +8,7 @@
 | Dépendances | 01 architecture validée et vérifiée |
 | État | 02.1, 02.2 et 02.3 collectives validées. 02.4 préparée et revue favorablement pour les treize; validation technique complète et validation collective utilisateur encore en attente. Bernard déjà validé individuellement |
 | Prochaine tâche | Contrôles utilisateur des douze personnages, puis validation collective de 02.4 |
-| Reprise | [Point d’entrée commun](2026-12-22-animations-01-architecture.md) |
+| Reprise | [Point d’entrée commun](archives/2026-12-22-animations-01-architecture.md) |
 
 ## Contexte
 
@@ -60,7 +60,7 @@ Bernard sert d’étalon. Réutiliser les profils de [01bis](2026-12-22-animatio
 
 ## Organisation : flux de travail local
 
-Contrat partagé : appliquer [01](2026-12-22-animations-01-architecture.md). Les fichiers ci-dessous définissent la responsabilité envisagée ; identifier les chemins exacts des nouveaux fichiers avant écriture. R2D2 seul sur le code et les médias, James en lecture seule, Doc sur guides concernés. Lire cette spec et l’accord daté à chaque reprise.
+Contrat partagé : appliquer [01](archives/2026-12-22-animations-01-architecture.md). Les fichiers ci-dessous définissent la responsabilité envisagée ; identifier les chemins exacts des nouveaux fichiers avant écriture. R2D2 seul sur le code et les médias, James en lecture seule, Doc sur guides concernés. Lire cette spec et l’accord daté à chaque reprise.
 
 ### Cadence par étape — décision du 23 décembre
 

@@ -8,6 +8,8 @@ using ManiacMansionReimagined.Characters;
 using ManiacMansionReimagined.Core.Rooms;
 using ManiacMansionReimagined.Rooms;
 using ManiacMansionReimagined.Dialogue;
+using ManiacMansionReimagined.Infrastructure.Dialogue;
+using ManiacMansionReimagined.Core.Dialogue;
 using Orientation = ManiacMansionReimagined.Animations.Orientation;
 
 namespace ManiacMansionReimagined;
@@ -20,13 +22,13 @@ public partial class Opening : Control
 
 	private static readonly string[] Cast = ["dave", "razor", "bernard", "wendy", "jeff", "michael", "syd"];
 	private const int PartySize = 3;
-	private const int PartyBarY = 42;
-	private const int PartyButtonHeight = 68;
+	private const int SkipY = 42;
+	private const int SkipHeight = 68;
 	private readonly List<string> _team = new() { Cast[0] };
 	private readonly Dictionary<string, Button> _cards = new();
 	private readonly Dictionary<string, Button> _biographyButtons = new();
 	private readonly Dictionary<string, CharacterView> _actors = new();
-	private readonly List<Button> _slots = new();
+
 	private readonly List<CharacterView> _party = new(PartySize);
 	private Translation _strings = null!;
 	private Button _start = null!;
@@ -54,7 +56,7 @@ public partial class Opening : Control
 	private int _touchIndex = -1;
 	private Vector2 _touchOrigin;
 	private double _touchTime;
-	private bool _touchConsumed;
+	private bool _touchConsumed, _ignoreRelease;
 	private RoomView? _touchRoom;
 
 	public override void _Ready()
@@ -86,15 +88,18 @@ public partial class Opening : Control
 		_strings = LoadLanguage();
 		GetViewport().SizeChanged += Fit;
 		Fit();
-		_skip = MakeButton(_intro, "Skip", 1610, PartyBarY, 225, PartyButtonHeight, FinishIntroduction);
+		_skip = MakeButton(_intro, "Skip", 1610, SkipY, 225, SkipHeight, FinishIntroduction);
 		_introTimer.Timeout += AdvanceIntroduction;
 		_video.Finished += VideoFinished;
 		ShowSelection();
+		SetupMenu();
 	}
 
 	public override void _ExitTree()
 	{
 		if (_stage == OpeningStage.Room) CancelCommand();
+		GetNode<AudioStreamPlayer>("Exterior").Stop();
+		GetNode<AudioStreamPlayer>("Doorbell").Stop();
 		GetViewport().SizeChanged -= Fit;
 		_introTimer.Timeout -= AdvanceIntroduction;
 		_video.Finished -= VideoFinished;
@@ -105,6 +110,7 @@ public partial class Opening : Control
 
 	private void Fit()
 	{
+		if (_touchIndex >= 0) _touchConsumed = true;
 		var area = GetViewportRect().Size;
 		Scale = Vector2.One * Mathf.Min(area.X / Size.X, area.Y / Size.Y);
 		Position = (area - Size * Scale) / 2;
@@ -126,31 +132,38 @@ public partial class Opening : Control
 			return;
 		}
 		if (@event is not InputEventKey { Pressed: true, Keycode: Key.Escape } key) return;
-		if (_dialoguePanel != null) return;
-		if (_stage == OpeningStage.Selection || (_stage == OpeningStage.Room && !_modal.Visible)) return;
+		if (_dialoguePanel != null)
+		{
+			GetViewport().SetInputAsHandled();
+			if (!key.Echo) _dialoguePanel.ClosePanel();
+			return;
+		}
+
 		GetViewport().SetInputAsHandled();
 		if (key.Echo) return;
-		if (_stage == OpeningStage.Briefing) FinishBriefing();
-		else if (_stage == OpeningStage.Room) _modal.Hide();
-			else SkipIntroductionStage();
+		if (_menu.Visible) _menu.Hide();
+		else if (_stage == OpeningStage.Briefing) FinishBriefing();
+		else if (_stage == OpeningStage.Room && _modal.Visible) _modal.Hide();
+		else if (_stage is OpeningStage.Room or OpeningStage.Selection) ShowMenu();
+		else SkipIntroductionStage();
 	}
 
-		private void SkipIntroductionStage()
+	private void SkipIntroductionStage()
+	{
+		switch (_stage)
 		{
-			switch (_stage)
-			{
-				case OpeningStage.Card: PlayIntroductionVideo(); break;
-				case OpeningStage.Video: ShowCredits(); break;
-				case OpeningStage.Credits:
-				case OpeningStage.Remake: ShowTitle(); break;
-				case OpeningStage.IntroTitle: FinishIntroduction(); break;
-			}
+			case OpeningStage.Card: PlayIntroductionVideo(); break;
+			case OpeningStage.Video: ShowCredits(); break;
+			case OpeningStage.Credits:
+			case OpeningStage.Remake: ShowTitle(); break;
+			case OpeningStage.IntroTitle: FinishIntroduction(); break;
 		}
+	}
 
 	public override void _UnhandledKeyInput(InputEvent @event)
 	{
 		if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
-		if (_stage == OpeningStage.Room && _slots.Count == PartySize && key.Keycode is >= Key.Key1 and <= Key.Key3)
+		if (_stage == OpeningStage.Room && _party.Count == PartySize && key.Keycode is >= Key.Key1 and <= Key.Key3)
 			Activate((int)key.Keycode - (int)Key.Key1);
 		else return;
 		GetViewport().SetInputAsHandled();
@@ -346,7 +359,7 @@ public partial class Opening : Control
 	}
 
 	private RoomView _fence = null!, _yard = null!;
-	private Label _speech = null!, _help = null!;
+	private Label _speech = null!;
 	private Button _skipBriefing = null!;
 	private Queue<OpeningBriefing.Cue> _cues = null!;
 	private CharacterView? _walking, _speaker;
@@ -378,7 +391,7 @@ public partial class Opening : Control
 		_yard.Hide();
 		_fence.Show();
 		var field = _fence.GetNode<Node2D>("Party");
-		var rail = new OpeningFence { Name = "Railing" };
+		var rail = new OpeningFence { Name = "Railing", Inscription = TextFor("sign.warning").Split('|') };
 		_fence.AddChild(rail);
 		_fence.MoveChild(rail, 0);
 		var exterior = GetNode<AudioStreamPlayer>("Exterior");
@@ -386,27 +399,18 @@ public partial class Opening : Control
 		exterior.Play();
 		for (int i = 0; i < PartySize; i++)
 		{
-			int slot = i;
 			var id = _team[i];
 			var actor = _actors[id];
 			actor.Reparent(field, false);
 			actor.Name = id;
 			Place(actor, _fence, Mark(i), i == 0 ? Orientation.Right : Orientation.Left);
 			_party.Add(actor);
-			var button = MakeButton(this, $"Slot{i}", 70 + 250 * i, PartyBarY, 235, PartyButtonHeight, () => Activate(slot));
-			button.Text = $"{i + 1}   {TextFor(id)}";
-			button.ToggleMode = true;
-			button.Hide();
-			_slots.Add(button);
 		}
 		_selection.QueueFree();
 		_cards.Clear();
 		_biographyButtons.Clear();
 		foreach (var id in Cast)
 			if (!_team.Contains(id)) _actors.Remove(id);
-		_help = Caption(this, 55, 25);
-		_help.Position = new Vector2(865, 55);
-		_help.Size = new Vector2(990, 48);
 		_speech = Caption(this, 0, 38);
 		_speech.Name = "Speech";
 		_speech.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
@@ -417,7 +421,7 @@ public partial class Opening : Control
 		_speech.VerticalAlignment = VerticalAlignment.Bottom;
 		_speech.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 		_speech.ZIndex = 64;
-		_skipBriefing = MakeButton(this, "SkipBriefing", 1610, PartyBarY, 225, PartyButtonHeight, FinishBriefing);
+		_skipBriefing = MakeButton(this, "SkipBriefing", 1610, SkipY, 225, SkipHeight, FinishBriefing);
 		_skipBriefing.Text = TextFor("skip");
 		_cues = new(OpeningBriefing.Sequence(new HashSet<string>(_team)));
 		UpdateDepth();
@@ -473,7 +477,6 @@ public partial class Opening : Control
 		for (int i = 0; i < PartySize; i++)
 		{
 			Place(_party[i], _fence, Mark(i), Orientation.Front);
-			_slots[i].Show();
 		}
 		SetupInteractions();
 		Activate(0);
@@ -481,6 +484,7 @@ public partial class Opening : Control
 
 	public override void _Process(double delta)
 	{
+		if (_menu.Visible) return;
 		if (_touchIndex >= 0 && !_touchConsumed)
 		{
 			if (!CanInteract || _touchRoom?.Visible != true) _touchConsumed = true;
@@ -499,7 +503,7 @@ public partial class Opening : Control
 			_walking = null;
 			NextCue();
 		}
-		if (_stage == OpeningStage.Room) AdvanceCommand();
+		if (_stage == OpeningStage.Room) { AdvanceCommand(); AdvanceEd(delta); }
 		UpdateDepth();
 	}
 
@@ -507,13 +511,15 @@ public partial class Opening : Control
 	{
 		// Rig parts use relative Z indices 0..9. Give each actor a separate band.
 		const int layerCount = 16;
-		for (int i = 0; i < _party.Count; i++)
+		int count = _party.Count + (_ed == null ? 0 : 1);
+		CharacterView At(int index) => index == _party.Count ? _ed! : _party[index];
+		for (int i = 0; i < count; i++)
 		{
-			var actor = _party[i];
+			var actor = At(i);
 			int rank = 0;
-			for (int j = 0; j < _party.Count; j++)
+			for (int j = 0; j < count; j++)
 			{
-				float y = _party[j].Position.Y;
+				float y = At(j).Position.Y;
 				if (y < actor.Position.Y || (y == actor.Position.Y && j < i)) rank++;
 			}
 			int z = rank * layerCount;
@@ -532,11 +538,16 @@ public partial class Opening : Control
 	private Action? _arrival;
 	private bool _playing;
 
-	private void RefreshYard() => _visuals.Refresh(YardDetails.Snapshot(_entrance));
+	private void RefreshYard()
+	{
+		_revision++;
+		_visuals.Refresh(YardDetails.Snapshot(_entrance));
+	}
 
 	private void CancelCommand()
 	{
 		_arrival = null;
+		_approachingEd = false;
 		_playing = false;
 		_visuals?.Cancel();
 		Silence();
@@ -567,7 +578,7 @@ public partial class Opening : Control
 			if (actor.TryMoveInRoom(target)) _arrival = Next;
 			else
 			{
-				_exiting = false;
+				_exiting = _approachingEd = false;
 				Say(actor, TextFor("yard.unavailable"));
 			}
 		}
@@ -579,9 +590,21 @@ public partial class Opening : Control
 		_modal.Hide();
 		CancelCommand();
 		var actor = _party[_active];
+		if (target.Id == EdProfile.Id)
+		{
+			long visit = _visit;
+			_approachingEd = true;
+			Approach(target.Feet, () =>
+			{
+				_approachingEd = false;
+				if (_visit == visit && EdContext() != null) OpenPanel()?.Talk(_dialogues, EdContext, OnEdTurn, Ed);
+				else Say(actor, TextFor("yard.unavailable"));
+			});
+			return;
+		}
 		if (target.Id == "sign")
 		{
-			Say(actor, TextFor("sign.warning"));
+			Say(actor, TextFor("sign.warning").Replace('|', ' '));
 			return;
 		}
 		if (verb == "inspect")
@@ -611,7 +634,7 @@ public partial class Opening : Control
 		void Contact()
 		{
 			if (!_playing || actor != _party[_active] ||
-				!_entrance.Contact(target.Id, verb, _active, edHome: false, busy: false)) return;
+				!_entrance.Contact(target.Id, verb, _active, edHome: _ed == null, busy: _ed != null)) return;
 			RefreshYard();
 			if (_bag.IsVisibleInTree()) ShowInventory();
 			else if (_wheel.IsVisibleInTree()) ShowContext(_wheelCenter);
@@ -691,21 +714,19 @@ public partial class Opening : Control
 			ShowInventory();
 		});
 		_stamp.Text = TextFor("yard.stamp");
-		if (OS.HasFeature("windows"))
-		{
-			var settings = MakeButton(this, "DialogueSettings", 1610, 115, 225, 58, OpenDialoguePilot);
-			settings.Text = TextFor("dialogue.settings");
-		}
 	}
 
-	private void OpenDialoguePilot()
+	private readonly DialogueSlots _dialogues = new(ProjectSettings.GlobalizePath("user://"));
+	private DialogueSettings? _settings;
+	private DialoguePanel? OpenPanel(bool options = false)
 	{
-		if (!CanInteract) return;
-		CancelCommand();
-		_dialoguePanel = new DialoguePanel { Position = new Vector2(510, 120), Size = new Vector2(880, 820), ZIndex = 110 };
+		if (!options && (!CanInteract || _playing)) return null;
+		if (!options) CancelCommand();
+		_dialoguePanel = new DialoguePanel { Name = "Dialogue", ZIndex = 110 };
 		AddChild(_dialoguePanel);
 		_dialoguePanel.Closed += () => _dialoguePanel = null;
-		_dialoguePanel.Open(TextFor, _team[_active], _english ? "en" : "fr");
+		_dialoguePanel.Setup(TextFor, _settings ??= DialogueSettings.Load());
+		return _dialoguePanel;
 	}
 
 	private void ShowInventory()
@@ -726,44 +747,64 @@ public partial class Opening : Control
 	private void ShowContext(Vector2 center)
 	{
 		var room = _fence.Visible ? _fence : _yard;
-		if (HitTest(room, center - room.Position, out _) is not { } target)
-		{
-			ShowInventory();
-			return;
-		}
+		var hit = HitTest(room, center - room.Position, out _);
+		string[] verbs = hit is not { } target ? [] : target.Id == EdProfile.Id ? ["talk"]
+			: target.Id == "sign" ? ["read"] : _entrance.Choices(target.Id, _active).ToArray();
 		_wheelCenter = center;
+		ResetWheel();
+		int count = verbs.Length + 3;
+		AddSector("inventory", 0, count, TextFor("inventory"), ShowInventory);
+		for (int i = 0; i < verbs.Length; i++)
+		{
+			string verb = verbs[i];
+			AddSector(verb, i + 1, count, TextFor(verb == "read" ? verb : $"yard.{verb}"), () => Choose(hit!.Value, verb));
+		}
+		AddSector("switch", count - 2, count, TextFor("menu.switch"), ShowParty);
+		AddSector("options", count - 1, count, TextFor("menu.options"), ShowOptions);
+	}
+
+	private void ShowParty()
+	{
+		ResetWheel();
+		int index = 0;
+		for (int i = 0; i < PartySize; i++)
+		{
+			if (i == _active) continue;
+			int slot = i;
+			var id = _team[i];
+			AddSector(id, index++, PartySize - 1, TextFor(id), () =>
+			{
+				_modal.Hide();
+				Activate(slot);
+			}, GD.Load<Texture2D>($"res://assets/sprites/{id}/parts/head.png"));
+		}
+	}
+
+	private void AddSector(string verb, int index, int count, string label, Action choose, Texture2D? portrait = null)
+	{
+		var button = new OpeningSector(verb, index, count, portrait) { TooltipText = label };
+		button.Pressed += () =>
+		{
+			if (button.IsVisibleInTree()) choose();
+		};
+		_wheel.AddChild(button);
+	}
+
+	private void ResetWheel()
+	{
 		foreach (Node child in _wheel.GetChildren())
 		{
 			_wheel.RemoveChild(child);
 			child.QueueFree();
 		}
 
-		string[] verbs = target.Id == "sign" ? ["read"] : _entrance.Choices(target.Id, _active).ToArray();
-		AddSector("inventory", 0, ShowInventory);
-		for (int i = 0; i < verbs.Length; i++)
-		{
-			string verb = verbs[i];
-			AddSector(verb, i + 1, () => Choose(target, verb));
-		}
-
-		void AddSector(string verb, int index, Action choose)
-		{
-			string key = verb is "inventory" or "read" ? verb : $"yard.{verb}";
-			var button = new OpeningSector(verb, index, verbs.Length + 1) { TooltipText = TextFor(key) };
-			button.Pressed += () =>
-			{
-				if (button.IsVisibleInTree()) choose();
-			};
-			_wheel.AddChild(button);
-		}
-
-		_wheel.Position = (center - _wheel.Size / 2).Clamp(Vector2.One * 12, Size - _wheel.Size - Vector2.One * 12);
+		_wheel.Position = (_wheelCenter - _wheel.Size / 2).Clamp(Vector2.One * 12, Size - _wheel.Size - Vector2.One * 12);
 		_bag.Hide();
 		_wheel.Show();
 		_modal.Show();
 	}
 
-	private bool CanInteract => _stage == OpeningStage.Room && !_modal.Visible && !_exiting && _dialoguePanel == null;
+	private bool CanInteract => !_menu.Visible && _stage == OpeningStage.Room && !_modal.Visible && !_exiting && _dialoguePanel == null;
 
 	private YardDetails? HitTest(RoomView room, Vector2 point, out Vector2? yardPoint)
 	{
@@ -776,6 +817,9 @@ public partial class Opening : Control
 		}
 		if (!room.Projection().TryMapClick(point.X, point.Y, out var x, out var y)) return null;
 		yardPoint = new Vector2(x, y);
+		if (_visitPhase == VisitPhase.Waiting && _ed != null &&
+			new Rect2(EdDoor.X - 42, EdDoor.Y - 178, 84, 175).HasPoint(yardPoint.Value))
+			return new(EdProfile.Id, EdDoor, EdDoor + new Vector2(62, 0));
 		return YardDetails.Hit(yardPoint.Value, _entrance);
 	}
 
@@ -786,6 +830,7 @@ public partial class Opening : Control
 		{
 			if (touch.Pressed)
 			{
+				_ignoreRelease = false;
 				if (_touchIndex >= 0)
 				{
 					_touchConsumed = true;
@@ -795,7 +840,7 @@ public partial class Opening : Control
 				if (!CanInteract) return false;
 				var point = MakeCanvasPositionLocal(touch.Position);
 				var room = _fence.Visible ? _fence : _yard;
-				if (point.Y < 130 || !new Rect2(room.Position, room.Size).HasPoint(point)) return false;
+				if (!new Rect2(room.Position, room.Size).HasPoint(point)) return false;
 				_touchIndex = touch.Index;
 				_touchOrigin = point;
 				_touchRoom = room;
@@ -804,26 +849,32 @@ public partial class Opening : Control
 			}
 			else
 			{
-				if (touch.Index != _touchIndex) return false;
+				if (touch.Index != _touchIndex)
+				{
+					if (_touchIndex < 0) return false;
+					GetViewport().SetInputAsHandled();
+					return true;
+				}
 				var room = _touchRoom;
 				var point = MakeCanvasPositionLocal(touch.Position);
 				bool tap = !touch.Canceled && !_touchConsumed && CanInteract && room?.Visible == true
 					&& point.DistanceTo(_touchOrigin) <= 24;
 				_touchIndex = -1;
 				_touchRoom = null;
+				_ignoreRelease = true;
 				if (tap && room != null)
 					RoomInput(room, new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = point - room.Position });
 			}
 			GetViewport().SetInputAsHandled();
 			return true;
 		}
-		if (input is InputEventScreenDrag drag && drag.Index == _touchIndex)
+		if (input is InputEventScreenDrag drag && _touchIndex >= 0)
 		{
-			if (MakeCanvasPositionLocal(drag.Position).DistanceTo(_touchOrigin) > 24) _touchConsumed = true;
+			if (drag.Index != _touchIndex || MakeCanvasPositionLocal(drag.Position).DistanceTo(_touchOrigin) > 24) _touchConsumed = true;
 			GetViewport().SetInputAsHandled();
 			return true;
 		}
-		if (_touchIndex >= 0 && input is InputEventMouse mouse && mouse.Device == -1)
+		if (input is InputEventMouse { Device: -1 } && (_touchIndex >= 0 || _ignoreRelease && input is InputEventMouseButton { Pressed: false }))
 		{
 			GetViewport().SetInputAsHandled();
 			return true;
@@ -901,11 +952,7 @@ public partial class Opening : Control
 
 	private void Activate(int slot)
 	{
-		if (_stage != OpeningStage.Room || _modal.Visible || _exiting || _dialoguePanel != null)
-		{
-			_slots[slot].SetPressedNoSignal(slot == _active);
-			return;
-		}
+		if (!CanInteract) return;
 		if (_stage == OpeningStage.Room && (_arrival != null || _playing || _speaker != null))
 			CancelCommand();
 		_hover.Hide();
@@ -917,8 +964,6 @@ public partial class Opening : Control
 			RefreshYard();
 		}
 		_yard.Visible = !_fence.Visible;
-		_help.Text = TextFor(_fence.Visible ? "fence.help" : "walk");
-		for (int i = 0; i < _slots.Count; i++) _slots[i].SetPressedNoSignal(i == slot);
 	}
 
 	private static Label Caption(Control parent, int y, int size)

@@ -100,7 +100,7 @@ flowchart LR
     V --> R
 ```
 
-Cible : ajouter orientations, actions, décors et cinématiques au même contrat sans déplacer les règles de jeu dans les clips. Utiliser AnimationPlayer pour les clips articulés, SpriteFrames pour les séquences image par image et AnimationTree seulement si nécessaire. Les [règles de réalisation](../.agents/skills/game-animation/SKILL.md), les [contrôles](../tools/sprite/README.md#commandes) et la [spec de reprise](specs/2026-12-22-animations-01-architecture.md) décrivent les étapes et validations.
+Cible : ajouter orientations, actions, décors et cinématiques au même contrat sans déplacer les règles de jeu dans les clips. Utiliser AnimationPlayer pour les clips articulés, SpriteFrames pour les séquences image par image et AnimationTree seulement si nécessaire. Les [règles de réalisation](../.agents/skills/game-animation/SKILL.md), les [contrôles](../tools/sprite/README.md#commandes) et la [spec de reprise](specs/archives/2026-12-22-animations-01-architecture.md) décrivent les étapes et validations.
 
 ## Réduire Main progressivement
 

@@ -2,7 +2,7 @@
 
 Ce contrat est la référence commune aux définitions Copilot et Codex. À chaque mission, appliquer [AGENTS.md](../../AGENTS.md), les instructions locales et la section du rôle concerné. Une invocation directe respecte les mêmes limites. Les droits correspondent au périmètre approuvé dans la [spécification](../specs/2026-12-18-orchestration-bob.md).
 
-La [spécification d’escalade des blocages de R2D2](../specs/2026-12-18-escalade-blocage-r2d2.md) précise les règles de signalement et de sélection des modèles.
+La [spécification d’escalade des blocages de R2D2](../specs/archives/2026-12-18-escalade-blocage-r2d2.md) précise les règles de signalement et de sélection des modèles.
 
 ## Bob
 

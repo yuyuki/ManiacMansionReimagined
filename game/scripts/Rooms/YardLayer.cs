@@ -28,11 +28,7 @@ internal partial class YardLayer : Node2D
         }
 
         DrawMailbox(image);
-        if (State.DoorOpen)
-        {
-            DrawRect(new Rect2(746, 446, 76, 158), new Color("120d23"));
-            DrawRect(new Rect2(746, 446, 12, 158), new Color("60260e"));
-        }
+        DrawDoor(image, State.DoorOpen ? 1 : VisitDoor);
         if (State.Lifted) DrawMat(image);
         if (State.VentOpen) DrawRect(new Rect2(1050, 649, 46, 28), new Color("06071c"));
         DrawRect(new Rect2(911, 522, 16, 29), new Color("3b2334"));
@@ -49,6 +45,25 @@ internal partial class YardLayer : Node2D
         else if (Verb == "tap" && !Before.VentOpen)
             DrawTextureRectRegion(image, new Rect2(1045 - 9 * Mathf.Sin(Mathf.Pi * Phase), 644, 58, 38),
                 new Rect2(1045, 644, 58, 38));
+    }
+
+    public float VisitDoor { get; internal set; }
+
+    private void DrawDoor(Texture2D image, float opening)
+    {
+        if (opening <= 0) return;
+        // Reuse the painted left leaf, pivoting into the dark hallway.
+        const float hinge = 737, seam = 823, top = 441, bottom = 608;
+        float angle = opening * 1.44f;
+        float edge = hinge + (seam - hinge) * Mathf.Cos(angle);
+        float inset = 11 * Mathf.Sin(angle);
+        DrawRect(new Rect2(hinge, top, seam - hinge, bottom - top), new Color("120d23"));
+        var size = image.GetSize();
+        DrawPolygon([new(hinge, top), new(edge, top + inset), new(edge, bottom - inset), new(hinge, bottom)],
+            [Colors.White.Darkened(.45f * opening)],
+            [new Vector2(hinge, top) / size, new Vector2(seam, top) / size,
+             new Vector2(seam, bottom) / size, new Vector2(hinge, bottom) / size], image);
+        DrawLine(new(edge, top + inset), new(edge, bottom - inset), new Color("62250e"), 3 * opening);
     }
 
     private const float Crease = 782, Radius = 3.3f;
