@@ -69,6 +69,7 @@ $g = './Godot/Godot_v4.8-stable_mono_win64_console.exe'
 & $g --headless --path game --import
 try {
     dotnet build game "-p:CustomAfterMicrosoftCommonTargets=$PWD/tests/Dialogue.targets"
+    & $g --headless --fixed-fps 30 --path game --script ../tests/Opening.gd -- --yard --ed --dialogue-ui
     & $g --headless --fixed-fps 30 --path game --script ../tests/Opening.gd -- --yard --ed --rooms
     & $g --headless --fixed-fps 60 --path game --script ../tests/Opening.gd -- --yard --ed --skip --delivery
     & $g --headless --fixed-fps 30 --path game --script ../tests/Opening.gd -- --yard

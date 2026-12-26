@@ -262,62 +262,95 @@ public partial class DialoguePanel : PanelContainer
     internal void Talk(DialogueSlots slots, Func<DialogueContext?> current, Action<bool> onTurn, EdProfile ed)
     {
         if (current() is not { } initial) { ClosePanel(); return; }
-        const int compactHeight = 240;
-        SetAnchorsPreset(LayoutPreset.BottomWide);
-        OffsetLeft = 190;
-        OffsetRight = -190;
-        OffsetBottom = -48;
-        LayoutBody(8, 4);
-        Theme = new Theme { DefaultFontSize = 20 };
-        AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = new Color("0d1426ed") });
+        SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
+        GrowVertical = GrowDirection.Begin;
+        MinimumSizeChanged += () => OffsetTop = -GetCombinedMinimumSize().Y;
+        Theme = new Theme { DefaultFont = GD.Load<Font>("res://assets/fonts/Nunito-ExtraBold.ttf"), DefaultFontSize = 36 };
+        AddThemeStyleboxOverride("panel", new StyleBoxTexture
+        {
+            Texture = new GradientTexture2D
+            {
+                FillTo = Vector2.Down,
+                Gradient = new Gradient
+                {
+                    Offsets = [0, .28f, 1],
+                    Colors = [new Color("06091b00"), new Color("06091bce"), new Color("040719fa")]
+                }
+            },
+            ContentMarginLeft = 36, ContentMarginRight = 36, ContentMarginTop = 52, ContentMarginBottom = 36
+        });
+        AddChild(_body);
+        _body.AddThemeConstantOverride("separation", 10);
         var player = initial.PlayerCharacterId;
         var memory = slots.Memory;
-        var header = new HBoxContainer();
+        var header = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
         _body.AddChild(header);
-        header.AddChild(new TextureRect
+        var answer = new Label
         {
-            Texture = GD.Load<Texture2D>("res://assets/sprites/weird_ed/parts/head.png"),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            CustomMinimumSize = new(46, 46)
-        });
-        header.AddChild(new Label { Text = _text(EdProfile.Id) });
+            Name = "Answer", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        answer.AddThemeColorOverride("font_color", new Color("ffb69e"));
+        answer.AddThemeConstantOverride("outline_size", 7);
+        header.AddChild(answer);
         var history = new RichTextLabel
         {
             Name = "History", SizeFlagsVertical = SizeFlags.ExpandFill,
-            ScrollActive = true, ScrollFollowing = true
+            ScrollActive = true, ScrollFollowing = true, VerticalAlignment = VerticalAlignment.Bottom
         };
         _body.AddChild(history);
-        var status = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, HorizontalAlignment = HorizontalAlignment.Right };
-        var actions = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End, Visible = false };
-        actions.AddThemeConstantOverride("separation", 10);
-        var choices = new ItemList
-        {
-            Name = "Choices", AutoHeight = true,
-            MouseDefaultCursorShape = CursorShape.PointingHand
-        };
-        choices.AddThemeConstantOverride("v_separation", 6);
-        choices.AddThemeColorOverride("font_color", Colors.White);
-        choices.AddThemeColorOverride("font_hovered_color", new Color("ffcd59"));
+        history.AddThemeColorOverride("default_color", new Color("fff3e1"));
+        history.AddThemeConstantOverride("outline_size", 6);
+        history.AddThemeConstantOverride("line_separation", 0);
+        history.AddThemeConstantOverride("paragraph_separation", 0);
+        var status = new Label();
+        status.AddThemeFontSizeOverride("font_size", 26);
+        header.AddChild(status);
+        var actions = new HBoxContainer { Visible = false };
+        var choices = CreateChoices();
         _body.AddChild(choices);
         _body.AddChild(actions);
+        void Line(string speaker, string message, string color)
+        {
+            history.PushColor(new Color(color));
+            history.AddText(string.Format(_text("line"), _text(speaker), ""));
+            history.Pop();
+            history.AddText(message);
+        }
         bool hasHistory = false;
         void Display(DialogueTurn turn)
         {
             if (hasHistory) history.AddText("\n");
             hasHistory = true;
             var message = turn.IsClassic() ? ed.Line("choice." + turn.Choice) : turn.PlayerMessage;
-            if (message.Length > 0) history.AddText(string.Format(_text("line"), _text(player), message) + "\n");
+            if (message.Length > 0)
+            {
+                Line(player, message, "83ffdf");
+                history.Newline();
+            }
             var reply = turn.Language == initial.Language && turn.Wording != null ? turn.Wording : ed.Line(turn.ReplyId);
-            history.AddText(string.Format(_text("line"), _text(EdProfile.Id), reply));
+            Line(EdProfile.Id, reply, "ffb69e");
+            answer.Text = string.Format(_text("line"), _text(EdProfile.Id), reply);
         }
         foreach (var turn in memory.Recent(EdProfile.Id, player, int.MaxValue)) Display(turn);
 
+        var bullet = GD.Load<Texture2D>("res://assets/ui/dialogue-bullet.svg");
+        var pointer = GD.Load<Texture2D>("res://assets/ui/dialogue-pointer.svg");
+        int hovered = -1;
+        void Highlight(int index)
+        {
+            if (index == hovered) return;
+            if (hovered >= 0) choices.SetItemIcon(hovered, bullet);
+            hovered = index;
+            if (index >= 0) choices.SetItemIcon(index, pointer);
+        }
+        choices.MouseExited += () => Highlight(-1);
         void RefreshChoices(DialogueContext ctx)
         {
+            hovered = -1;
             choices.Clear();
             foreach (var id in ed.Choices(ctx, memory).Keys.Append("goodbye"))
-                choices.SetItemMetadata(choices.AddItem(ed.Line("choice." + id)), id);
+                choices.SetItemMetadata(choices.AddItem(ed.Line("choice." + id), bullet), id);
         }
         RefreshChoices(initial);
 
@@ -352,18 +385,32 @@ public partial class DialoguePanel : PanelContainer
         };
         choices.GuiInput += input =>
         {
+            if (input is InputEventMouseMotion motion)
+                Highlight(choices.GetItemAtPosition(motion.Position, true));
             if (input.IsActionPressed("ui_accept") && choices.GetSelectedItems() is [var index])
                 Choose(index);
         };
+        var resize = HistoryToggle(header, history);
+        void ShowAi(bool ai)
+        {
+            choices.Visible = answer.Visible = !ai;
+            history.Visible = resize.Visible = actions.Visible = ai;
+        }
         if (_settings.AiAvailable)
         {
-            var mode = new CheckButton { Text = _text("dialogue.ai"), ButtonPressed = _settings.EffectiveAi && _settings.Valid };
+            var mode = new Button { Name = "mode", Text = _text("dialogue.mode"), CustomMinimumSize = new(62, 46) };
             header.AddChild(mode);
+            mode.TooltipText = _text("dialogue.ai");
+            mode.ToggleMode = true;
+            mode.ButtonPressed = _settings.EffectiveAi && _settings.Valid;
+            mode.AddThemeFontSizeOverride("font_size", 25);
+            mode.AddThemeColorOverride("font_pressed_color", new Color("83ffdf"));
             var input = new LineEdit
             {
                 PlaceholderText = _text("dialogue.message"), MaxLength = 1000,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill
             };
+            input.AddThemeColorOverride("font_placeholder_color", new Color("c3cae0"));
             actions.AddChild(input);
             async void Send()
             {
@@ -398,14 +445,29 @@ public partial class DialoguePanel : PanelContainer
                 }
             }
             input.TextSubmitted += _ => Send();
-            AddButton("dialogue.send", Send, actions);
-            AddButton("dialogue.cancel", ClosePanel, actions);
+            var send = AddButton("dialogue.send", Send, actions);
+            send.TooltipText = send.Text;
+            send.Text = "";
+            send.Icon = GD.Load<Texture2D>("res://assets/ui/dialogue-send.svg");
+            send.IconAlignment = HorizontalAlignment.Center;
+            send.CustomMinimumSize = new(72, 60);
+            send.MouseDefaultCursorShape = CursorShape.PointingHand;
+            actions.AddThemeConstantOverride("separation", 0);
+            var underline = new StyleBoxFlat
+            {
+                BgColor = new Color("0c1530b8"), BorderColor = new Color("87caff"),
+                BorderWidthBottom = 3, ContentMarginLeft = 14, ContentMarginRight = 14
+            };
+            foreach (var state in new[] { "normal", "read_only" })
+                input.AddThemeStyleboxOverride(state, underline);
+            input.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+            foreach (var state in new[] { "normal", "hover", "pressed" })
+                send.AddThemeStyleboxOverride(state, underline);
             void Switch(bool ai)
             {
                 Cancel();
                 input.Editable = true;
-                choices.Visible = !ai;
-                actions.Visible = ai;
+                ShowAi(ai);
                 if (ai) input.GrabFocus();
                 else choices.GrabFocus();
             }
@@ -423,12 +485,33 @@ public partial class DialoguePanel : PanelContainer
             };
             Switch(mode.ButtonPressed);
         }
-        header.AddChild(status);
+        else
+        {
+            ShowAi(false);
+            choices.GrabFocus();
+        }
+        var close = AddButton("dialogue.close", ClosePanel, header);
+        close.TooltipText = close.Text;
+        close.Text = "";
+        close.Icon = close.GetThemeIcon("close", "Window");
+        close.CustomMinimumSize = new(48, 46);
+        foreach (var child in header.GetChildren().OfType<Button>())
+        {
+            child.MouseDefaultCursorShape = CursorShape.PointingHand;
+            var normal = new StyleBoxFlat { BgColor = new Color("10172dde") };
+            normal.SetCornerRadiusAll(22);
+            child.AddThemeStyleboxOverride("normal", normal);
+            child.AddThemeStyleboxOverride("pressed", normal);
+        }
+    }
+
+    private Button HistoryToggle(HBoxContainer header, RichTextLabel history)
+    {
         var resize = new Button { Name = "ResizeHistory", ToggleMode = true, CustomMinimumSize = new(48, 46) };
         header.AddChild(resize);
         var arrow = new TextureRect
         {
-            Texture = resize.GetThemeIcon("arrow", "OptionButton"),
+            Texture = GD.Load<Texture2D>("res://assets/ui/dialogue-chevron.svg"),
             MouseFilter = MouseFilterEnum.Ignore,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
         };
@@ -436,16 +519,34 @@ public partial class DialoguePanel : PanelContainer
         arrow.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         void ResizeHistory(bool expanded)
         {
-            var extra = choices.Visible ? choices.GetCombinedMinimumSize().Y - 46 : 0;
-            OffsetTop = OffsetBottom - (expanded ? compactHeight * 2 : compactHeight) - extra;
+            var height = history.GetThemeFont("normal_font").GetHeight(history.GetThemeFontSize("normal_font_size"));
+            history.CustomMinimumSize = new(0, Mathf.Ceil(height) * (expanded ? 8 : 4));
             arrow.FlipV = !expanded;
             resize.TooltipText = _text(expanded ? "dialogue.collapse" : "dialogue.expand");
         }
         resize.Toggled += ResizeHistory;
-        choices.MinimumSizeChanged += () => ResizeHistory(resize.ButtonPressed);
-        choices.VisibilityChanged += () => ResizeHistory(resize.ButtonPressed);
         ResizeHistory(false);
-        if (!_settings.AiAvailable) choices.GrabFocus();
+        return resize;
+    }
+
+    private static ItemList CreateChoices()
+    {
+        var choices = new ItemList
+        {
+            Name = "Choices", AutoHeight = true, AllowReselect = true,
+            MouseDefaultCursorShape = CursorShape.PointingHand
+        };
+        var empty = new StyleBoxEmpty();
+        foreach (var state in new[] { "panel", "focus", "hovered", "selected", "selected_focus", "cursor", "cursor_unfocused", "hovered_selected", "hovered_selected_focus" })
+            choices.AddThemeStyleboxOverride(state, empty);
+        choices.AddThemeColorOverride("guide_color", Colors.Transparent);
+        choices.AddThemeConstantOverride("v_separation", 12);
+        choices.AddThemeConstantOverride("icon_margin", 16);
+        choices.AddThemeConstantOverride("outline_size", 7);
+        choices.AddThemeColorOverride("font_color", new Color("87caff"));
+        choices.AddThemeColorOverride("font_hovered_color", new Color("ffe078"));
+        choices.AddThemeColorOverride("font_selected_color", new Color("ffe078"));
+        return choices;
     }
 
     private LineEdit Field(string label, string value, bool secret = false)

@@ -612,7 +612,7 @@ public partial class Opening : Control
 			Approach(target.Feet, () =>
 			{
 				_approachingEd = false;
-				if (_visit == visit && EdContext() != null) OpenPanel()?.Talk(_dialogues, EdContext, OnEdTurn, Ed);
+				if (_visit == visit && EdContext() != null) OpenEdDialogue();
 				else Say(actor, TextFor("yard.unavailable"));
 			});
 			return;
@@ -733,6 +733,23 @@ public partial class Opening : Control
 
 	private readonly DialogueSlots _dialogues = new(ProjectSettings.GlobalizePath("user://"));
 	private DialogueSettings? _settings;
+	private void OpenEdDialogue()
+	{
+		if (OpenPanel() is not { } panel) return;
+		panel.Talk(_dialogues, EdContext, OnEdTurn, Ed);
+		void FitFacade()
+		{
+			// Outer edges of the front terrace in room_01.png.
+			var map = _yard.Projection();
+			var origin = _yard.Position.X + map.Left;
+			panel.OffsetLeft = origin + 210 * map.Scale;
+			panel.OffsetRight = origin + 1444 * map.Scale;
+		}
+		FitFacade();
+		_yard.Resized += FitFacade;
+		panel.TreeExiting += () => _yard.Resized -= FitFacade;
+	}
+
 	private DialoguePanel? OpenPanel(bool options = false)
 	{
 		if (!options && (!CanInteract || _playing)) return null;

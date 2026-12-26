@@ -277,6 +277,12 @@ func check_touch(scene, yard):
 	assert(actor.position.distance_to(ground) < 1)
 	print("OK touch drag, multitouch, resize, hold, release, tap")
 
+func check_facade(panel, layer):
+	var left = layer.to_global(Vector2(210, 0)).x
+	var right = layer.to_global(Vector2(1444, 0)).x
+	assert(absf(panel.global_position.x - left) < 1)
+	assert(absf(panel.global_position.x + panel.size.x - right) < 1)
+
 func select_line(list: ItemList, index: int):
 	var point = list.get_global_transform_with_canvas() * list.get_item_rect(index).get_center()
 	var motion = InputEventMouseMotion.new()
@@ -444,10 +450,18 @@ func check_ed(scene, yard, english):
 		var goodbye = "Goodbye, Commander!" if english else "Au revoir, commandant !"
 		if turn == 0:
 			assert(choices.item_count == 3 and choices.get_item_metadata(0) == "polite")
+			assert(not history.is_visible_in_tree())
+			check_facade(panel, layer)
+			var hover = InputEventMouseMotion.new()
+			hover.position = choices.get_global_transform_with_canvas() * choices.get_item_rect(1).get_center()
+			root.push_input(hover, true)
+			await process_frame
+			assert(choices.get_item_icon(1) != choices.get_item_icon(0))
 			await capture("classic")
 			await select_line(choices, 0)
 		assert(choices.item_count == 2 and choices.get_item_metadata(0) == "prank")
 		assert(choices.get_item_text(1) == goodbye)
+		assert(panel.find_child("Answer", true, false).text.contains("inspection"))
 		assert(history.get_parsed_text().contains("inspection"))
 		assert(history.get_parsed_text().contains("Commander" if english else "commandant"))
 		if turn == 0:
@@ -459,6 +473,34 @@ func check_ed(scene, yard, english):
 			press_key(KEY_ENTER)
 		await process_frame
 		assert(not scene.has_node("Dialogue"))
+	if "--dialogue-ui" in OS.get_cmdline_user_args():
+		scene.call("ConfigureTestModel", true)
+		click(yard, layer.transform * Vector2(810, 500), MOUSE_BUTTON_RIGHT)
+		wheel.get_node("Talk").pressed.emit()
+		await create_timer(2).timeout
+		var dialog = scene.get_node("Dialogue")
+		var log_view = dialog.find_child("History", true, false)
+		var field = dialog.find_children("*", "LineEdit", true, false)[0]
+		var arrow = dialog.find_child("ResizeHistory", true, false)
+		assert(field.is_visible_in_tree() and log_view.is_visible_in_tree())
+		assert(not dialog.find_child("Choices", true, false).is_visible_in_tree())
+		var bottom = field.global_position.y
+		var compact = log_view.size.y
+		await capture("ai")
+		arrow.button_pressed = true
+		await process_frame
+		await process_frame
+		check_facade(dialog, layer)
+		assert(log_view.size.y == compact * 2 and field.global_position.y == bottom)
+		await capture("expanded")
+		arrow.button_pressed = false
+		await process_frame
+		await process_frame
+		assert(log_view.size.y == compact and field.global_position.y == bottom)
+		press_key(KEY_ESCAPE)
+		await process_frame
+		scene.call("ConfigureTestModel", false)
+		print("OK dialogue UI")
 	deadline = create_timer(17)
 	while layer.VisitDoor < 1 and deadline.time_left > 0:
 		await process_frame
