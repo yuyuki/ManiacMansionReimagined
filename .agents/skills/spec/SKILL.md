@@ -37,9 +37,14 @@ Then add out-of-scope items (with reasons), assumptions, and at most 3 remaining
 
 Choose the organization that matches the user's authorized workflow. If the user requires local-only changes or prohibits branches, commits, PRs, or test execution, use the local workflow below instead of the stacked-PR workflow. Do not request or imply permission for prohibited actions.
 
+- Always include an explicit task checklist in the spec. Use Markdown checkboxes (`- [ ]` / `- [x]`) so progress is visible and survives handoffs or interruptions.
+- Add every implementation task, including any required follow-up/review task, in dependency order. A task may be checked only after its acceptance criterion is met; keep incomplete or blocked tasks unchecked and state the blocker beside the task.
+- Update the checklist as work is completed. Do not mark a task complete merely because it was assigned, started, or its code was written.
+
 ### Local workflow
 
 - Order tasks by their dependencies and identify the agent and owned files for each task. Parallelize only independent tasks with no overlapping files.
+- Provide a checkbox for each task in the local-workflow task list; keep it unchecked until that task's acceptance criterion is met.
 - For each task, specify its objective, acceptance criterion, and tests to write. If test execution is prohibited, provide commands for the user rather than running them.
 - Record any shared contract and decisions in the spec. Do not create a branch, commit, or PR without explicit authorization.
 - Use the local-workflow section of `spec-template.md` and omit the stacked-PR organization, tasks, and decisions sections.
@@ -47,6 +52,7 @@ Choose the organization that matches the user's authorized workflow. If the user
 ### Stacked-PR workflow
 
 - One task = one agent = one PR, with a single objective. Aim for 2 to 5 tasks.
+- Provide a checkbox for each task in the stacked task list; check it only when its acceptance criterion is met after integration.
 - **Parallel development, stacked integration.** Tasks are implemented at the same time, each in its own cloud session, against a **shared, frozen contract** (types, signatures, empty components) published before work starts on a `<topic>/0-contract` branch. Only integration is sequential: PR 1 to `main`, PR 2 on PR 1's branch, PR 3 on PR 2's branch (stacked PRs), from foundations to interface.
 - **One owner per file.** Provide a file ownership table: no session modifies a file it does not own, so rebases do not conflict. Shared files (contract, `package.json`) belong to the coordinator, phase 0 only.
 - For each task, specify: its objective, files it owns, what it can do in parallel and what must wait for rebase, its acceptance criterion, and the test that must fail before the change.

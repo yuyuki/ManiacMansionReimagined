@@ -44,9 +44,9 @@
 
 <Utiliser cette section lorsque des travaux limités au local ou des actions interdites excluent le flux de travail avec PR empilées. Omettre les sections d’organisation, de tâches et de décisions relatives aux PR empilées ci-dessous.>
 
-| Ordre | Tâche | Agent | Fichiers attribués | Dépendances |
-|---|---|---|---|---|
-| 1 | <objectif> | <agent> | <fichiers> | <aucune ou tâche> |
+| Fait | Ordre | Tâche | Agent | Fichiers attribués | Dépendances |
+|---|---|---|---|---|---|
+| [ ] | 1 | <objectif> | <agent> | <fichiers> | <aucune ou tâche> |
 
 ### Contrat partagé
 
@@ -66,11 +66,11 @@
 
 <Utiliser cette section pour le flux de travail avec PR empilées. Omettre la section du flux de travail local.>
 
-| Ordre | Tâche | Branche de base de la PR |
-|---|---|---|
-| 1 | <fondation, p. ex., calculs> | `main` |
-| 2 | <p. ex., composants d’interface> | branche de la PR 1 |
-| 3 | <p. ex., filtres> | branche de la PR 2 |
+| Fait | Ordre | Tâche | Branche de base de la PR |
+|---|---|---|---|
+| [ ] | 1 | <fondation, p. ex., calculs> | `main` |
+| [ ] | 2 | <p. ex., composants d’interface> | branche de la PR 1 |
+| [ ] | 3 | <p. ex., filtres> | branche de la PR 2 |
 
 | Phase | Responsable | Contenu | Mode |
 |---|---|---|---|
