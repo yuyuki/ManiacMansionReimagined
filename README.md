@@ -31,6 +31,19 @@ aria2c.exe `
 
 ## Changelog
 
+### 0.4.0
+
+- Merge pull request \#43 from yuyuki\:update_load_menu (ce0bf33)
+- Merge pull request \#42 from yuyuki\/fix_dialog2 (71e75a9)
+- Merge pull request \#40 from yuyuki\/sonnette_ed (4c86440)
+- Merge pull request \#39 from yuyuki\/update_spec_2 (09714a2)
+- Merge pull request \#38 from yuyuki\:quitter_button (a299671)
+- Merge pull request \#37 from yuyuki\:fix_dialog (31d27cc)
+- Merge pull request \#36 from yuyuki\:save_load (6b6c430)
+- Merge pull request \#35 from yuyuki\:feature\/ai\-npc\-dialogue (7458199)
+- Merge pull request \#34 from yuyuki\/ManiacMansionReimagined\:build_android_ignore (d80fd48)
+- Merge pull request \#33 from yuyuki\/ManiacMansionReimagined\:automation\/changelog\-0\.3\.0 (0ac9bf2)
+
 ### 0.3.0
 
 - Merge pull request \#32 from yuyuki\:move_sln (753656d)
