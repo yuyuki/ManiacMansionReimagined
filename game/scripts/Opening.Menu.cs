@@ -69,7 +69,7 @@ public partial class Opening
         _menu.MoveToFront();
         var panel = OpenPanel(options: true)!;
         panel.Closed += _menu.Hide;
-        panel.Options(_dialogues, () => ReplaceGame(null, new()), LoadGame, SaveGame, CanSave, QuitGame);
+        panel.Options(_dialogues, () => ReplaceGame(null, new()), ListSaves, LoadGame, DeleteSave, SaveGame, CanSave, QuitGame);
     }
 
     private bool HandleGameShortcut(InputEvent input)
@@ -82,7 +82,11 @@ public partial class Opening
         if (!key.Echo)
         {
             if (key.Keycode == Key.F5) SaveGame();
-            else LoadGame();
+            else if (SaveFiles() is { } files)
+            {
+                if (files.Length == 0) NotifyGame("menu.empty", error: true);
+                else LoadGame(files[0].FullName);
+            }
         }
         return true;
     }
@@ -97,7 +101,59 @@ public partial class Opening
     private sealed record GameState(int Version, PlayerState[] Players, int Active, YardEntrance.State Yard,
         MemoryEntry[] Conversations, bool EdWaiting, double VisitTime, bool SignWarning = false);
 
-    private static string SavePath => ProjectSettings.GlobalizePath("user://opening-save.json");
+    private const string SavePrefix = "opening-save-";
+    private static string SaveDirectory => ProjectSettings.GlobalizePath("user://");
+
+    private FileInfo[]? SaveFiles()
+    {
+        try
+        {
+            return new DirectoryInfo(SaveDirectory).EnumerateFiles("opening-save*.json")
+                .Where(file => file.Name == "opening-save.json" ||
+                    (file.Name.StartsWith(SavePrefix, StringComparison.Ordinal)
+                     && Guid.TryParseExact(Path.GetFileNameWithoutExtension(file.Name)[SavePrefix.Length..], "N", out _)))
+                .OrderByDescending(file => file.LastWriteTimeUtc).ToArray();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            NotifyGame("menu.error", error: true);
+            return null;
+        }
+    }
+
+    private Dialogue.SaveEntry[]? ListSaves()
+    {
+        return SaveFiles()?.Select(file =>
+        {
+            var label = file.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss");
+            var tooltip = file.FullName;
+            try
+            {
+                var state = ReadSave(file.FullName);
+                var player = state.Players[state.Active];
+                label += "   ·   " + TextFor(player.Id);
+                tooltip = TextFor(player.Yard ? "exit" : "yard.back") + "\n" + tooltip;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                // Keep unreadable saves available for deletion.
+                tooltip = TextFor("menu.error") + "\n" + tooltip;
+            }
+            return new Dialogue.SaveEntry(file.FullName, label, tooltip);
+        }).ToArray();
+    }
+
+    private void DeleteSave(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            NotifyGame("menu.error", error: true);
+        }
+    }
 
     private void SaveGame()
     {
@@ -112,8 +168,9 @@ public partial class Opening
             _visitPhase == VisitPhase.Waiting, _visitTime, _signWarning);
         try
         {
-            File.WriteAllText(SavePath + ".tmp", JsonSerializer.Serialize(state));
-            File.Move(SavePath + ".tmp", SavePath, true);
+            var path = Path.Combine(SaveDirectory, $"{SavePrefix}{Guid.NewGuid():N}.json");
+            File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(state));
+            File.Move(path + ".tmp", path);
             NotifyGame("menu.saved");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -122,21 +179,24 @@ public partial class Opening
         }
     }
 
-    private void LoadGame()
+    private static GameState ReadSave(string path)
+    {
+        var state = JsonSerializer.Deserialize<GameState>(File.ReadAllText(path));
+        if (state is not { Version: 1, Players.Length: PartySize, Active: >= 0 and < PartySize,
+            Yard.Mail: not null, Yard.Strong: not null, Conversations: not null }
+            || state.Players.Any(p => p == null || !Cast.Contains(p.Id) || !Enum.IsDefined(p.Facing))
+            || state.Players[0].Id != Cast[0] || state.Players.Select(p => p.Id).Distinct().Count() != PartySize)
+            throw new JsonException();
+        return state;
+    }
+
+    private void LoadGame(string path)
     {
         try
         {
-            if (!File.Exists(SavePath))
-            {
-                NotifyGame("menu.empty", error: true);
-                return;
-            }
-            var state = JsonSerializer.Deserialize<GameState>(File.ReadAllText(SavePath));
-            if (state is not { Version: 1, Players.Length: PartySize, Active: >= 0 and < PartySize,
-                Yard.Mail: not null, Yard.Strong: not null, Conversations: not null }
-                || state.Players.Any(p => p == null || !Cast.Contains(p.Id) || !Enum.IsDefined(p.Facing)
-                    || !GetNode<Rooms.RoomView>(p.Yard ? "Yard" : "Fence").Projection().TryMapClick(p.X, p.Y, out _, out _))
-                || state.Players[0].Id != Cast[0] || state.Players.Select(p => p.Id).Distinct().Count() != PartySize)
+            var state = ReadSave(path);
+            if (state.Players.Any(p => !GetNode<Rooms.RoomView>(p.Yard ? "Yard" : "Fence")
+                .Projection().TryMapClick(p.X, p.Y, out _, out _)))
                 throw new JsonException();
             ReplaceGame(state, NpcMemory.Restore(state.Conversations));
         }

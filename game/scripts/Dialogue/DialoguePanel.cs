@@ -9,6 +9,8 @@ using ManiacMansionReimagined.Infrastructure.Dialogue;
 
 namespace ManiacMansionReimagined.Dialogue;
 
+internal record SaveEntry(string Path, string Label, string Tooltip);
+
 public partial class DialoguePanel : PanelContainer
 {
     private CancellationTokenSource? _pending;
@@ -99,7 +101,8 @@ public partial class DialoguePanel : PanelContainer
         return button;
     }
 
-    internal void Options(DialogueSlots slots, Action start, Action load, Action save, bool canSave, Action quit)
+    internal void Options(DialogueSlots slots, Action start, Func<SaveEntry[]?> listSaves,
+        Action<string> load, Action<string> delete, Action save, bool canSave, Action quit)
     {
         Name = "Options";
         Theme = new Theme { DefaultFontSize = 22 };
@@ -120,12 +123,17 @@ public partial class DialoguePanel : PanelContainer
         var game = new VBoxContainer { Name = "Game" };
         game.AddThemeConstantOverride("separation", 16);
         layout.AddChild(game);
+        var saves = new VBoxContainer { Name = "Saves", Visible = false };
+        layout.AddChild(saves);
         _body.Name = "AI";
         _body.Hide();
         _body.AddThemeConstantOverride("separation", 10);
         layout.AddChild(_body);
         void SelectPage(bool ai)
         {
+            saves.Hide();
+            tabs.Show();
+            title.Text = _text("menu.options");
             game.Visible = !ai;
             _body.Visible = ai;
             if (ai && _body.GetChildCount() == 0) Settings(slots);
@@ -138,8 +146,24 @@ public partial class DialoguePanel : PanelContainer
         first.ButtonGroup = second.ButtonGroup = group;
         first.ButtonPressed = true;
         MenuButton(game, "new", start).Alignment = HorizontalAlignment.Left;
-        MenuButton(game, "load", load, "F6");
+        var refresh = SaveList(saves, listSaves, load, delete);
+        var loadButton = MenuButton(game, "load", () =>
+        {
+            tabs.Hide();
+            game.Hide();
+            title.Text = _text("menu.saves");
+            saves.Show();
+            refresh();
+            ResetSize();
+        });
+        loadButton.Alignment = HorizontalAlignment.Left;
+        loadButton.TooltipText = _text("menu.quickLoad");
         MenuButton(game, "save", save, "F5").Disabled = !canSave;
+        MenuButton(saves, "back", () =>
+        {
+            SelectPage(false);
+            first.GrabFocus();
+        });
         layout.AddChild(new HSeparator());
         var footer = new HBoxContainer();
         layout.AddChild(footer);
@@ -162,6 +186,67 @@ public partial class DialoguePanel : PanelContainer
         }
         ResetSize();
         first.GrabFocus();
+    }
+
+    private Action SaveList(VBoxContainer saves, Func<SaveEntry[]?> listSaves, Action<string> load, Action<string> delete)
+    {
+        saves.AddThemeConstantOverride("separation", 16);
+        var scroll = new ScrollContainer
+        {
+            CustomMinimumSize = new(0, 360), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            FollowFocus = true
+        };
+        saves.AddChild(scroll);
+        var rows = new VBoxContainer { Name = "Rows", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        rows.AddThemeConstantOverride("separation", 10);
+        scroll.AddChild(rows);
+        var remove = new ConfirmationDialog
+        {
+            Name = "DeleteConfirmation", Title = _text("menu.delete"), OkButtonText = _text("menu.delete")
+        };
+        remove.GetCancelButton().Text = _text("dialogue.cancel");
+        AddChild(remove);
+        SaveEntry? selected = null;
+        void Refresh()
+        {
+            foreach (var child in rows.GetChildren())
+            {
+                rows.RemoveChild(child);
+                child.QueueFree();
+            }
+            var entries = listSaves();
+            if (entries is not { Length: > 0 })
+            {
+                rows.AddChild(new Label { Text = _text(entries == null ? "menu.error" : "menu.empty") });
+                return;
+            }
+            foreach (var entry in entries)
+            {
+                var row = new HBoxContainer();
+                rows.AddChild(row);
+                var open = MenuButton(row, "load", () => load(entry.Path));
+                open.Text = entry.Label;
+                open.TooltipText = entry.Tooltip;
+                var trash = MenuButton(row, "delete", () =>
+                {
+                    selected = entry;
+                    remove.DialogText = string.Format(_text("menu.deleteConfirm"), entry.Label);
+                    remove.PopupCentered();
+                });
+                trash.TooltipText = trash.Text;
+                trash.Text = "";
+                trash.Icon = GD.Load<Texture2D>("res://assets/ui/trash.svg");
+                trash.IconAlignment = HorizontalAlignment.Center;
+                trash.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+            }
+        }
+        remove.Confirmed += () =>
+        {
+            if (selected == null) return;
+            delete(selected.Path);
+            Refresh();
+        };
+        return Refresh;
     }
 
     private void Settings(DialogueSlots slots)
