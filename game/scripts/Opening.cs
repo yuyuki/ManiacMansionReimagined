@@ -131,6 +131,7 @@ public partial class Opening : Control
 				ShowContext(MakeCanvasPositionLocal(click.Position));
 			return;
 		}
+		if (HandleGameShortcut(@event)) return;
 		if (@event is not InputEventKey { Pressed: true, Keycode: Key.Escape } key) return;
 		if (_dialoguePanel != null)
 		{
@@ -141,10 +142,9 @@ public partial class Opening : Control
 
 		GetViewport().SetInputAsHandled();
 		if (key.Echo) return;
-		if (_menu.Visible) _menu.Hide();
-		else if (_stage == OpeningStage.Briefing) FinishBriefing();
+		if (_stage == OpeningStage.Briefing) FinishBriefing();
 		else if (_stage == OpeningStage.Room && _modal.Visible) _modal.Hide();
-		else if (_stage is OpeningStage.Room or OpeningStage.Selection) ShowMenu();
+		else if (_stage is OpeningStage.Room or OpeningStage.Selection) ShowOptions();
 		else SkipIntroductionStage();
 	}
 

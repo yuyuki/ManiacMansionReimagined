@@ -45,44 +45,120 @@ public partial class DialoguePanel : PanelContainer
         _text = text;
     }
 
-    private void LayoutBody(int padding, int separation)
+    private void LayoutBody(int padding, int separation, VBoxContainer? content = null)
     {
         var margin = new MarginContainer();
         foreach (var side in new[] { "left", "right", "top", "bottom" })
             margin.AddThemeConstantOverride("margin_" + side, padding);
         AddChild(margin);
-        margin.AddChild(_body);
-        _body.AddThemeConstantOverride("separation", separation);
+        margin.AddChild(content ?? _body);
+        (content ?? _body).AddThemeConstantOverride("separation", separation);
     }
 
-    internal void Settings(DialogueSlots slots, Action quit)
+    private static StyleBoxFlat MenuStyle(string fill, string border, int radius = 14)
     {
-        void SettingsActions()
-        {
-            var actions = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-            _body.AddChild(actions);
-            actions.AddThemeConstantOverride("separation", 20);
-            foreach (var button in new[] { AddButton("dialogue.close", ClosePanel, actions), AddButton("menu.quit", quit, actions) })
-            {
-                button.CustomMinimumSize = new(200, 60);
-                button.AddThemeFontSizeOverride("font_size", 26);
-            }
-        }
+        var style = new StyleBoxFlat { BgColor = new Color(fill), BorderColor = new Color(border) };
+        style.SetCornerRadiusAll(radius);
+        style.SetBorderWidthAll(3);
+        style.ContentMarginLeft = style.ContentMarginRight = 20;
+        return style;
+    }
 
-        Position = new(510, 120);
-        Size = new(880, 820);
-        LayoutBody(24, 10);
+    private Button MenuButton(Control parent, string id, Action action, string? shortcut = null)
+    {
+        var button = new Button
+        {
+            Name = id, Text = _text("menu." + id), CustomMinimumSize = new(0, 68),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseDefaultCursorShape = CursorShape.PointingHand
+        };
+        button.AddThemeFontSizeOverride("font_size", 27);
+        button.AddThemeStyleboxOverride("normal", MenuStyle("192c50", "465d87"));
+        button.AddThemeStyleboxOverride("hover", MenuStyle("25466c", "95ddfb"));
+        button.AddThemeStyleboxOverride("pressed", MenuStyle("15444e", "63efde"));
+        button.AddThemeStyleboxOverride("hover_pressed", MenuStyle("15444e", "63efde"));
+        button.AddThemeColorOverride("font_pressed_color", new Color("79f4df"));
+        button.AddThemeColorOverride("font_hover_pressed_color", new Color("79f4df"));
+        button.Pressed += action;
+        parent.AddChild(button);
+        if (shortcut != null)
+        {
+            button.Alignment = HorizontalAlignment.Left;
+            var hint = new Label
+            {
+                Text = shortcut, HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore
+            };
+            hint.AddThemeStyleboxOverride("normal", MenuStyle("0c162e", "0c162e", 8));
+            hint.AddThemeColorOverride("font_color", new Color("ffcd59"));
+            button.AddChild(hint);
+            hint.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight);
+            hint.OffsetRight = -20;
+            hint.OffsetLeft = -98;
+            hint.OffsetTop = -21;
+            hint.OffsetBottom = 21;
+        }
+        return button;
+    }
+
+    internal void Options(DialogueSlots slots, Action start, Action load, Action save, bool canSave, Action quit)
+    {
+        Name = "Options";
         Theme = new Theme { DefaultFontSize = 22 };
-        var background = new StyleBoxFlat { BgColor = new Color("122040fa"), BorderColor = new Color("58668c") };
-        background.SetCornerRadiusAll(18);
-        background.SetBorderWidthAll(3);
-        AddThemeStyleboxOverride("panel", background);
-        var title = new Label { Text = _text("dialogue.title") };
-        title.AddThemeFontSizeOverride("font_size", 32);
-        _body.AddChild(title);
-        var status = new Label();
+        CustomMinimumSize = new(760, 0);
+        SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
+        GrowHorizontal = GrowVertical = GrowDirection.Both;
+        AddThemeStyleboxOverride("panel", MenuStyle("101b39fa", "536a98", 26));
+        var layout = new VBoxContainer();
+        LayoutBody(30, 20, layout);
+        var title = new Label { Text = _text("menu.options") };
+        title.AddThemeFontOverride("font", GD.Load<Font>("res://assets/fonts/Bungee-Regular.ttf"));
+        title.AddThemeFontSizeOverride("font_size", 40);
+        title.Modulate = new Color("ffcd59");
+        layout.AddChild(title);
+        var tabs = new HBoxContainer { Name = "Tabs" };
+        tabs.AddThemeConstantOverride("separation", 14);
+        layout.AddChild(tabs);
+        var game = new VBoxContainer { Name = "Game" };
+        game.AddThemeConstantOverride("separation", 16);
+        layout.AddChild(game);
+        _body.Name = "AI";
+        _body.Hide();
+        _body.AddThemeConstantOverride("separation", 10);
+        layout.AddChild(_body);
+        void SelectPage(bool ai)
+        {
+            game.Visible = !ai;
+            _body.Visible = ai;
+            if (ai && _body.GetChildCount() == 0) Settings(slots);
+            ResetSize();
+        }
+        var group = new ButtonGroup();
+        var first = MenuButton(tabs, "game", () => SelectPage(false));
+        var second = MenuButton(tabs, "ai", () => SelectPage(true));
+        first.ToggleMode = second.ToggleMode = true;
+        first.ButtonGroup = second.ButtonGroup = group;
+        first.ButtonPressed = true;
+        MenuButton(game, "new", start).Alignment = HorizontalAlignment.Left;
+        MenuButton(game, "load", load, "F6");
+        MenuButton(game, "save", save, "F5").Disabled = !canSave;
+        layout.AddChild(new HSeparator());
+        var footer = new HBoxContainer();
+        layout.AddChild(footer);
+        MenuButton(footer, "quit", quit).Flat = true;
+        footer.AddSpacer(false);
+        var close = AddButton("dialogue.close", ClosePanel, footer);
+        close.CustomMinimumSize = new(160, 60);
+        close.AddThemeFontSizeOverride("font_size", 26);
+        close.AddThemeStyleboxOverride("normal", MenuStyle("263b60", "263b60"));
+        ResetSize();
+        first.GrabFocus();
+    }
+
+    private void Settings(DialogueSlots slots)
+    {
+        var status = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new(0, 34) };
         var row = new HBoxContainer();
-        _body.AddChild(row);
+        row.AddThemeConstantOverride("separation", 10);
         var selector = new OptionButton();
         for (int i = 1; i <= 3; i++) selector.AddItem(string.Format(_text("dialogue.slot"), i));
         selector.Select((slots.Active ?? 1) - 1);
@@ -95,17 +171,15 @@ public partial class DialoguePanel : PanelContainer
                 Cancel();
                 status.Text = _text(execute() ? "dialogue.done" : "dialogue.slotError");
             };
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             row.AddChild(button);
         }
         SlotButton("load", () => slots.Load(selector.Selected + 1));
         SlotButton("store", () => slots.Save(selector.Selected + 1));
         SlotButton("reset", () => { slots.NewGame(); return true; });
+        _body.AddChild(row);
         _body.AddChild(status);
-        if (!_settings.AiAvailable)
-        {
-            SettingsActions();
-            return;
-        }
+        if (!_settings.AiAvailable) return;
         var mode = new CheckButton { Text = _text("dialogue.ai"), ButtonPressed = _settings.EffectiveAi, Disabled = !_settings.AiAvailable };
         _body.AddChild(mode);
         var endpoint = Field("dialogue.endpoint", _settings.Endpoint);
@@ -123,7 +197,9 @@ public partial class DialoguePanel : PanelContainer
             var saved = _settings.Save() == Error.Ok;
             status.Text = saved && (!mode.ButtonPressed || _settings.Valid) ? _text("dialogue.saved") : _text("dialogue.error");
         }
-        AddButton("dialogue.save", Apply);
+        var actions = new HBoxContainer();
+        actions.AddThemeConstantOverride("separation", 12);
+        _body.AddChild(actions);
         async void RefreshModels(bool testing)
         {
             Cancel();
@@ -158,7 +234,8 @@ public partial class DialoguePanel : PanelContainer
         {
             Apply();
             RefreshModels(true);
-        });
+        }, actions).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        AddButton("dialogue.save", Apply, actions).SizeFlagsHorizontal = SizeFlags.ExpandFill;
         void Edited(string _)
         {
             Cancel();
@@ -167,7 +244,8 @@ public partial class DialoguePanel : PanelContainer
         }
         endpoint.TextChanged += Edited;
         key.TextChanged += Edited;
-        SettingsActions();
+        _body.MoveChild(row, -1);
+        _body.MoveChild(status, -1);
         RefreshModels(false);
     }
 

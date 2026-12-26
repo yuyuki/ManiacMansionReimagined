@@ -749,46 +749,116 @@ func check_overlap(party):
 
 func check_menu(scene, english):
 	var path = "user://opening-save.json"
-	assert(not FileAccess.file_exists(path))
-	click(scene, Vector2(900, 300), MOUSE_BUTTON_RIGHT)
+	if FileAccess.file_exists(path):
+		push_error("Run the menu test in a clean user directory.")
+		quit(1)
+		return
+	var yard = scene.get_node("Yard")
+	var layer = yard.get_node("YardLayer")
 	var wheel = scene.get_node("Modal/Wheel")
+	click(scene, Vector2(900, 300), MOUSE_BUTTON_RIGHT)
+	wheel.get_node("Options").pressed.emit()
+	await process_frame
+	var panel = scene.get_node("Options")
+	assert(panel.is_visible_in_tree())
+	var game = panel.find_child("Game", true, false)
+	assert(game.is_visible_in_tree())
+	assert(game.get_node("save").text == ("Save" if english else "Sauvegarder"))
+	await capture("options")
+	panel.find_child("ai", true, false).button_pressed = true
+	panel.find_child("ai", true, false).pressed.emit()
+	await process_frame
+	assert(not game.visible and panel.find_child("AI", true, false).is_visible_in_tree())
+	await capture("settings")
+	press_key(KEY_ESCAPE)
+	await process_frame
+	assert(not scene.get_node("Menu").visible)
+	for step in [[Vector2(88, 610), "Open"], [Vector2(61, 630), "Raise"]]:
+		click(yard, layer.transform * step[0], MOUSE_BUTTON_RIGHT)
+		wheel.get_node(step[1]).pressed.emit()
+		await create_timer(18 if step[1] == "Open" else 3).timeout
+	for step in [[Vector2(754, 621), "Lift"], [Vector2(773, 619), "Take"]]:
+		click(yard, layer.transform * step[0], MOUSE_BUTTON_RIGHT)
+		wheel.get_node(step[1]).pressed.emit()
+		await create_timer(16 if step[1] == "Lift" else 3).timeout
+	click(scene, Vector2(900, 300), MOUSE_BUTTON_RIGHT)
 	wheel.get_node("Switch").pressed.emit()
 	await capture("portraits")
 	wheel.get_node("Michael").pressed.emit()
 	assert(scene.get_node("Fence").visible)
 	check_active(scene, "Michael")
-	press_key(KEY_ESCAPE)
-	var commands = scene.get_node("Menu/Commands")
-	assert(commands.is_visible_in_tree() and commands.get_child_count() == 5)
-	assert(commands.get_node("save").text == ("Save" if english else "Enregistrer"))
-	await capture("pause")
-	commands.get_node("options").pressed.emit()
-	await process_frame
-	assert(scene.get_node("Dialogue").find_child("quit", true, false).is_visible_in_tree())
-	await capture("options")
-	press_key(KEY_ESCAPE)
-	await process_frame
-	assert(commands.is_visible_in_tree())
-	commands.get_node("save").pressed.emit()
+	var positions = {}
+	for room in ["Fence", "Yard"]:
+		for actor in scene.get_node(room + "/Party").get_children():
+			positions[actor.get_path()] = actor.position
+	assert(positions.size() == 3)
+	press_key(KEY_F6)
+	assert(scene.get_node("GameNotice").visible)
+	press_key(KEY_F5)
 	assert(FileAccess.file_exists(path))
-	commands.get_node("new").pressed.emit()
+	assert(scene.get_node("GameNotice").text == ("Game saved" if english else "Partie sauvegardée"))
+	await capture("saved")
+	press_key(KEY_3)
+	click(yard, layer.transform * Vector2(64, 607), MOUSE_BUTTON_RIGHT)
+	wheel.get_node("Lower").pressed.emit()
+	await create_timer(18).timeout
+	click(yard, layer.transform * Vector2(61, 630), MOUSE_BUTTON_RIGHT)
+	assert(wheel.has_node("Raise"))
+	press_key(KEY_ESCAPE)
+	press_key(KEY_F6)
+	await process_frame
+	await process_frame
+	scene = root.get_node("Opening")
+	var loaded = "Game loaded" if english else "Partie chargée"
+	assert(scene.get_node("GameNotice").is_visible_in_tree() and scene.get_node("GameNotice").text == loaded)
+	for actor in positions:
+		assert(scene.get_node(actor).position.is_equal_approx(positions[actor]))
+	check_active(scene, "Michael")
+	press_key(KEY_3)
+	yard = scene.get_node("Yard")
+	layer = yard.get_node("YardLayer")
+	wheel = scene.get_node("Modal/Wheel")
+	for check in [[Vector2(64, 607), "Lower"], [Vector2(95, 663), "Close"]]:
+		click(yard, layer.transform * check[0], MOUSE_BUTTON_RIGHT)
+		assert(wheel.has_node(check[1]))
+		press_key(KEY_ESCAPE)
+	click(yard, layer.transform * Vector2(749, 533), MOUSE_BUTTON_RIGHT)
+	assert(wheel.has_node("Unlock"))
+	wheel.get_node("Inventory").pressed.emit()
+	var icon = scene.get_node("Modal/Bag/Slots").get_child(0).get_node("Icon")
+	assert(icon.is_visible_in_tree() and icon.texture.region == Rect2(0, 0, 128, 128))
+	press_key(KEY_ESCAPE)
+	press_key(KEY_ESCAPE)
+	game = scene.get_node("Options").find_child("Game", true, false)
+	game.get_node("save").pressed.emit()
+	assert(scene.get_node("GameNotice").visible)
+	game.get_node("new").pressed.emit()
 	await process_frame
 	await process_frame
 	scene = root.get_node("Opening")
 	assert(scene.get_node("Selection").visible)
 	press_key(KEY_ESCAPE)
-	assert(scene.get_node("Menu/Commands/save").disabled)
-	scene.get_node("Menu/Commands/load").pressed.emit()
+	game = scene.get_node("Options").find_child("Game", true, false)
+	assert(game.get_node("save").disabled)
+	game.get_node("load").pressed.emit()
 	await process_frame
 	await process_frame
 	scene = root.get_node("Opening")
+	assert(scene.get_node("GameNotice").is_visible_in_tree() and scene.get_node("GameNotice").text == loaded)
 	assert(scene.has_node("Yard/Party/wendy"))
-	check_active(scene, "Michael")
-	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(path)) == OK)
-	print("OK menu, portraits, options, new, save and load")
+	check_active(scene, "Wendy")
+	yard = scene.get_node("Yard")
+	layer = yard.get_node("YardLayer")
+	click(yard, layer.transform * Vector2(749, 533), MOUSE_BUTTON_RIGHT)
+	assert(scene.has_node("Modal/Wheel/Unlock"))
 	press_key(KEY_ESCAPE)
-	assert(scene.get_node("Menu/Commands/quit").is_visible_in_tree())
-	scene.get_node("Menu/Commands/quit").pressed.emit()
+	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(path)) == OK)
+	print("OK menu, options, F5/F6, positions, active character, mailbox, flag, key inventory, new and load")
+	press_key(KEY_ESCAPE)
+	assert(scene.get_node("Options").find_child("quit", true, false).is_visible_in_tree())
+	scene.queue_free()
+	await process_frame
+	quit()
 
 func check_narrative(scene, yard, layer, wheel, english):
 	if not scene.has_method("ConfigureTestModel"):

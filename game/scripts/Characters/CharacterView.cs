@@ -20,6 +20,7 @@ public partial class CharacterView : Node2D
 	private float _actorScale = 1;
 	private float _walkRate = 1;
 	private RoomCoordinateMapper _projection;
+	internal Orientation Facing => _playback?.Current.Orientation ?? Orientation.Front;
 	public bool IsMoving => _movement?.IsMoving == true;
 	private bool _subscribed;
 	// Each opening owns a distinct handle, even for an immediately repeated line.
