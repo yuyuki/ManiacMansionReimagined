@@ -277,13 +277,27 @@ func check_touch(scene, yard):
 	assert(actor.position.distance_to(ground) < 1)
 	print("OK touch drag, multitouch, resize, hold, release, tap")
 
+func select_line(list: ItemList, index: int):
+	var point = list.get_global_transform_with_canvas() * list.get_item_rect(index).get_center()
+	var motion = InputEventMouseMotion.new()
+	motion.position = point
+	root.push_input(motion, true)
+	var event = InputEventMouseButton.new()
+	event.position = point
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	root.push_input(event, true)
+	event.pressed = false
+	root.push_input(event, true)
+	await process_frame
+
 func check_ed(scene, yard, english):
 	await check_touch(scene, yard)
 	var layer = yard.get_node("YardLayer")
 	var wheel = scene.get_node("Modal/Wheel")
 	click(scene, Vector2(900, 300), MOUSE_BUTTON_RIGHT)
 	wheel.get_node("Options").pressed.emit()
-	assert(scene.has_node("Dialogue") and not scene.get_node("Dialogue").find_child("History", true, false))
+	assert(scene.has_node("Options") and not scene.get_node("Options").find_child("History", true, false))
 	press_key(KEY_ESCAPE)
 	await process_frame
 	click(yard, layer.transform * Vector2(919, 536), MOUSE_BUTTON_RIGHT)
@@ -309,6 +323,8 @@ func check_ed(scene, yard, english):
 	if "--narrative" in OS.get_cmdline_user_args():
 		await check_narrative(scene, yard, layer, wheel, english)
 		return
+	if scene.has_method("ConfigureTestModel"):
+		scene.call("ConfigureTestModel", false)
 	for turn in range(2):
 		click(yard, layer.transform * Vector2(810, 500), MOUSE_BUTTON_RIGHT)
 		assert(wheel.has_node("Talk"))
@@ -316,13 +332,26 @@ func check_ed(scene, yard, english):
 		await create_timer(2).timeout
 		var panel = scene.get_node("Dialogue")
 		var history = panel.find_child("History", true, false)
-		assert(not panel.find_child("parcel", true, false))
+		var choices = panel.find_child("Choices", true, false)
+		assert(choices is ItemList and choices.is_visible_in_tree())
+		var goodbye = "Goodbye, Commander!" if english else "Au revoir, commandant !"
 		if turn == 0:
-			panel.find_child("polite", true, false).pressed.emit()
+			assert(choices.item_count == 3 and choices.get_item_metadata(0) == "polite")
+			await capture("classic")
+			await select_line(choices, 0)
+		assert(choices.item_count == 2 and choices.get_item_metadata(0) == "prank")
+		assert(choices.get_item_text(1) == goodbye)
 		assert(history.get_parsed_text().contains("inspection"))
 		assert(history.get_parsed_text().contains("Commander" if english else "commandant"))
-		press_key(KEY_ESCAPE)
+		if turn == 0:
+			press_key(KEY_ESCAPE)
+		else:
+			await select_line(choices, 0)
+			assert(choices.item_count == 1 and choices.get_item_text(0) == goodbye)
+			choices.select(0)
+			press_key(KEY_ENTER)
 		await process_frame
+		assert(not scene.has_node("Dialogue"))
 	deadline = create_timer(17)
 	while layer.VisitDoor < 1 and deadline.time_left > 0:
 		await process_frame
@@ -339,12 +368,16 @@ func check_ed(scene, yard, english):
 		assert(yard.has_node("Party/weird_ed") and not scene.call("EdCollected"))
 		var live = OS.get_environment("ED_TEST_LIVE") == "1"
 		if live:
-			scene.call("ConfigureTestModel")
+			scene.call("ConfigureTestModel", true)
 		click(yard, layer.transform * Vector2(810, 500), MOUSE_BUTTON_RIGHT)
 		wheel.get_node("Talk").pressed.emit()
 		await create_timer(2).timeout
 		var panel = scene.get_node("Dialogue")
-		assert(panel.find_child("parcel", true, false))
+		var choices = panel.find_child("Choices", true, false)
+		assert(choices.item_count == 2 and choices.get_item_metadata(0) == "parcel")
+		if not live:
+			await select_line(choices, 0)
+			assert(choices.item_count == 1 and scene.call("LastIntent") == "parcel")
 		if live:
 			var field = panel.find_children("*", "LineEdit", true, false)[0]
 			assert(field.is_visible_in_tree())
@@ -865,7 +898,7 @@ func check_narrative(scene, yard, layer, wheel, english):
 		push_error("Build with tests/Dialogue.targets")
 		quit(1)
 		return
-	scene.call("ConfigureTestModel")
+	scene.call("ConfigureTestModel", true)
 	var search = "I'm looking for Sandy" if english else "Je cherche Sandy"
 	var yes = "yes" if english else "oui"
 	var steps = [[search, "friend"], [yes, "here"], ["yeah" if english else "ben oui", "proof"],
@@ -921,10 +954,11 @@ func check_narrative(scene, yard, layer, wheel, english):
 		var until = Time.get_ticks_msec() + 18000
 		while field.is_visible_in_tree() and Time.get_ticks_msec() < until:
 			await process_frame
-		assert(panel.find_child("polite", true, false).is_visible_in_tree())
+		var choices = panel.find_child("Choices", true, false)
+		assert(choices.is_visible_in_tree() and choices.get_item_metadata(0) == "polite")
 		assert(scene.call("LastIntent") == "warning")
 		var feet = yard.get_node("Party/wendy").position
-		panel.find_child("prank", true, false).pressed.emit()
+		await select_line(choices, 1)
 		await process_frame
 		assert(not scene.has_node("Dialogue") and scene.get_node("Speech").visible)
 		assert(scene.call("LastIntent") == "endVisit")

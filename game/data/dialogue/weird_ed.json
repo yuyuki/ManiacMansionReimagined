@@ -837,6 +837,10 @@
       "fr": "C’est votre colis ?",
       "en": "Is that your package?"
     },
+    "choice.goodbye": {
+      "fr": "Au revoir, commandant !",
+      "en": "Goodbye, Commander!"
+    },
     "greeting": {
       "fr": "Salut. Tu viens pour une inspection ?",
       "en": "Hi. Here for an inspection?",

@@ -308,6 +308,15 @@ public static class DialogueScenarios
         try { _ = new EdProfile("{}", "fr"); throw new Exception("accepted empty profile"); }
         catch (JsonException) { Check(true, "empty profile rejected"); }
         var profile = new EdProfile(json, "fr");
+        var classic = new NpcMemory();
+        var greeting = profile.Choices(ctx, classic)["polite"];
+        var typed = DialogueTurn.Accepted("Salut", greeting, "fr", "polite") with { Classic = false };
+        classic.Record(EdProfile.Id, ctx.PlayerCharacterId, typed);
+        Check(profile.Choices(ctx, classic).ContainsKey("polite"), "typed greeting keeps classic choice");
+        classic.Record(EdProfile.Id, ctx.PlayerCharacterId, typed with { Classic = true });
+        var restored = NpcMemory.Restore(JsonSerializer.Deserialize<MemoryEntry[]>(JsonSerializer.Serialize(classic.Snapshot()))!);
+        Check(!profile.Choices(ctx, restored).ContainsKey("polite"), "classic greeting consumed after reload");
+        Check(profile.Choices(ctx with { PlayerCharacterId = "wendy" }, restored).ContainsKey("polite"), "independent classic choices");
         Check(!profile.Options(ctx,new(0,0)).Any(o => o.Id=="parcel"), "no parcel");
         Check(profile.Options(ctx with { RevealedFacts=["parcel_visible"] },new(0,0)).Any(o => o.Id=="parcel"), "visible parcel");
         var temp = Directory.CreateTempSubdirectory();
