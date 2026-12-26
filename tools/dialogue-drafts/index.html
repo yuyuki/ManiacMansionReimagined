@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bernard & Ed</title>
+<style>
+@font-face{font-family:Pixel;src:url(pixelifysans.ttf)}
+@font-face{font-family:Round;src:url(nunito.ttf)}
+*{box-sizing:border-box}
+body{background:#0b0e19;color:#faf6ec;font:15px Round;margin:0 auto;width:min(96%,1680px);padding-bottom:2em}
+header,h2,form,nav{display:flex;align-items:center;gap:.6em}
+header{margin:1.2em 0;flex-wrap:wrap}
+strong{font-size:1.35em;margin-right:auto}
+button,input{color:inherit;background:none;font:inherit;border:0;cursor:pointer}
+nav button,header button{border-radius:8px;padding:.4em .8em;background:#20263c}
+nav button.on,header button:hover,nav button:hover{background:#ffdb87;color:#141421}
+main{display:grid;grid-template-columns:repeat(2,1fr);gap:1.2em}
+article{min-width:0}
+h2{font-size:1em;margin:0 0 .55em;color:#aeb8d4}
+h2 b{color:#ffdb87}
+h2 button{margin-left:auto;font-size:1.2em}
+.stage{container-type:inline-size;position:relative;aspect-ratio:16/9;background:url(../../game/assets/rooms/room_01.png) center/cover;overflow:hidden;border-radius:10px}
+.actor{position:absolute;height:34%;bottom:29%;left:40%}
+.ed{height:38%;left:52%}
+.ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:end;padding:0 4% 2.4%;background:linear-gradient(transparent 54%,#040821ba 72%,#03051af5);font:2.55cqw/1.26 Pixel;--ink:#87caff;--hot:#ffe078;--ed:#ffbb77;color:var(--ink);text-shadow:0 .22cqw .15cqw #000;-webkit-text-stroke:.35cqw #080b20;paint-order:stroke fill}
+.rounded .ui{font:2.35cqw/1.35 Round}
+.B .ui{--ink:#fff0d6;--hot:#83ffdf;--ed:#ffb69e;background:linear-gradient(transparent 50%,#170e23c9 74%,#140920f5)}
+.ai .ui{background:linear-gradient(transparent 46%,#06091bd9 66%,#040719fa)}
+.ai .large{background:linear-gradient(transparent 21%,#06091bea 43%,#040719fa)}
+.choice{text-align:left;display:flex;gap:.6em;align-items:center;padding:.15em 0;text-shadow:inherit;paint-order:inherit}
+.choice:before{content:"";width:.32em;height:.32em;background:currentColor;box-shadow:0 0 0 .08em #091126;margin-left:.1em}
+.B .choice:before{transform:rotate(45deg);color:#ffba82}
+.choice:is(:hover,:focus-visible){color:var(--hot);outline:0}
+.choice:is(:hover,:focus-visible):before{clip-path:polygon(0 0,100% 50%,0 100%);transform:scale(1.9);color:inherit}
+.B .choice:is(:hover,:focus-visible){background:linear-gradient(90deg,#144d51bf,transparent 83%);border-radius:.5em;padding-left:.6em}
+.speech{position:absolute;top:21%;left:3%;right:3%;text-align:center;color:var(--ed)}
+.log{max-height:5.04em;overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff69 transparent;margin-right:5%}
+.rounded .log{max-height:5.4em}
+.large .log{max-height:10.08em}
+.rounded .large .log{max-height:10.8em}
+.line{overflow-wrap:anywhere}
+.line:nth-child(even){color:var(--ed)}
+.rounded .line{color:#fff3e1}
+.rounded .line span{color:#83ffdf}
+.rounded .line:nth-child(even) span{color:#ffb69e}
+form{border-bottom:.12em solid var(--ink);background:#0c1530b8;padding:.15em .42em;margin-top:.35em;color:var(--ink);-webkit-text-stroke:0}
+.B form{border:.08em solid #ffdda882;border-radius:2em;padding-left:.8em;background:#302138dc}
+form:focus-within{border-color:var(--hot)}
+input{min-width:0;flex:1;cursor:text;outline:none;color:white}
+input::placeholder{color:#c3cae0}
+svg{width:1em;height:1em;display:block;stroke:currentColor;fill:none;stroke-width:2.5}
+.resize{position:absolute;right:4%;bottom:7.8em;background:#11152ee6;border-radius:50%;padding:.32em;color:white}
+.large .resize{bottom:12.8em}
+.rounded .resize{bottom:8.2em}
+.rounded .large .resize{bottom:13.6em}
+.large svg{transform:rotate(180deg)}
+form button:hover,.resize:hover{color:var(--hot)}
+footer{color:#aab5d0;margin-top:1.2em}
+main.zoom{display:block;max-width:132vh;margin:auto}
+@media(max-width:950px){main{grid-template-columns:1fr}}
+</style>
+<header><strong>Bernard & Ed</strong><nav></nav><button id="reset">↺</button><button id="lang">EN</button></header>
+<main></main><footer></footer>
+<script>
+const labels=[
+['Tout','Classique','IA','Pixel','Velours','Bonjour, commandant !','C’était juste une blague !','Au revoir, commandant !','Salut. Tu viens pour une inspection ?','Très drôle, soldat.','Repos !','Écrire à Ed…','Agrandir','Réduire','Envoyer','Survole et clique sur une réplique. En IA, écris puis appuie sur Entrée. Réponses simulées.','Il y a quelqu’un ?','C’est Bernard.','Mot de passe ?','Euh… hamster ?','Je t’écoute, soldat.','Recommencer','Retour'],
+['All','Classic','AI','Pixel','Velvet','Good morning, Commander!','It was just a joke!','Goodbye, Commander!','Hi. Here for an inspection?','Very funny, soldier.','At ease!','Write to Ed…','Expand','Collapse','Send','Hover and click a line. In AI mode, type and press Enter. Simulated replies.','Anyone home?','It’s Bernard.','Password?','Uh… hamster?','I’m listening, soldier.','Restart','Back']
+]
+let language=0,filter=0,zoom=null
+const main=document.querySelector('main'),nav=document.querySelector('nav')
+const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'
+function render(){
+ const t=labels[language]
+ document.documentElement.lang=language?'en':'fr'
+ lang.textContent=language?'FR':'EN'
+ reset.title=t[21]
+ document.querySelector('footer').textContent=t[15]
+ nav.replaceChildren()
+ for(let i=0;i<3;i++){
+  const b=document.createElement('button')
+  b.textContent=t[i];b.className=i===filter&&!zoom?'on':''
+  b.onclick=()=>{filter=i;zoom=null;display()};nav.append(b)
+ }
+ main.replaceChildren()
+ for(const style of ['C','A','B'])for(const mode of [1,2]){
+  const a=document.createElement('article')
+  a.className=style+(style==='A'?'':' rounded')+(mode===2?' ai':'')
+  a.dataset.mode=mode
+  a.innerHTML=`<h2><b>${style} · ${style==='C'?'A + B':t[style==='A'?3:4]}</b> / ${t[mode]} <button>⛶</button></h2>
+  <div class="stage"><img class="actor" alt="Bernard" src="../../game/assets/sprites/bernard/parts/front_idle.png"><img class="actor ed" alt="Ed" src="../../game/assets/sprites/weird_ed/parts/front_idle.png"><div class="ui"></div></div>`
+  main.append(a)
+  a.querySelector('button').onclick=()=>{zoom=zoom?null:a;display()}
+  const ui=a.querySelector('.ui')
+  if(mode===1){
+   const speech=document.createElement('div');speech.className='speech';speech.role='status';ui.append(speech)
+   for(let j=0;j<3;j++){
+    const b=document.createElement('button')
+    b.className='choice';b.textContent=t[j+5]
+    b.onclick=()=>speech.textContent=t[j+8]
+    ui.append(b)
+   }
+  }else{
+   ui.innerHTML=`<div class="log" role="log" tabindex="0"></div><button class="resize" title="${t[12]}">${icon('M4 16L12 8L20 16')}</button>
+   <form><input placeholder="${t[11]}" aria-label="${t[11]}" maxlength="240"><button title="${t[14]}">${icon('M3 12H21M13 4L21 12L13 20')}</button></form>`
+   const log=ui.firstChild, resize=ui.querySelector('.resize'),input=ui.querySelector('input')
+   function add(msg){
+    const row=document.createElement('div');row.className='line'
+    const name=document.createElement('span');name.textContent=log.childElementCount%2?'Ed  —  ':'Bernard  —  '
+    row.append(name,msg);log.append(row);log.scrollTop=log.scrollHeight
+   }
+   ;[16,18,19,20,5,8,6,9].forEach(i=>add(t[i]))
+   resize.onclick=()=>{resize.title=t[ui.classList.toggle('large')?13:12];log.scrollTop=log.scrollHeight}
+   ui.querySelector('form').onsubmit=e=>{
+    e.preventDefault()
+    if(input.value.trim()){add(input.value.trim());add(t[20]);input.value=''}
+    input.focus()
+   }
+  }
+ }
+ display()
+}
+function display(){
+ main.classList.toggle('zoom',!!zoom)
+ for(const a of main.children){
+  a.hidden=zoom?a!==zoom:!!filter&&+a.dataset.mode!==filter
+  a.querySelector('button').title=labels[language][zoom?22:12]
+ }
+ Array.from(nav.children).forEach((b,i)=>b.className=i===filter&&!zoom?'on':'')
+ document.querySelectorAll('.log').forEach(l=>l.scrollTop=l.scrollHeight)
+}
+lang.onclick=()=>{language=1-language;zoom=null;render()}
+reset.onclick=()=>{zoom=null;render()}
+document.onkeydown=e=>{if(e.key==='Escape'){zoom=null;display()}}
+render()
+document.fonts.ready.then(display)
+window.addEventListener("resize",display)
+</script>
+</html>
+
