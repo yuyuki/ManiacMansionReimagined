@@ -1,5 +1,7 @@
 # Registre des interactions
 
+[Audit des 40 décors](decors-interactions.md) · Objets, verbes, réponses à « Observer », indices et écarts graphiques par pièce. Voir notamment [l’atelier et le décapant](decors-interactions.md#piece-14) et [la réserve et le révélateur](decors-interactions.md#piece-36).
+
 ## Index par scène
 
 | Scène à préparer | Actions, passages et raccords à vérifier |
