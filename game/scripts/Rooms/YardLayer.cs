@@ -9,45 +9,122 @@ internal partial class YardLayer : Node2D
     internal YardState Before { get; set; }
     internal Vector2 Contact { get; set; }
     internal string Verb { get; set; } = "";
+    internal string Target { get; set; } = "";
     internal float Phase { get; set; } = -1;
 
     public override void _Draw()
     {
         var image = GetParent<RoomView>().Texture;
-        // The original background includes the delivered parcel and the lowered flag.
-        if (!State.ParcelVisible)
-            DrawTextureRectRegion(image, new(80, 679, 68, 46), new(155, 679, 68, 46));
-        else
-        {
-            DrawRect(new Rect2(95, 688, 20, 13), new Color("cc9b62"));
-            if (State.Scribble)
-                DrawPolyline([new(96, 698), new(99, 690), new(105, 697), new(109, 689), new(113, 698)],
-                    new Color("34244c"), 2);
-            else DrawRect(new Rect2(96, 689, 18, 10), new Color("fff3c2"));
-            if (State.StampsVisible) DrawRect(new Rect2(116, 686, 12, 8), new Color("ee5852"));
-        }
-
+        DrawParcel(image);
         DrawMailbox(image);
-        DrawDoor(image, State.DoorOpen ? 1 : VisitDoor);
+        DrawDoor(image, Mathf.Max(VisitDoor, Opening("door", Before.DoorOpen, State.DoorOpen)));
         if (State.Lifted) DrawMat(image);
-        if (State.VentOpen) DrawRect(new Rect2(1050, 649, 46, 28), new Color("06071c"));
+        DrawVent(image);
         DrawRect(new Rect2(911, 522, 16, 29), new Color("3b2334"));
+        DrawRect(new Rect2(912, 523, 14, 27), new Color("99522d"), false, 2);
         bool pressed = Verb == "ring" && Phase is >= 0 and < 1;
         DrawCircle(new(919, 536), pressed ? 4 : 5, new Color(pressed ? "bc782d" : "ffcb58"));
+        if (pressed)
+        {
+            float flash = Mathf.Sin(Phase * Mathf.Pi);
+            for (int i = 1; i <= 5; i++)
+                DrawCircle(new(932, 435), 11 * i, new Color(1, .71f, .22f, .15f * flash));
+        }
         if (Phase < 0) return;
         if (Verb == "part")
         {
-            var patch = new Rect2(Contact.X - 30, Contact.Y - 20, 60, 42);
-            DrawTextureRectRegion(image, patch, new Rect2(306, 633, 60, 42));
-            DrawTextureRectRegion(image, new Rect2(patch.Position + new Vector2(13 * Mathf.Sin(Mathf.Pi * Phase), 0),
-                patch.Size), patch);
+            var patch = new Rect2(Contact.X - 21, Contact.Y - 23, 42, 30);
+            var shift = LeavesShift(Contact, Phase);
+            DrawTextureRectRegion(image, patch, new Rect2(306, 647, 42, 30));
+            DrawTextureRectRegion(image, new Rect2(patch.Position + shift, patch.Size), patch);
         }
-        else if (Verb == "tap" && !Before.VentOpen)
-            DrawTextureRectRegion(image, new Rect2(1045 - 9 * Mathf.Sin(Mathf.Pi * Phase), 644, 58, 38),
-                new Rect2(1045, 644, 58, 38));
+    }
+
+    private float Opening(string target, bool before, bool after) =>
+        Target == target && Phase >= 0 ? Mathf.Lerp(before ? 1f : 0f, after ? 1f : 0f, Phase) : after ? 1 : 0;
+
+    internal static Vector2 LeavesShift(Vector2 contact, float phase) =>
+        new Vector2(contact.X < 800 ? 1 : -1, .15f) * (15 * Mathf.Sin(Mathf.Pi * phase));
+
+    internal static Vector2 VentShift(float opening) => new(0, -23 * opening);
+
+    private void DrawVent(Texture2D image)
+    {
+        float opening = Opening("vent", Before.VentOpen, State.VentOpen);
+        var shift = VentShift(opening);
+        if (Verb == "tap" && Phase is >= 0 and < 1)
+            shift.X += 2 * Mathf.Sin(Phase * Mathf.Tau * 3) * Mathf.Abs(2 * Phase - 1);
+        if (shift.IsZeroApprox()) return;
+        // Keep the leaves that overlap the lower left of the grille in place.
+        Vector2[] bars = [new(1048, 648), new(1095, 648), new(1095, 677), new(1077, 677),
+            new(1073, 670), new(1060, 668), new(1058, 660), new(1048, 656)];
+        DrawColoredPolygon(bars, new Color("06071c"));
+        DrawSetTransform(shift, 0);
+        DrawPaintedPart(image, Vector2.Zero, bars);
+        DrawSetTransformMatrix(Transform2D.Identity);
+    }
+
+    private void DrawParcel(Texture2D image)
+    {
+        bool turning = Verb == "turn" && Phase is >= 0 and < 1;
+        if (!State.ParcelVisible || turning)
+            DrawTextureRectRegion(image, new(80, 679, 68, 46), new(150, 679, 68, 46));
+        if (!State.ParcelVisible) return;
+        if (!turning)
+        {
+            DrawLabel(State.Scribble);
+            DrawStamps();
+            return;
+        }
+        // Project two adjacent faces of the carton about its vertical centre.
+        // The narrow end becomes the left face as the address turns out of view.
+        float angle = Mathf.Atan2(27, 35) + Phase * Mathf.Pi;
+        float front = 44.2f * Mathf.Abs(Mathf.Cos(angle));
+        float side = 44.2f * Mathf.Abs(Mathf.Sin(angle));
+        float left = 114 - (front + side) / 2;
+        bool endFirst = angle > Mathf.Pi / 2 && angle < Mathf.Pi;
+        float seam = left + (endFirst ? side : front);
+        float sideX = endFirst ? left : seam;
+        if (side > .1f)
+        {
+            DrawTextureRectRegion(image, new(sideX, 682, side, 40), new(118, 682, 27, 40));
+            DrawSetTransform(new(sideX - 118 * side / 27, 0), 0, new(side / 27, 1));
+            DrawStamps();
+            DrawSetTransformMatrix(Transform2D.Identity);
+        }
+        if (front < .1f) return;
+        float x = endFirst ? seam : left;
+        DrawTextureRectRegion(image, new(x, 682, front, 41), new(83, 682, 35, 41));
+        DrawSetTransform(new(x - 83 * front / 35, 0), 0, new(front / 35, 1));
+        DrawLabel(angle < Mathf.Pi / 2 ? Before.Scribble : State.Scribble);
+        DrawSetTransformMatrix(Transform2D.Identity);
+    }
+
+    private void DrawLabel(bool scribble)
+    {
+        DrawRect(new Rect2(95, 687, 21, 14), new Color("cc9b62"));
+        if (scribble)
+            DrawPolyline([new(96, 698), new(99, 690), new(105, 697), new(109, 689), new(113, 698)],
+                new Color("34244c"), 2);
+        else
+        {
+            DrawRect(new Rect2(96, 688, 18, 11), new Color("fff3c2"));
+            DrawLine(new(98, 691), new(111, 691), new Color("563944"), 2);
+            DrawLine(new(98, 695), new(106, 695), new Color("563944"), 1);
+        }
+    }
+
+    private void DrawStamps()
+    {
+        if (!State.StampsVisible) return;
+        DrawRect(new Rect2(118, 686, 10, 8), new Color("fff3c2"));
+        DrawRect(new Rect2(119, 687, 8, 6), new Color("ee5852"));
     }
 
     public float VisitDoor { get; internal set; }
+
+    internal static Vector2 Handle(float opening) =>
+        new(737 + 69 * Mathf.Cos(opening * 1.44f), 533 - Mathf.Sin(opening * 1.44f));
 
     private void DrawDoor(Texture2D image, float opening)
     {
@@ -140,7 +217,8 @@ internal partial class YardLayer : Node2D
                 new(46, 632), new(45, 636), new(42, 638), new(39, 636)]);
             DrawSetTransformMatrix(Transform2D.Identity);
         }
-        if (!State.MailboxOpen) return;
+        float opening = Opening("mailbox", Before.MailboxOpen, State.MailboxOpen);
+        if (opening <= 0) return;
 
         // Keep the steel rim. Move the red handle with the door below the hinge.
         DrawTextureRectRegion(image, new(81, 603, 16, 11), new(64, 603, 16, 11));
@@ -165,13 +243,21 @@ internal partial class YardLayer : Node2D
         }
 
         // Reuse the closed face, foreshortened as it hangs toward the viewer.
-        DrawSetTransformMatrix(new Transform2D(new(1, 0), new(-.26f, -.74f), new(79, 646)));
+        var flap = Flap(opening);
+        if (Mathf.Abs(flap.Y.Y) < .02f) return;
+        DrawSetTransformMatrix(flap);
         DrawPaintedPart(image, new(79, 646), [
             new(79, 646), new(79, 621), new(82, 615), new(82, 609), new(86, 605),
             new(92, 605), new(95, 609), new(93, 615), new(97, 621), new(97, 646)]);
         DrawSetTransformMatrix(Transform2D.Identity);
         DrawLine(new(79, 646), new(97, 646), new Color("263d60"), 3);
         DrawLine(new(80, 645), new(95, 645), new Color("bde8ff"));
+    }
+
+    internal static Transform2D Flap(float opening)
+    {
+        float angle = opening * 2.404f;
+        return new(Vector2.Right, new(-.39f * Mathf.Sin(angle), Mathf.Cos(angle)), new(79, 646));
     }
 
     private void DrawPaintedPart(Texture2D image, Vector2 pivot, Vector2[] outline)

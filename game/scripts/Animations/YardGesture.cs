@@ -87,7 +87,10 @@ internal sealed class YardGesture
         float shift = Mathf.Clamp(delta.X - .65f * reach, -45, 95);
         float drop = Mathf.Max(crouch * 205, delta.Y -
             Mathf.Sqrt(Mathf.Max(0, Mathf.Pow(.98f * reach, 2) - Mathf.Pow(delta.X - shift, 2))));
-        _hip.Position = _restHip + weight * new Vector2(shift, Mathf.Min(drop, 355));
+        var pelvis = _restHip + weight * new Vector2(shift, Mathf.Min(drop, 370));
+        // A sideways reach can otherwise straighten one leg past its full length.
+        pelvis.Y = Mathf.Max(pelvis.Y, Mathf.Max(_left.MinHipY(pelvis.X), _right.MinHipY(pelvis.X)));
+        _hip.Position = pelvis;
         _left.Plant(_hip.Position);
         _right.Plant(_hip.Position);
         _chest.Rotation = Mathf.Lerp(_restChest, lean, weight);
@@ -98,7 +101,8 @@ internal sealed class YardGesture
         var (upper, bend) = Solve(delta, _forearm.Position.Length(), _forearm.GetLength(), -1);
         _arm.Rotation = Mathf.LerpAngle(_restArm, upper - _chest.Rotation, weight);
         _forearm.Rotation = Mathf.LerpAngle(_restForearm, bend, weight);
-        return delta.Length() <= reach + 1;
+        return delta.Length() <= reach + 1 &&
+            delta.Length() >= Mathf.Abs(_forearm.Position.Length() - _forearm.GetLength()) - 1;
     }
 
     private static (float Upper, float Bend) Solve(Vector2 delta, float a, float b, int direction)
@@ -122,6 +126,13 @@ internal sealed class YardGesture
             _knee = _thigh.GetNode<Bone2D>("Knee" + side);
             _ankle = hip.Position + _thigh.Transform * (_shin.Transform * _foot.Position);
             _sole = _thigh.Rotation + _shin.Rotation + _foot.Rotation;
+        }
+
+        internal float MinHipY(float x)
+        {
+            float span = _shin.Position.Length() + _foot.Position.Length();
+            float dx = _ankle.X - x - _thigh.Position.X;
+            return _ankle.Y - _thigh.Position.Y - Mathf.Sqrt(Mathf.Max(0, span * span - dx * dx));
         }
 
         internal void Plant(Vector2 hip)

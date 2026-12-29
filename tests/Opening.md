@@ -59,6 +59,45 @@ dotnet build game/ManiacMansionReimagined.csproj
 
 Le scénario vérifie aussi l’unicité des clés `opening.*` dans chaque CSV et compare les deux noms de passage et les deux aides aux traductions importées. En F5, contrôler le son, la lisibilité des aides FR/EN et les zones de survol à 1900 × 1024 puis 950 × 512. Depuis le jardin, un clic sur la pelouse hors de la clôture doit déclencher une marche ordinaire.
 
+## Clôture et jardin A–E, EXT-01 à EXT-05
+
+Depuis la racine, avec PowerShell, Godot .NET 4.8 et .NET 10. Fermer le jeu. La compilation temporaire inclut [les états préparés](OpeningFixture.cs). Le dernier build rétablit le jeu normal.
+
+```powershell
+$g = "./Godot/Godot_v4.8-stable_mono_win64_console.exe"
+& $g --headless --path game --import
+if ($LASTEXITCODE) { throw "Import" }
+try {
+    dotnet build game "-p:CustomAfterMicrosoftCommonTargets=$PWD/tests/Dialogue.targets"
+    if ($LASTEXITCODE) { throw "Compilation" }
+    & $g --headless --fixed-fps 30 --path game --script ../tests/Opening.gd -- --exterior --full-briefing
+    if ($LASTEXITCODE) { throw "Extérieur FR" }
+    & $g --headless --fixed-fps 30 --path game --script ../tests/Opening.gd -- --exterior --skip
+    if ($LASTEXITCODE) { throw "Extérieur EN" }
+} finally {
+    dotnet build game
+}
+```
+
+Attendre le code 0, la ligne `OK exterior` pour chaque langue et aucune erreur moteur ou assertion. Pour les sept jeunes, suivre la [boucle FR/EN, contacts et captures](YardAnimation.md). Conserver le mode Debug pour les assertions. Les autres commandes d’ouverture restent utilisables avec la compilation normale.
+
+| État préparé | Action | Résultat attendu |
+|---|---|---|
+| A · Après briefing | Lire à gauche, à droite puis à l’aplomb. Relire après briefing complet et après Échap | Pieds fixes, bonne orientation, retour au repos, sac vide |
+| B–C · Porte verrouillée | Soulever, changer de jeune à 0,13 puis 0,56 s du début du geste, prendre la clé avec un ami, ouvrir et refermer | Seul le contact engage l’effet. Un seul porteur, serrure commune, réouverture possible pour le troisième |
+| D · Clé portée | Déposer, fermer, lever et abaisser le fanion, ouvrir avec un autre jeune et reprendre | Quatre combinaisons visibles, clé inaccessible boîte fermée et absente du sac du déposant |
+| E · Deux vues | Examiner, écarter chaque massif, tapoter et sonner, revenir près de la boîte après un passage à la clôture | Répliques localisées, retour des effets au repos, même face du colis au retour |
+| EXT-01 et 04 · Horloge simulée | Déclencher deux fois l’escalier, attendre 304 puis 305 s. Bloquer au jardin, dans la chambre, puis en l’absence d’Ed. Réessayer toutes les 5 s. Occuper Ed puis le rendre disponible aux rappels de 8 s | Une livraison et une réaction, y compris au rappel tardif. Compléter avec `--yard --ed --skip --delivery` ci-dessous pour la collecte par Ed |
+| EXT-02 · Livraison préparée, visite différée neutralisée pour la durée du parcours | Retourner, examiner, détacher, prendre, changer de jeune, partir et revenir | Un colis, un lot de timbres, un seul propriétaire. Le dessin et les commentaires persistent entre deux visites |
+| EXT-03 · Lettre préparée | Vérifier les refus par état et propriétaire. Timbrer dans le sac. Déposer puis partir avec la boîte ouverte, fermée fanion bas et fermée fanion haut | Un seul départ à la dernière sortie. Boîte vide, nouvelle tentative impossible |
+| EXT-05 · Grille | Essayer sans capacité. Préparer la force, l’ouverture du dessous puis les outils. Cliquer sur la grille à (1073,663) puis (1073,640) une fois levée | Refus localisé, deux coups, réponse unique, ouverture et fermeture partagées. Le trou reste cliquable |
+
+En F5, répéter à 1900 × 1024 et 950 × 512 en FR et EN. Contrôler le survol, les secteurs, la reprise après clic extérieur ou Échap, le départ à même destination et les doubles clics. Interrompre les approches et les contacts avec 1–3. Vérifier les deux scènes, les sacs et les gestes image par image. Pour le colis et les capacités, utiliser la préparation `--exterior`. Les escaliers intérieurs, la fabrication du courrier, les occupations d’Ed et le passage souterrain restent à vérifier en parcours réel à l’arrivée des scènes associées.
+
+Avec `--full-briefing`, le scénario attend la fin de toutes les répliques après le carton. Sans cette option, Échap passe le briefing. Refaire la boucle des sept jeunes avec cette option pour couvrir les deux entrées. Le contrôle C interrompt la marche vers le tapis puis simule un genou absent sur place. Attendre la réplique d’indisponibilité, le sac vide et le tapis encore soulevable après restitution du squelette.
+
+**Limite des résultats** — `OK exterior` couvre les assertions du parcours préparé. Pour EXT-01, le scénario déclenche l’escalier en jardin actif, repasse à la clôture avec un ami et vérifie que le jeune laissé au jardin reste à sa place pendant la livraison. Les cas chambre, absence, occupation, rappel tardif et unicité d’EXT-01/04 utilisent une instance isolée de `YardMailbox`. Compléter avec la visite d’Ed ci-dessous. Reporter séparément les résultats humains de cadrage, d’animation et de parcours depuis les futures scènes intérieures.
+
 ## Sonnette et descente d’Ed
 
 À exécuter par l’utilisateur depuis la racine, PowerShell 7.4+, .NET 10 et Godot .NET 4.8. Fermer le jeu avant chaque compilation. La compilation temporaire prépare les visites et la livraison. Les captures graphiques sont enregistrées dans `user://opening_ed_*.png`.

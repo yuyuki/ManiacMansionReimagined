@@ -1,0 +1,53 @@
+extends SceneTree
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var count := 0
+	for file in DirAccess.get_files_at("res://assets/rooms"):
+		if not (file.begins_with("room_") and file.ends_with(".png")):
+			continue
+		var path := "res://scenes/rooms/" + file.get_basename() + ".tscn"
+		if change_scene_to_file(path) != OK:
+			quit(1)
+			return
+		await scene_changed
+		await process_frame
+		var scene := current_scene
+		var valid: bool
+		if file in ["room_01.png", "room_44.png"]:
+			await create_timer(0.25).timeout
+			var yard := file == "room_01.png"
+			var room := scene.get_node("Yard" if yard else "Fence")
+			valid = room.visible and not scene.get_node("Fence" if yard else "Yard").visible \
+				and room.has_node("Party/dave") and not scene.get_node("SkipBriefing").visible \
+				and scene.get_node("Fence/Party").get_child_count() == (2 if yard else 3)
+		else:
+			var view := scene.get_node("RoomView") as TextureRect
+			var actor := scene.get_node("Bernard") as Node2D
+			var start := actor.position.x
+			var click := InputEventMouseButton.new()
+			click.position = view.size * Vector2(0.65, 0.84)
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = true
+			root.push_input(click, true)
+			click.pressed = false
+			root.push_input(click, true)
+			for i in 5:
+				await process_frame
+			valid = view.texture.resource_path == "res://assets/rooms/" + file and actor.position.x > start
+		if not valid:
+			push_error(path)
+			quit(1)
+			return
+		count += 1
+	if count == 0 or change_scene_to_file("res://scenes/opening.tscn") != OK:
+		quit(1)
+		return
+	await scene_changed
+	if not current_scene.get_node("Selection").visible:
+		quit(1)
+		return
+	print("OK rooms: ", count, " + F5")
+	quit()

@@ -36,7 +36,8 @@ func run():
 		process_frame.connect(func():
 			if Time.get_ticks_msec() > until: quit(1))
 	else:
-		create_timer(6000 if "--delivery" in OS.get_cmdline_user_args() else 240, true, false, true).timeout.connect(func(): quit(1))
+		var long_run = "--delivery" in OS.get_cmdline_user_args() or "--exterior" in OS.get_cmdline_user_args()
+		create_timer(6000 if long_run else 240, true, false, true).timeout.connect(func(): quit(1))
 	var packed = load(ProjectSettings.get_setting("application/run/main_scene"))
 	var scene = packed.instantiate()
 	root.add_child(scene)
@@ -53,8 +54,15 @@ func run():
 	var skip = "--skip" in OS.get_cmdline_user_args()
 	if not skip:
 		menu.get_node("Language").pressed.emit()
-	menu.get_node("michael").pressed.emit()
-	menu.get_node("wendy").pressed.emit()
+	var lead = "dave"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--actor="):
+			lead = arg.trim_prefix("--actor=")
+	var friends = ["michael", "wendy"]
+	if lead != "dave":
+		friends[1] = "bernard" if lead == "michael" else lead
+	for friend in friends:
+		menu.get_node(friend).pressed.emit()
 	await capture("selection")
 	menu.get_node("Start").pressed.emit()
 	assert(intro.visible and intro.get_node("Card").visible and not menu.visible)
@@ -66,6 +74,18 @@ func run():
 	assert(absf(night.stream.get_length() - 90.0) < 0.1)
 	assert(not night.playing and not music.playing)
 	var fence = scene.get_node("Fence")
+	if "--exterior" in OS.get_cmdline_user_args():
+		assert(scene.has_method("CheckExteriorClock"), "Build with tests/Dialogue.targets")
+		intro.get_node("Skip").pressed.emit()
+		night.stop()
+		await process_frame
+		if "--full-briefing" in OS.get_cmdline_user_args():
+			await scene.get_node("SkipBriefing").visibility_changed
+		else:
+			press_key(KEY_ESCAPE)
+		await process_frame
+		await check_exterior(scene, lead, skip)
+		return
 	if "--mailbox" in OS.get_cmdline_user_args() or "--yard" in OS.get_cmdline_user_args():
 		intro.get_node("Skip").pressed.emit()
 		night.stop()
@@ -564,6 +584,320 @@ func check_ed(scene, yard, english):
 		print("OK restart during follow")
 	quit()
 
+# Test-only build with Dialogue.targets. Hit the visible prop through the
+# projected room and the actual wheel, including when a new actor is selected.
+const OBJECTS = {
+	"mat": Vector2(755, 621), "key": Vector2(766, 619), "door": Vector2(749, 533),
+	"mailbox": Vector2(28, 618), "flag": Vector2(61, 630), "inside": Vector2(88, 638),
+	"parcel": Vector2(112, 700), "vent": Vector2(1073, 663), "raised": Vector2(1073, 640),
+	"bell": Vector2(919, 536),
+	"left": Vector2(591, 670), "right": Vector2(1042, 670), "moon": Vector2(1500, 130),
+	"tower": Vector2(510, 200), "windows": Vector2(650, 540), "lights": Vector2(711, 410),
+	"steps": Vector2(803, 662), "wall": Vector2(407, 640), "back": Vector2(1560, 644)
+}
+
+var exterior_text
+var animation
+
+func context(scene, id):
+	var yard = scene.get_node("Yard")
+	var point = yard.get_node("YardLayer").transform * OBJECTS[id]
+	click(yard, point, MOUSE_BUTTON_RIGHT)
+	var wheel = scene.get_node("Modal/Wheel")
+	assert(wheel.is_visible_in_tree(), id)
+	return wheel
+
+func option(scene, id, verb, available = true):
+	var wheel = context(scene, id)
+	assert(wheel.has_node(verb) == available, id + "/" + verb)
+	press_key(KEY_ESCAPE)
+
+func choose_action(scene, id, verb):
+	var wheel = context(scene, id)
+	var sector = wheel.get_node(verb)
+	assert(sector != null, id + "/" + verb)
+	var suffix = verb.left(1).to_lower() + verb.substr(1)
+	assert(sector.tooltip_text == exterior_text.get_message("opening.yard." + suffix))
+	sector.pressed.emit()
+	# A stale second signal after the wheel closes must have no effect.
+	sector.pressed.emit()
+
+func speech_line(scene, suffix):
+	var text = exterior_text.get_message("opening.yard." + suffix)
+	var line = scene.get_node("Speech")
+	assert(not text.is_empty() and line.visible and line.text.ends_with(text), suffix + " -> " + line.text)
+
+func act(scene, actor, id, verb, reply = "", interrupt = false):
+	choose_action(scene, id, verb)
+	var deadline = create_timer(32)
+	while scene.call("ApproachingProp") and deadline.time_left > 0:
+		await process_frame
+	assert(deadline.time_left > 0, id + "/" + verb)
+	if scene.call("HandlingProp"):
+		if interrupt:
+			# Switch before the 420 ms contact, then repeat from the exact approach point.
+			await create_timer(0.13).timeout
+			press_key(KEY_1 if actor != "dave" else KEY_2)
+			assert(not scene.call("HandlingProp"))
+			press_key(exterior_key)
+			option(scene, id, verb)
+			choose_action(scene, id, verb)
+			await process_frame
+			assert(scene.call("HandlingProp"), verb)
+			if animation != null:
+				await animation.check(scene, scene.get_node("Yard/Party/" + actor), verb.left(1).to_lower() + verb.substr(1), true)
+			else:
+				await create_timer(0.56).timeout
+			press_key(KEY_1 if actor != "dave" else KEY_2)
+			assert(not scene.call("HandlingProp"))
+			press_key(exterior_key)
+			return
+		if animation != null:
+			await animation.check(scene, scene.get_node("Yard/Party/" + actor), verb.left(1).to_lower() + verb.substr(1), false, id == "raised")
+		while scene.call("HandlingProp") and deadline.time_left > 0:
+			await process_frame
+		assert(scene.call("ExteriorAtRest"), id + "/" + verb)
+	else:
+		assert(verb == "Inspect" or not reply.is_empty(), "Missing gesture " + id + "/" + verb)
+	if not reply.is_empty():
+		speech_line(scene, reply)
+
+var exterior_key
+
+func passage(scene, entering):
+	var yard = scene.get_node("Yard")
+	var fence = scene.get_node("Fence")
+	var source = fence if entering else yard
+	var point = Vector2(1540, 860) if entering else yard.get_node("YardLayer").transform * OBJECTS.back
+	click(source, point)
+	click(source, point, MOUSE_BUTTON_LEFT, true)
+	var deadline = create_timer(30)
+	while source.visible and deadline.time_left > 0:
+		await process_frame
+	assert(not source.visible and (yard.visible if entering else fence.visible))
+
+func check_exterior(scene, lead, english):
+	var clock_error = scene.call("CheckExteriorClock")
+	assert(clock_error == "", "EXT-01/04 " + clock_error)
+	assert(scene.call("CheckLetterRequirements"), "EXT-03")
+	if "--gestures" in OS.get_cmdline_user_args():
+		var script = GDScript.new()
+		var path = ProjectSettings.globalize_path("res://").path_join("../tests/YardAnimation.gd").simplify_path()
+		script.source_code = FileAccess.get_file_as_string(path)
+		var error = script.reload()
+		assert(not script.source_code.is_empty() and error == OK, path)
+		animation = script.new()
+	exterior_text = load("res://localization/%s.text.translation" % ("en" if english else "fr"))
+	var fence = scene.get_node("Fence")
+	var yard = scene.get_node("Yard")
+	var friend = "bernard" if lead == "michael" else "michael"
+	var third = KEY_3 if lead in ["dave", "michael"] else KEY_1
+	exterior_key = KEY_1 if lead == "dave" else (KEY_2 if lead == "michael" else KEY_3)
+	var friend_key = KEY_3 if lead == "michael" else KEY_2
+	press_key(exterior_key)
+	var actor = fence.get_node("Party/" + lead)
+	var sign = Vector2(250, 560)
+	for x in [570, 70, 250]:
+		click(fence, Vector2(x, 915))
+		var deadline = create_timer(15)
+		while not scene.call("ExteriorAtRest") and deadline.time_left > 0:
+			await process_frame
+		var feet = actor.position
+		var facing = scene.call("LookDirection")
+		click(fence, sign, MOUSE_BUTTON_RIGHT)
+		scene.get_node("Modal/Wheel/Read").pressed.emit()
+		assert(scene.call("LookDirection") == ("Left" if x > 250 else ("Right" if x < 250 else facing)))
+		await create_timer(12).timeout
+		assert(actor.position == feet and not scene.get_node("Speech").visible)
+		assert(actor.get_child(0).get_node("AnimationPlayer").current_animation.begins_with("idle"))
+		assert(scene.call("BagItems") == "")
+	await passage(scene, true)
+	# Before the prepared delivery, the painted parcel must have no interaction.
+	check_inventory_only(scene, yard, yard.get_node("YardLayer").transform * OBJECTS.parcel)
+	# C: change rooms during the walk, before the gesture even starts.
+	choose_action(scene, "mat", "Lift")
+	await create_timer(0.25).timeout
+	assert(scene.call("ApproachingProp"))
+	press_key(friend_key)
+	var stopped = actor.position
+	await create_timer(0.8).timeout
+	press_key(exterior_key)
+	assert(actor.position == stopped and scene.call("ExteriorAtRest"))
+	option(scene, "mat", "Lift")
+	await act(scene, lead, "door", "Open", "locked")
+	option(scene, "key", "Take", false)
+	# Temporarily hide a gesture dependency at the approach point, then restore it.
+	var knee = actor.get_child(0).get_node("Skeleton/Hip/ThighR/KneeR")
+	knee.name = "MissingKnee"
+	await act(scene, lead, "mat", "Lift", "unavailable")
+	knee.name = "KneeR"
+	option(scene, "mat", "Lift")
+	assert(scene.call("BagItems") == "")
+	await act(scene, lead, "mat", "Lift", "", true)
+	check_inventory_only(scene, yard, yard.get_node("YardLayer").transform * Vector2(795, 618))
+	await passage(scene, false)
+	press_key(friend_key)
+	await passage(scene, true)
+	await act(scene, friend, "key", "Take")
+	assert(scene.call("BagItems") == "key")
+	press_key(exterior_key)
+	assert(scene.call("BagItems") == "")
+	await passage(scene, true)
+	await act(scene, lead, "door", "Open", "locked")
+	press_key(friend_key)
+	# D: transfer before the first unlock. The old owner must still get a refusal.
+	await act(scene, friend, "mailbox", "Open", "empty")
+	await act(scene, friend, "mailbox", "DepositKey")
+	await act(scene, friend, "mailbox", "Close")
+	await act(scene, friend, "flag", "Raise")
+	assert(scene.call("BagItems") == "")
+	press_key(exterior_key)
+	option(scene, "inside", "Take", false)
+	await act(scene, lead, "flag", "Lower", "", true)
+	await act(scene, lead, "mailbox", "Open", "keyInside")
+	await act(scene, lead, "inside", "Take", "", true)
+	assert(scene.call("BagItems") == "key")
+	press_key(friend_key)
+	await act(scene, friend, "door", "Open", "locked")
+	press_key(exterior_key)
+	await act(scene, lead, "door", "Unlock")
+	assert(scene.call("BagItems") == "key")
+	press_key(friend_key)
+	await act(scene, friend, "door", "Inspect", "threshold")
+	await act(scene, friend, "door", "Close")
+	press_key(exterior_key)
+	await act(scene, lead, "mailbox", "DepositKey", "", true)
+	press_key(friend_key)
+	await act(scene, friend, "inside", "Take")
+	await act(scene, friend, "door", "Open")
+	assert(scene.call("BagItems") == "key")
+	press_key(exterior_key)
+	await act(scene, lead, "door", "Inspect", "threshold")
+	await act(scene, lead, "door", "Close", "", true)
+	press_key(third)
+	await passage(scene, true)
+	var third_name = str(yard.get_node("Party").get_child(2).name)
+	await act(scene, third_name, "door", "Open")
+	await act(scene, third_name, "door", "Close")
+	press_key(friend_key)
+	await act(scene, friend, "mailbox", "DepositKey")
+	assert(scene.call("BagItems") == "")
+	await act(scene, friend, "mailbox", "Close")
+	await act(scene, friend, "flag", "Raise")
+	press_key(exterior_key)
+	option(scene, "inside", "Take", false)
+	await act(scene, lead, "flag", "Lower")
+	await act(scene, lead, "mailbox", "Open", "keyInside")
+	await act(scene, lead, "inside", "Take")
+	assert(scene.call("BagItems") == "key")
+	await act(scene, lead, "mailbox", "DepositKey", "", true)
+	await act(scene, lead, "mailbox", "Close", "", true)
+	await act(scene, lead, "flag", "Raise", "", true)
+	await act(scene, lead, "mailbox", "Open", "", true)
+	await act(scene, lead, "inside", "Take")
+	await act(scene, lead, "door", "Open")
+	await act(scene, lead, "door", "Close")
+	await check_props(scene, lead, friend_key)
+	scene.queue_free()
+	await process_frame
+	print("OK exterior scripted interactions and prepared states ", lead, " EN" if english else " FR")
+	quit()
+
+func check_props(scene, lead, friend_key):
+	var yard = scene.get_node("Yard")
+	var fence = scene.get_node("Fence")
+	var actor = yard.get_node("Party/" + lead)
+	for id in ["moon", "tower", "windows", "lights", "steps", "wall", "back", "bell", "flag", "vent"]:
+		var feet = actor.position
+		await act(scene, lead, id, "Inspect", id + ".look")
+		assert(actor.position == feet)
+	for id in ["left", "right"]:
+		await act(scene, lead, id, "Inspect", "shrubs.look")
+		await act(scene, lead, id, "Part", "rustle")
+	await act(scene, lead, "vent", "Tap", "echo")
+	await act(scene, lead, "vent", "Open", "rust")
+	option(scene, "vent", "Open")
+	option(scene, "raised", "Tap", false)
+	assert(scene.call("PrepareGardenDelay"))
+	press_key(friend_key)
+	await passage(scene, false)
+	assert(yard.has_node("Party/" + lead))
+	var waiting_feet = actor.position
+	assert(scene.call("PrepareFenceRetry"))
+	press_key(exterior_key)
+	assert(yard.visible and actor.position == waiting_feet)
+	await act(scene, lead, "parcel", "Inspect", "label")
+	press_key(friend_key)
+	await passage(scene, true)
+	press_key(exterior_key)
+	scene.call("PrepareExterior")
+	await act(scene, lead, "vent", "Open")
+	await act(scene, lead, "raised", "Inspect", "vent.look")
+	await act(scene, lead, "raised", "Tap", "echo")
+	option(scene, "vent", "Close")
+	await act(scene, lead, "raised", "Close", "", true)
+	option(scene, "raised", "Tap", false)
+	scene.call("PrepareFromBelow")
+	await act(scene, lead, "raised", "Close")
+	press_key(friend_key)
+	var other = "bernard" if lead == "michael" else "michael"
+	await act(scene, other, "vent", "Open", "rust")
+	scene.call("PrepareTools")
+	await act(scene, other, "vent", "Open")
+	press_key(exterior_key)
+	await act(scene, lead, "vent", "Close")
+	await act(scene, lead, "parcel", "Inspect", "label")
+	await act(scene, lead, "parcel", "Turn", "", true)
+	await act(scene, lead, "parcel", "Inspect", "scribble." + lead)
+	await capture("exterior_" + lead)
+	await passage(scene, false)
+	check_inventory_only(scene, fence, Vector2(115, 700))
+	await passage(scene, true)
+	await act(scene, lead, "parcel", "Inspect", "scribble." + lead)
+	await act(scene, lead, "parcel", "Turn")
+	await act(scene, lead, "parcel", "Inspect", "label")
+	await act(scene, lead, "parcel", "Turn")
+	# Leave Ed's scheduled visit to --delivery. Ring after the other gestures.
+	await act(scene, lead, "parcel", "Detach")
+	option(scene, "parcel", "Detach", false)
+	await act(scene, lead, "parcel", "Take")
+	assert(scene.call("BagItems") == "key,parcel,stamps,letter")
+	option(scene, "parcel", "Take", false)
+	press_key(friend_key)
+	assert(scene.call("BagItems") == "")
+	option(scene, "mailbox", "Send", false)
+	press_key(exterior_key)
+	await act(scene, lead, "mailbox", "Send", "unsent")
+	context(scene, "mailbox").get_node("Inventory").pressed.emit()
+	var bag = scene.get_node("Modal/Bag")
+	assert(bag.get_node("Stamp").is_visible_in_tree() and not bag.get_node("Detach").visible)
+	bag.get_node("Stamp").pressed.emit()
+	assert(not bag.get_node("Stamp").visible)
+	press_key(KEY_ESCAPE)
+	await act(scene, lead, "mailbox", "Send", "", true)
+	option(scene, "mailbox", "Send", false)
+	assert(scene.call("BagItems") == "key,parcel")
+	# Departure requires a closed box AND the raised flag.
+	await passage(scene, false)
+	assert(not scene.call("LetterSent"))
+	await passage(scene, true)
+	await act(scene, lead, "mailbox", "Inspect", "letterInside")
+	await act(scene, lead, "flag", "Lower")
+	await act(scene, lead, "mailbox", "Close")
+	await passage(scene, false)
+	assert(not scene.call("LetterSent"))
+	await passage(scene, true)
+	await act(scene, lead, "flag", "Raise")
+	await passage(scene, false)
+	assert(scene.call("LetterSent"))
+	await passage(scene, true)
+	await act(scene, lead, "mailbox", "Open", "empty")
+	option(scene, "mailbox", "Send", false)
+	option(scene, "parcel", "Take", false)
+	assert(scene.call("BagItems") == "key,parcel")
+	await act(scene, lead, "bell", "Ring")
+	assert(scene.get_node("Doorbell").playing)
+
 func check_yard(scene, yard):
 	var actor = yard.get_node("Party/wendy")
 	var layer = yard.get_node("YardLayer")
@@ -577,7 +911,7 @@ func check_yard(scene, yard):
 		[Vector2(754, 621), "Lift", Vector2(826, 627)],
 		[Vector2(773, 619), "Take", Vector2(821, 627)],
 		[Vector2(749, 533), "Unlock", Vector2(751, 625)],
-		[Vector2(749, 533), "Close", Vector2(751, 625)],
+		[Vector2(749, 533), "Close", Vector2(801, 625)],
 		[Vector2(350, 790), "", Vector2(350, 790)],
 		[Vector2(749, 533), "Open", Vector2(751, 625)],
 		[Vector2(1042, 670), "Part", Vector2(1097, 705)]
@@ -803,6 +1137,8 @@ func check_sign(scene, fence, party, english):
 		for repeat in range(2):
 			click(fence, motion.position, MOUSE_BUTTON_RIGHT)
 			assert(wheel.is_visible_in_tree() and wheel.get_child_count() == 4)
+			for verb in ["Read", "Inventory", "Switch", "Options"]:
+				assert(wheel.has_node(verb), verb)
 			if not slot and not repeat:
 				await capture("wheel")
 			wheel.get_node("Read").pressed.emit()
