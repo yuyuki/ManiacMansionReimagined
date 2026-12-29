@@ -643,6 +643,8 @@ func act(scene, actor, id, verb, reply = "", interrupt = false):
 			option(scene, id, verb)
 			choose_action(scene, id, verb)
 			await process_frame
+			while scene.call("ApproachingProp") and deadline.time_left > 0:
+				await process_frame
 			assert(scene.call("HandlingProp"), verb)
 			if animation != null:
 				await animation.check(scene, scene.get_node("Yard/Party/" + actor), verb.left(1).to_lower() + verb.substr(1), true)
@@ -727,10 +729,10 @@ func check_exterior(scene, lead, english):
 	await act(scene, lead, "door", "Open", "locked")
 	option(scene, "key", "Take", false)
 	# Temporarily hide a gesture dependency at the approach point, then restore it.
-	var knee = actor.get_child(0).get_node("Skeleton/Hip/ThighR/KneeR")
-	knee.name = "MissingKnee"
+	var forearm = actor.get_child(0).get_node("Skeleton/Hip/Chest/ArmR/ForearmR")
+	forearm.name = "MissingForearm"
 	await act(scene, lead, "mat", "Lift", "unavailable")
-	knee.name = "KneeR"
+	forearm.name = "ForearmR"
 	option(scene, "mat", "Lift")
 	assert(scene.call("BagItems") == "")
 	await act(scene, lead, "mat", "Lift", "", true)
