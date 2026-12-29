@@ -16,7 +16,7 @@ namespace ManiacMansionReimagined;
 
 public partial class Opening : Control
 {
-	public enum EntryPoint { Selection, Fence, Yard, Hall, Kitchen }
+	public enum EntryPoint { Selection, Fence, Yard, Hall, Kitchen, Dungeon }
 	[Export] public EntryPoint StartAt { get; set; }
 
 	private enum OpeningStage { Selection, Card, Video, Credits, Remake, IntroTitle, Briefing, Room }
@@ -106,6 +106,8 @@ public partial class Opening : Control
 			EnterFirstRoom(StartAt is EntryPoint.Yard or EntryPoint.Fence);
 			FinishBriefing();
 			if (StartAt == EntryPoint.Yard) CrossGate();
+			if (StartAt == EntryPoint.Dungeon)
+				MoveThrough(_dungeon, JailPosition(0), Orientation.Front);
 			if (StartAt == EntryPoint.Hall)
 			{
 				_entrance.SetFromInside(true);
@@ -145,6 +147,18 @@ public partial class Opening : Control
 
 	public override void _Input(InputEvent @event)
 	{
+		if (_forcedCapture)
+		{
+			GetViewport().SetInputAsHandled();
+			return;
+		}
+		if (_kitchenEd != null && _pursuer == null)
+		{
+			if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+				EndCheeseVisit();
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (_stage == OpeningStage.Room && _interior.Visible)
 		{
 			if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
@@ -427,6 +441,7 @@ public partial class Opening : Control
 		_hallLayer = new HallLayer { Name = "HallLayer", Background = _hall.Texture };
 		_hall.AddChild(_hallLayer);
 		_hall.MoveChild(_hallLayer, 0);
+		_dungeon = GetNode<RoomView>("Dungeon");
 		_kitchen = GetNode<RoomView>("Kitchen");
 		_kitchenLayer = new KitchenLayer { Name = "KitchenLayer" };
 		_kitchen.AddChild(_kitchenLayer);
@@ -552,8 +567,9 @@ public partial class Opening : Control
 		if (_stage == OpeningStage.Room)
 		{
 			if (_kitchenState.Advance(delta)) RefreshKitchen();
-			if (!_interior.Visible) AdvanceCommand();
-			AdvanceEd(delta);
+			if (!_interior.Visible && (_kitchenEd == null || _pursuer != null)) AdvanceCommand();
+			if (_pursuer == null && _kitchenEd == null) AdvanceEd(delta);
+			AdvanceEncounters(delta);
 		}
 		UpdateDepth();
 	}
@@ -562,8 +578,10 @@ public partial class Opening : Control
 	{
 		// Rig parts use relative Z indices 0..9. Give each actor a separate band.
 		const int layerCount = 16;
-		int count = _party.Count + (_ed == null ? 0 : 1);
-		CharacterView At(int index) => index == _party.Count ? _ed! : _party[index];
+		var visitor = _ed ?? _kitchenEd ?? _hallEd;
+		int count = _party.Count + (visitor == null ? 0 : 1) + (_edna == null ? 0 : 1);
+		CharacterView At(int index) => index < _party.Count ? _party[index]
+			: index == _party.Count && visitor != null ? visitor : _edna!;
 		for (int i = 0; i < count; i++)
 		{
 			var actor = At(i);
@@ -670,7 +688,11 @@ public partial class Opening : Control
 			Approach(target.Feet, () =>
 			{
 				_approachingEd = false;
-				if (_visit == visit && EdContext() != null) OpenEdDialogue();
+				if (_visit == visit && EdContext() != null)
+				{
+					if (verb == "give") GiveEdParcel();
+					else OpenEdDialogue();
+				}
 				else Say(actor, TextFor("yard.unavailable"));
 			});
 			return;
@@ -752,6 +774,7 @@ public partial class Opening : Control
 		_fence.GuiInput += input => RoomInput(_fence, input);
 		_hall.GuiInput += input => RoomInput(_hall, input);
 		_hall.MouseExited += _hover.Hide;
+		_dungeon.GuiInput += input => RoomInput(_dungeon, input);
 		_kitchen.GuiInput += input => RoomInput(_kitchen, input);
 		_kitchen.MouseExited += _hover.Hide;
 		_yard.GuiInput += input => RoomInput(_yard, input);
@@ -849,7 +872,7 @@ public partial class Opening : Control
 		}
 		else _contents.Text = string.Format(TextFor("inventory.title"), TextFor(_team[_active]));
 		_contents.AddThemeFontSizeOverride("font_size", _pendingUse.HasValue ? 26 : 34);
-		_inventory.Refresh(items, TextFor);
+		_inventory.Refresh(items, InventoryText);
 		_detach.Visible = !_pendingUse.HasValue && !_kitchen.Visible && _entrance.Mail.CanDetach(_active);
 		_stamp.Visible = !_pendingUse.HasValue && !_kitchen.Visible && _entrance.Mail.CanStamp(_active);
 		_bag.Size = new Vector2(720, _detach.Visible || _stamp.Visible ? 424 : 354);
@@ -864,7 +887,8 @@ public partial class Opening : Control
 	{
 		var room = CurrentRoom;
 		var hit = HitTest(room, center - room.Position, out _);
-		string[] verbs = hit is not { } target ? [] : target.Id == EdProfile.Id ? ["talk"]
+		string[] verbs = hit is not { } target ? [] : target.Id == EdProfile.Id
+			? _entrance.Mail.ParcelOwner == _active ? ["talk", "give"] : ["talk"]
 			: room == _hall ? HallChoices(target.Id)
 			: room == _kitchen ? KitchenChoices(target.Id)
 			: target.Id == "sign" ? ["read"]
@@ -924,7 +948,7 @@ public partial class Opening : Control
 		_modal.Show();
 	}
 
-	private bool CanInteract => !_menu.Visible && _stage == OpeningStage.Room && !_interior.Visible
+	private bool CanInteract => !_forcedCapture && (_kitchenEd == null || _pursuer != null) && !_menu.Visible && _stage == OpeningStage.Room && !_interior.Visible
 		&& !_modal.Visible && !_exiting && _dialoguePanel == null;
 
 	private YardDetails? HitTest(RoomView room, Vector2 point, out Vector2? yardPoint)
@@ -938,6 +962,7 @@ public partial class Opening : Control
 		}
 		if (!room.Projection().TryMapClick(point.X, point.Y, out var x, out var y)) return null;
 		yardPoint = new Vector2(x, y);
+		if (room == _dungeon) return null;
 		if (room == _hall) return HallLayer.Hit(yardPoint.Value);
 		if (room == _kitchen) return KitchenLayer.Hit(yardPoint.Value, _kitchenState);
 		if (_visitPhase == VisitPhase.Waiting && _ed != null &&
@@ -1029,7 +1054,15 @@ public partial class Opening : Control
 			room.AcceptEvent();
 			return;
 		}
-		if (click.ButtonIndex == MouseButton.Left && room == _hall)
+		if (click.ButtonIndex == MouseButton.Left && room == _dungeon)
+		{
+			if (yardPoint is { } ground && room.IsGround(point))
+			{
+				CancelCommand();
+				_party[_active].TryMoveInRoom(ground.Clamp(new Vector2(80, 690), new Vector2(1450, 980)));
+			}
+		}
+		else if (click.ButtonIndex == MouseButton.Left && room == _hall)
 		{
 			if (hit is { } item) Choose(item, item.Id == "kitchen" ? "enter" : HallDefault(item.Id));
 			else if (yardPoint is { } floor && room.IsGround(point))
@@ -1094,6 +1127,7 @@ public partial class Opening : Control
 	private void MoveThrough(RoomView room, Vector2 feet, Orientation facing)
 	{
 		var actor = _party[_active];
+		if ((room == _hall || room == _kitchen) && _ednaSeconds == null) StartEdna(300);
 		actor.Reparent(room.GetNode<Node2D>("Party"), false);
 		Place(actor, room, feet, facing);
 		Activate(_active);
@@ -1101,7 +1135,7 @@ public partial class Opening : Control
 
 	private void Activate(int slot, bool updateAmbience = true)
 	{
-		if (!CanInteract) return;
+		if (!CanInteract || (_pursuer != null && slot != _active)) return;
 		if (_stage == OpeningStage.Room && (_arrival != null || _playing || _speaker != null))
 			CancelCommand();
 		_hover.Hide();
@@ -1110,10 +1144,11 @@ public partial class Opening : Control
 		_fence.Visible = _fence.IsAncestorOf(_party[slot]);
 		_hall.Visible = _hall.IsAncestorOf(_party[slot]);
 		_kitchen.Visible = _kitchen.IsAncestorOf(_party[slot]);
+		_dungeon.Visible = _dungeon.IsAncestorOf(_party[slot]);
 		if (updateAmbience)
 		{
 			var exterior = GetNode<AudioStreamPlayer>("Exterior");
-			if (_hall.Visible || _kitchen.Visible)
+			if (_hall.Visible || _kitchen.Visible || _dungeon.Visible)
 			{
 				if (exterior.Playing) _exteriorPosition = exterior.GetPlaybackPosition();
 				exterior.Stop();
@@ -1125,7 +1160,7 @@ public partial class Opening : Control
 			_entrance.Mail.LeaveGarden();
 			RefreshYard();
 		}
-		_yard.Visible = !_fence.Visible && !_hall.Visible && !_kitchen.Visible;
+		_yard.Visible = !_fence.Visible && !_hall.Visible && !_kitchen.Visible && !_dungeon.Visible;
 	}
 
 	private static Label Caption(Control parent, int y, int size)

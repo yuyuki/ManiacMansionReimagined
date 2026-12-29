@@ -17,5 +17,12 @@ internal static class KitchenArt
         return new Rect2(tile % 5 * 128, tile / 5 * 128, 128, 128);
     }
 
-    internal static AtlasTexture Icon(string item) => new() { Atlas = Sheet, Region = Region(item) };
+    private static readonly Texture2D Extras = GD.Load<Texture2D>("res://assets/ui/kitchen_extras.svg");
+
+    internal static AtlasTexture Icon(string item)
+    {
+        int index = item switch { "hamster" => 0, "remains" => 1, "quarter" => 2, _ => -1 };
+        return index < 0 ? new() { Atlas = Sheet, Region = Region(item) }
+            : new() { Atlas = Extras, Region = new Rect2(index * 128, 0, 128, 128) };
+    }
 }

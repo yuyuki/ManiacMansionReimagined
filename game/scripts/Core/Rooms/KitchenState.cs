@@ -9,11 +9,42 @@ namespace ManiacMansionReimagined.Core.Rooms;
 internal sealed class KitchenState
 {
     private static readonly string[] WorldItems =
-        ["batteries", "flashlight", "envelope", "cheese", "lettuce", "bottles", "pepsi", "chainsaw", "jar", "waterJar"];
+        ["batteries", "flashlight", "envelope", "cheese", "lettuce", "bottles", "pepsi", "chainsaw", "jar", "waterJar", "hamster", "remains", "quarter"];
     private static readonly string[] AvailableItems =
-        ["batteries", "flashlight", "envelope", "cheese", "lettuce", "bottles", "pepsi", "chainsaw", "jar"];
+        ["batteries", "flashlight", "cheese", "lettuce", "bottles", "pepsi", "chainsaw"];
     private readonly HashSet<string> _available = new(AvailableItems, StringComparer.Ordinal);
     private readonly HashSet<string>[] _bags = [new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal)];
+
+    internal double? CheeseDelay { get; private set; }
+    internal bool HamsterInMicrowave { get; private set; }
+    internal bool Exploded { get; private set; }
+    internal bool EnvelopeTorn => EnvelopeOpened && !EnvelopeHeated;
+    internal bool EnvelopeOpened { get; private set; }
+    private double _batterySeconds = 60;
+
+    internal void SetFridgeForEdna(bool open) => FridgeOpen = open;
+    internal void InterruptCheeseVisit() => CheeseDelay = -1;
+
+    internal bool TakeCheese()
+    {
+        CheeseDelay = -1;
+        return _available.Remove("cheese");
+    }
+
+    internal bool Give(int from, int to, string item)
+    {
+        if (from == to || !_bags[from].Remove(item)) return false;
+        _bags[to].Add(item);
+        return true;
+    }
+
+    internal string OpenEnvelope(int actor)
+    {
+        if (!HasItem(actor, "envelope") || EnvelopeOpened) return "alreadyOpen";
+        EnvelopeOpened = true;
+        _bags[actor].Add("quarter");
+        return EnvelopeHeated ? "quarterFound" : "envelopeTorn";
+    }
 
     internal bool FridgeOpen { get; private set; }
     internal bool MicrowaveOpen { get; private set; }
@@ -26,7 +57,7 @@ internal sealed class KitchenState
     internal bool JarFilled { get; private set; }
     internal bool EnvelopeInMicrowave { get; private set; }
     internal bool WaterJarInMicrowave { get; private set; }
-    internal int MicrowaveContentsCode => (EnvelopeInMicrowave ? 2 : 0) | (WaterJarInMicrowave ? 4 : 0);
+    internal int MicrowaveContentsCode => HamsterInMicrowave ? 1 : (EnvelopeInMicrowave ? 2 : 0) | (WaterJarInMicrowave ? 4 : 0);
     internal bool JarHot => _jarHotRemaining > 0;
     private double _microwaveCycleRemaining;
     private double _jarHotRemaining;
@@ -69,6 +100,8 @@ internal sealed class KitchenState
                 yield return "take";
                 yield return "inspect";
                 break;
+            case "hamster" when MicrowaveOpen && HamsterInMicrowave && !Exploded:
+            case "remains" when MicrowaveOpen && Exploded:
             case "flashlight" when _available.Contains("flashlight"):
             case "batteries" when _available.Contains("batteries"):
             case "chainsaw" when _available.Contains("chainsaw"):
@@ -80,18 +113,7 @@ internal sealed class KitchenState
                 yield return "use";
                 yield return "inspect";
                 break;
-            case "envelope" when _available.Contains("envelope"):
-                yield return "open";
-                yield return "inspect";
-                break;
             case "envelope" when EnvelopeInMicrowave && MicrowaveOpen:
-                yield return "open";
-                yield return "inspect";
-                break;
-            case "jar" when _available.Contains("jar"):
-                yield return "take";
-                yield return "inspect";
-                break;
             case "jar" when WaterJarInMicrowave && MicrowaveOpen:
                 yield return "take";
                 yield return "inspect";
@@ -121,6 +143,8 @@ internal sealed class KitchenState
         ("stove", "open" or "close" or "turnOn" or "turnOff") => "stoveNo",
         ("stove", "use") => "stoveUse",
         ("knives", "take") => "knivesNo",
+        ("flashlight", "turnOn") when _batterySeconds <= 0 => "spent",
+        ("microwave", "turnOn") when Exploded => "alreadyCooked",
         ("flashlight", "turnOn") when !FlashlightPowered => "flashlightBatteries",
         ("flashlight", "turnOn") when !HasItem(actor, "flashlight") => "unavailable",
         ("microwave", "turnOn") when MicrowaveOn => "microwaveBusy",
@@ -142,7 +166,14 @@ internal sealed class KitchenState
         switch (target)
         {
             case "diningDoor": DiningDoorOpen = verb == "open"; break;
-            case "fridge": FridgeOpen = verb == "open"; break;
+            case "fridge":
+                FridgeOpen = verb == "open";
+                if (FridgeOpen) CheeseDelay ??= 63;
+                break;
+            case "hamster" or "remains" when verb == "take":
+                HamsterInMicrowave = Exploded = false;
+                _bags[actor].Add(target);
+                break;
             case "microwave":
                 if (verb == "open")
                 {
@@ -170,9 +201,8 @@ internal sealed class KitchenState
                 break;
             case "faucet": FaucetOn = verb == "open"; break;
             case "flashlight" when verb is "turnOn" or "turnOff": FlashlightOn = verb == "turnOn"; break;
-            case "envelope" when verb == "open":
-                if (EnvelopeInMicrowave && MicrowaveOpen) EnvelopeInMicrowave = false;
-                else _available.Remove("envelope");
+            case "envelope" when verb == "take":
+                EnvelopeInMicrowave = false;
                 _bags[actor].Add("envelope");
                 break;
             case "batteries" or "flashlight" or "chainsaw" or "cheese" or "lettuce" or "bottles" or "pepsi"
@@ -181,22 +211,14 @@ internal sealed class KitchenState
                 _bags[actor].Add(target);
                 break;
             case "jar" when verb == "take":
-                if (WaterJarInMicrowave && MicrowaveOpen)
-                {
-                    WaterJarInMicrowave = false;
-                    _bags[actor].Add("waterJar");
-                }
-                else
-                {
-                    _available.Remove("jar");
-                    _bags[actor].Add("jar");
-                }
+                WaterJarInMicrowave = false;
+                _bags[actor].Add("waterJar");
                 break;
         }
         return true;
     }
 
-    internal string? Use(string target, string item, int actor)
+    internal string? Use(string target, string item, int actor, string character)
     {
         if (!HasItem(actor, item)) return "itemMissing";
         if (target == "flashlight" && item == "batteries" && HasItem(actor, "flashlight") && !FlashlightPowered)
@@ -205,10 +227,21 @@ internal sealed class KitchenState
             FlashlightPowered = true;
             return "flashlightReady";
         }
-        if (target == "microwave" && item is not ("envelope" or "waterJar")) return "microwaveNoItem";
+        if (target == "microwave" && item is not ("envelope" or "waterJar" or "hamster")) return "microwaveNoItem";
+        if (target == "microwave" && item == "hamster" && character is not ("razor" or "syd"))
+            return "hamsterRefused";
         if (target == "microwave" && !MicrowaveOpen) return "microwaveClosed";
+        if (target == "microwave" && HamsterInMicrowave) return "microwaveOccupied";
+        if (target == "microwave" && item == "hamster")
+        {
+            if (MicrowaveContentsCode != 0) return "microwaveOccupied";
+            _bags[actor].Remove(item);
+            HamsterInMicrowave = true;
+            return "itemInMicrowave";
+        }
         if (target == "microwave" && item == "envelope")
         {
+            if (EnvelopeTorn) return "envelopeUnusable";
             if (EnvelopeInMicrowave || EnvelopeHeated) return "envelopeSticky";
             _bags[actor].Remove(item);
             EnvelopeInMicrowave = true;
@@ -235,6 +268,17 @@ internal sealed class KitchenState
     internal bool Advance(double delta)
     {
         bool finished = false;
+        if (CheeseDelay is > 0) CheeseDelay = Math.Max(0, CheeseDelay.Value - delta);
+        if (FlashlightOn)
+        {
+            _batterySeconds = Math.Max(0, _batterySeconds - delta);
+            if (_batterySeconds == 0) FlashlightOn = FlashlightPowered = false;
+        }
+        if (MicrowaveOn && HamsterInMicrowave && !Exploded && _microwaveCycleRemaining - delta <= 1)
+        {
+            Exploded = true;
+            finished = true;
+        }
         if (_microwaveCycleRemaining > 0 && MicrowaveOn)
         {
             if (delta >= _microwaveCycleRemaining)
@@ -259,10 +303,12 @@ internal sealed class KitchenState
 
     internal string Look(string target) => target switch
     {
+        "flashlight" when _batterySeconds <= 0 => "spent",
+        "microwave" when Exploded => "alreadyCooked",
         "jar" when WaterJarInMicrowave => JarHot ? "jarHot" : "item.waterJar",
         "fridge" when FridgeOpen => "fridgeOpenLook",
         "envelope" when EnvelopeHeated => "envelopeHeatedLook",
-        "microwave" when EnvelopeHeated => "microwaveHeatedLook",
+        "microwave" when EnvelopeInMicrowave && EnvelopeHeated => "microwaveHeatedLook",
         "flashlight" when FlashlightPowered => "flashlightReadyLook",
         "faucet" when FaucetOn => "faucetOnLook",
         _ => $"{target}.look"
@@ -271,20 +317,31 @@ internal sealed class KitchenState
     internal sealed record State(bool FridgeOpen, bool MicrowaveOpen, bool MicrowaveOn, bool FaucetOn,
         bool DiningDoorOpen, bool FlashlightPowered, bool FlashlightOn, bool EnvelopeHeated, bool JarFilled,
         string[] Available, string[][] Bags, bool EnvelopeInMicrowave = false, bool WaterJarInMicrowave = false,
-        double MicrowaveCycleRemaining = 0, double JarHotRemaining = 0);
+        double MicrowaveCycleRemaining = 0, double JarHotRemaining = 0,
+        double? CheeseDelay = null, bool HamsterInMicrowave = false, bool Exploded = false,
+        double BatterySeconds = 60, bool EnvelopeOpened = false);
 
     internal State Snapshot() => new(FridgeOpen, MicrowaveOpen, MicrowaveOn, FaucetOn, DiningDoorOpen,
         FlashlightPowered, FlashlightOn, EnvelopeHeated, JarFilled, [.. _available], _bags.Select(x => x.ToArray()).ToArray(),
-        EnvelopeInMicrowave, WaterJarInMicrowave, _microwaveCycleRemaining, _jarHotRemaining);
+        EnvelopeInMicrowave, WaterJarInMicrowave, _microwaveCycleRemaining, _jarHotRemaining,
+        CheeseDelay, HamsterInMicrowave, Exploded, _batterySeconds, EnvelopeOpened);
 
     internal void Restore(State state)
     {
         if (state.Available == null || state.Bags == null || state.Bags.Length != 3 ||
-            state.Available.Any(item => !AvailableItems.Contains(item, StringComparer.Ordinal)) ||
+            state.Available.Any(item => item is not ("jar" or "envelope" or "hamster") && !AvailableItems.Contains(item, StringComparer.Ordinal)) ||
             state.Bags.Any(bag => bag == null || bag.Any(item => !WorldItems.Contains(item, StringComparer.Ordinal))) ||
+            state.CheeseDelay is < -1 or > 63 || state.BatterySeconds is < 0 or > 60 ||
+            state.Exploded && !state.HamsterInMicrowave ||
+            state.HamsterInMicrowave && (state.EnvelopeInMicrowave || state.WaterJarInMicrowave) ||
             !double.IsFinite(state.MicrowaveCycleRemaining) || state.MicrowaveCycleRemaining is < 0 or > 4 ||
             !double.IsFinite(state.JarHotRemaining) || state.JarHotRemaining is < 0 or > 60)
             throw new ArgumentException("Invalid kitchen state.", nameof(state));
+        CheeseDelay = state.CheeseDelay;
+        HamsterInMicrowave = state.HamsterInMicrowave;
+        Exploded = state.Exploded;
+        _batterySeconds = state.BatterySeconds;
+        EnvelopeOpened = state.EnvelopeOpened;
         FridgeOpen = state.FridgeOpen;
         MicrowaveOpen = state.MicrowaveOpen;
         MicrowaveOn = state.MicrowaveOn && state.MicrowaveCycleRemaining > 0;
@@ -299,7 +356,8 @@ internal sealed class KitchenState
         _microwaveCycleRemaining = state.MicrowaveCycleRemaining;
         _jarHotRemaining = state.JarHotRemaining;
         _available.Clear();
-        _available.UnionWith(state.Available);
+        // Ignore retired countertop pickups in pre-migration saves. Keep acquired items.
+        _available.UnionWith(state.Available.Intersect(AvailableItems));
         foreach (var bag in _bags) bag.Clear();
         for (int i = 0; i < _bags.Length; i++) _bags[i].UnionWith(state.Bags[i]);
     }

@@ -1,6 +1,8 @@
 #nullable enable
 using System.Linq;
 using Godot;
+using ManiacMansionReimagined.Characters;
+using Orientation = ManiacMansionReimagined.Animations.Orientation;
 using ManiacMansionReimagined.Animations;
 using ManiacMansionReimagined.Core.Rooms;
 using ManiacMansionReimagined.Rooms;
@@ -33,9 +35,19 @@ public partial class Opening
             return;
         }
 
-        if (item is "flashlight" or "chainsaw")
+        bool transferable = item is "flashlight" or "hamster" or "cheese" or "lettuce" or "bottles" or "pepsi";
+        int[] recipients = transferable ? Enumerable.Range(0, PartySize)
+            .Where(i => i != _active && CurrentRoom.IsAncestorOf(_party[i])).ToArray() : [];
+        if (item is "flashlight" or "chainsaw" or "envelope" || recipients.Length > 0)
         {
-            var verbs = KitchenChoices(item);
+            string[] verbs = item switch
+            {
+                "flashlight" or "chainsaw" => _kitchenState.Choices(item, _active).ToArray(),
+                "envelope" => ["use", "open"],
+                _ => ["use"]
+            };
+            if (recipients.Length > 0) verbs = [.. verbs, "give"];
+            _selectedItem = null;
             _wheelCenter = GetLocalMousePosition();
             ResetWheel();
             for (int i = 0; i < verbs.Length; i++)
@@ -43,16 +55,50 @@ public partial class Opening
                 string verb = verbs[i];
                 AddSector(verb, i, verbs.Length, TextFor($"yard.{verb}"), () =>
                 {
+                    if (verb == "give")
+                    {
+                        ResetWheel();
+                        for (int j = 0; j < recipients.Length; j++)
+                        {
+                            int slot = recipients[j];
+                            string id = _team[slot];
+                            AddSector(id, j, recipients.Length, TextFor(id), () =>
+                            {
+                                _modal.Hide();
+                                if (_kitchenState.Give(_active, slot, item))
+                                    Say(_party[_active], string.Format(TextFor("kitchen.given"), TextFor(id)));
+                            }, GD.Load<Texture2D>($"res://assets/sprites/{id}/parts/head.png"));
+                        }
+                        return;
+                    }
                     _modal.Hide();
                     CancelCommand();
+                    if (item == "envelope" && verb == "open")
+                    {
+                        Say(_party[_active], TextFor($"kitchen.{_kitchenState.OpenEnvelope(_active)}"));
+                        return;
+                    }
+                    if (verb == "use" && item is not ("flashlight" or "chainsaw"))
+                    {
+                        SelectForUse(item);
+                        return;
+                    }
                     ChooseKitchen(new YardDetails(item, _party[_active].Position), verb);
                 });
             }
             return;
         }
+        SelectForUse(item);
+    }
+
+    private string InventoryText(string key) =>
+        TextFor(key == "kitchen.item.envelope" && _kitchenState.EnvelopeTorn ? "kitchen.item.tornEnvelope" : key);
+
+    private void SelectForUse(string item)
+    {
         _selectedItem = item;
         _modal.Hide();
-        Say(_party[_active], TextFor("kitchen.itemSelected").Replace("{item}", TextFor($"kitchen.item.{item}")));
+        Say(_party[_active], TextFor("kitchen.itemSelected").Replace("{item}", InventoryText($"kitchen.item.{item}")));
     }
 
     private void ChooseKitchen(YardDetails target, string verb, string? item = null)
@@ -96,6 +142,11 @@ public partial class Opening
                 return;
             }
 
+            if (target.Id == "chainsaw" && verb is "use" or "turnOn")
+            {
+                Say(_party[_active], TextFor(_team[_active] == "syd" ? "kitchen.sydGas" : "kitchen.chainsawGas"));
+                return;
+            }
             if (verb == "use")
             {
                 if (item == null)
@@ -104,7 +155,7 @@ public partial class Opening
                     Say(_party[_active], TextFor($"kitchen.{message}"));
                     return;
                 }
-                string? result = _kitchenState.Use(target.Id, item, _active);
+                string? result = _kitchenState.Use(target.Id, item, _active, _team[_active]);
                 if (result == "itemMissing") result = "useNoEffect";
                 RefreshKitchen();
                 Say(_party[_active], TextFor($"kitchen.{result}"));
@@ -121,7 +172,11 @@ public partial class Opening
                 Say(_party[_active], TextFor("yard.unavailable"));
                 return;
             }
-            if (verb == "read" && target.Id == "pepsi")
+            if (target.Id == "remains" && verb == "take")
+                Say(_party[_active], TextFor(_team[_active] is "syd" or "razor" ? "kitchen.roast" : "kitchen.gross"));
+            else if (target.Id == "envelope" && verb == "take")
+                Say(_party[_active], TextFor("kitchen.pickedEnvelope"));
+            else if (verb == "read" && target.Id == "pepsi")
                 Say(_party[_active], TextFor("kitchen.pepsiRead"));
             else if (verb is "open" or "close" or "turnOn" or "turnOff")
             {
@@ -132,6 +187,84 @@ public partial class Opening
 
         if (target.Feet == Vector2.Zero) { Act(); return; }
         WalkKitchen(target.Feet, Act);
+    }
+
+    private CharacterView? _kitchenEd;
+    private enum CheesePhase { Enter, Walk, Look, Comment, Leave }
+    private CheesePhase _cheesePhase;
+
+    private void AdvanceCheeseVisit()
+    {
+        if (_kitchenEd == null)
+        {
+            if (_kitchenState.CheeseDelay != 0 || !CanInteract || _playing || _arrival != null ||
+                _speaker != null || _party[_active].IsMoving || _ed != null || _entrance.Mail.EdEnRoute) return;
+            int present = _kitchen.IsAncestorOf(_party[_active])
+                ? _active : _party.FindIndex(actor => _kitchen.IsAncestorOf(actor));
+            if (present >= 0 && !_entrance.Mail.EdFriendly && present != _active)
+                Activate(present);
+            _hover.Hide();
+            CurrentRoom.Hide();
+            _kitchen.Show();
+            _hallState = _hallState with { Kitchen = true };
+            RefreshHall();
+            _kitchenEd = CreateEd();
+            _kitchen.GetNode<Node2D>("Party").AddChild(_kitchenEd);
+            Place(_kitchenEd, _kitchen, KitchenThreshold, Orientation.Right);
+            _cheesePhase = CheesePhase.Enter;
+            if (present >= 0)
+            {
+                if (!_entrance.Mail.EdFriendly)
+                {
+                    BeginPursuit(_kitchenEd, "intruder");
+                    return;
+                }
+                Say(_kitchenEd, TextFor("kitchen.ally"));
+            }
+        }
+        var visitor = _kitchenEd;
+        if (visitor.IsMoving || _speaker != null) return;
+        switch (_cheesePhase)
+        {
+            case CheesePhase.Enter:
+                if (!_kitchenLayer.HallReady) return;
+                visitor.TryMoveInRoom(new(965, 715));
+                _cheesePhase = CheesePhase.Walk;
+                break;
+            case CheesePhase.Walk:
+                Face(visitor, Orientation.Back);
+                _kitchenState.Contact("fridge", "open", _active);
+                RefreshKitchen();
+                Say(visitor, TextFor("kitchen.hungry"));
+                _cheesePhase = CheesePhase.Look;
+                break;
+            case CheesePhase.Look:
+                Say(visitor, TextFor(_kitchenState.TakeCheese() ? "kitchen.found" : "kitchen.missing"));
+                RefreshKitchen();
+                _cheesePhase = CheesePhase.Comment;
+                break;
+            case CheesePhase.Comment:
+                _kitchenState.Contact("fridge", "close", _active);
+                RefreshKitchen();
+                visitor.TryMoveInRoom(KitchenThreshold);
+                _cheesePhase = CheesePhase.Leave;
+                break;
+            case CheesePhase.Leave:
+                EndCheeseVisit();
+                break;
+        }
+    }
+
+    private void EndCheeseVisit()
+    {
+        Silence();
+        _kitchenEd!.QueueFree();
+        _kitchenEd = null;
+        if (_kitchenState.CheeseDelay == 0) _kitchenState.TakeCheese();
+        _kitchenState.Contact("fridge", "close", _active);
+        _hallState = _hallState with { Kitchen = false };
+        RefreshHall();
+        Activate(_active);
     }
 
     private void RefreshKitchen() => _kitchenLayer.Refresh(_kitchenState, _hallState.Kitchen);

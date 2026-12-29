@@ -67,7 +67,7 @@ internal partial class OpeningSector : BaseButton
             DrawCircle(Vector2.Zero, 7, new Color("16203a"));
             return;
         }
-        if (_verb == "switch")
+        if (_verb is "switch" or "give")
         {
             foreach (int side in new[] { -1, 1 })
             {
