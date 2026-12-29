@@ -1,6 +1,6 @@
 # Ouverture jouable
 
-F5 lance `game/scenes/opening.tscn`. La cuisine reste accessible par F6 dans `game/scenes/main.tscn`.
+F5 lance `game/scenes/opening.tscn`. F6 lance la cuisine jouable dans [`game/scenes/rooms/room_07.tscn`](../game/scenes/rooms/room_07.tscn); les prototypes génériques héritent encore de `game/scenes/main.tscn`.
 
 ```mermaid
 flowchart LR

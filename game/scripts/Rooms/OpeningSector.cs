@@ -84,6 +84,21 @@ internal partial class OpeningSector : BaseButton
             for (int i = -1; i <= 1; i++) DrawCircle(new(i * 8, -2), 2, Colors.Black);
             return;
         }
+        if (_verb is "turnOn" or "turnOff")
+        {
+            DrawArc(Vector2.Zero, 13, -.28f * Mathf.Pi, 1.28f * Mathf.Pi, 36, Ivory, 3, true);
+            DrawLine(new(0, -17), new(0, 1), Gold, 4, true);
+            if (_verb == "turnOff") DrawLine(new(-14, 15), new(14, -13), Gold, 3, true);
+            return;
+        }
+        if (_verb == "use")
+        {
+            DrawLine(new(-12, 12), new(7, -7), Ivory, 7, true);
+            DrawCircle(new(-11, 11), 5, Ivory);
+            DrawCircle(new(-11, 11), 2, Gold);
+            DrawArc(new(7, -7), 7, 0, 1.5f * Mathf.Pi, 22, Gold, 5, true);
+            return;
+        }
         if (_verb == "take")
         {
             DrawColoredPolygon([new(2, -15), new(9, -9), new(2, -3), new(-5, -9)], Gold);

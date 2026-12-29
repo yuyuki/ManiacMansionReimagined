@@ -2,6 +2,7 @@
 using System;
 using Godot;
 using ManiacMansionReimagined.Animations;
+using ManiacMansionReimagined.Core.Rooms;
 using ManiacMansionReimagined.Rooms;
 using Orientation = ManiacMansionReimagined.Animations.Orientation;
 
@@ -11,13 +12,21 @@ public partial class Opening
 {
     private RoomView _hall = null!;
     private HallLayer _hallLayer = null!;
-    private RoomView CurrentRoom => _hall.Visible ? _hall : _fence.Visible ? _fence : _yard;
+    private RoomView _kitchen = null!;
+    private KitchenLayer _kitchenLayer = null!;
+    private readonly KitchenState _kitchenState = new();
+    private RoomView CurrentRoom => _kitchen.Visible ? _kitchen : _hall.Visible ? _hall : _fence.Visible ? _fence : _yard;
     private static readonly Vector2 HallLanding = new(228, 767);
+    private static readonly Vector2 KitchenThreshold = new(127, 661);
+    internal static readonly Vector2 KitchenLanding = new(207, KitchenThreshold.Y);
     private sealed record HallState(bool Kitchen = false, bool Lounge = false, int? Holder = null);
     private HallState _hallState = new();
 
-    private void RefreshHall() => _hallLayer.Refresh(_entrance.DoorOpen, _hallState.Kitchen,
-        _hallState.Lounge, _hallState.Holder.HasValue);
+    private void RefreshHall()
+    {
+        _hallLayer.Refresh(_entrance.DoorOpen, _hallState.Kitchen, _hallState.Lounge, _hallState.Holder.HasValue);
+        _kitchenLayer?.Refresh(_kitchenState, _hallState.Kitchen);
+    }
 
     private void CrossThreshold()
     {
@@ -95,6 +104,34 @@ public partial class Opening
         if (_party[_active].TryMoveInRoom(feet)) _arrival = arrived;
     }
 
+    private void CrossKitchenDoor(bool fromHall)
+    {
+        _hallState = _hallState with { Kitchen = true };
+        RefreshHall();
+        _waitingForDoor = true;
+        _arrival = () =>
+        {
+            if (fromHall)
+                WalkHall(new(482, 641), () =>
+                {
+                    MoveThrough(_kitchen, KitchenThreshold, Orientation.Right);
+                    WalkKitchen(KitchenLanding, null);
+                });
+            else
+                WalkKitchen(KitchenThreshold, () =>
+                {
+                    MoveThrough(_hall, new(482, 641), Orientation.Front);
+                    WalkHall(new(482, 735), null);
+                });
+        };
+    }
+
+    private void WalkKitchen(Vector2 feet, Action? arrived)
+    {
+        if (_party[_active].TryMoveInRoom(feet)) _arrival = arrived;
+        else Say(_party[_active], TextFor("yard.unavailable"));
+    }
+
     private void ChooseHall(YardDetails target, string verb)
     {
         var actor = _party[_active];
@@ -145,6 +182,9 @@ public partial class Opening
                 case "kitchen" when verb != "enter":
                     _hallState = _hallState with { Kitchen = open };
                     break;
+                case "kitchen" when verb == "enter":
+                    CrossKitchenDoor(true);
+                    return;
                 case "lounge" when verb != "enter":
                     _hallState = _hallState with { Lounge = open };
                     break;

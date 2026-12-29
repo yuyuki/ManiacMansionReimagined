@@ -10,6 +10,7 @@
 [ext_resource type="AudioStream" path="res://assets/Intro/doorbell.ogg" id="8"]
 
 [ext_resource type="Texture2D" path="res://assets/rooms/room_10.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/rooms/room_07.png" id="11"]
 
 [sub_resource type="Shader" id="Shader_door"]
 code = "shader_type canvas_item;
@@ -58,6 +59,21 @@ WalkRate = 1.1
 WalkableFrom = 0.67
 
 [node name="Party" type="Node2D" parent="Hall"]
+
+[node name="Kitchen" type="TextureRect" parent="."]
+visible = false
+offset_left = 182.0
+offset_right = 1718.0
+offset_bottom = 1024.0
+texture = ExtResource("11")
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("3")
+ActorScale = 1.0
+WalkRate = 1.0
+WalkableFrom = 0.62
+
+[node name="Party" type="Node2D" parent="Kitchen"]
 
 [node name="Yard" type="TextureRect" parent="."]
 offset_left = 40.0

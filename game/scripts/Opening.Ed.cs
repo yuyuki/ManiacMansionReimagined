@@ -56,7 +56,7 @@ public partial class Opening
     private void AdvanceEd(double delta)
     {
         var mail = _entrance.Mail;
-        int room = _hall.Visible ? YardMailbox.Hall : _yard.Visible ? YardMailbox.Garden : YardMailbox.Fence;
+        int room = _hall.Visible || _kitchen.Visible ? YardMailbox.Hall : _yard.Visible ? YardMailbox.Garden : YardMailbox.Fence;
         int rings = mail.Advance(delta, room, _ed == null, _ed != null);
         if (rings > 0) { GetNode<AudioStreamPlayer>("Doorbell").Play(); RefreshYard(); }
         if (_ed == null)

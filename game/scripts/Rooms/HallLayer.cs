@@ -19,12 +19,23 @@ internal partial class HallLayer : Node2D
         ("vase", new(1005, 531, 90, 130), default),
         ("front", new(9, 170, 192, 530), new(177, 731)),
         ("clock", new(240, 278, 117, 371), default),
-        ("kitchen", new(412, 287, 139, 351), new(430, 699)),
+        ("kitchen", new(412, 287, 139, 351), new(482, 699)),
         ("stain", new(633, 272, 78, 89), default),
         ("basement", new(1121, 287, 144, 351), new(1250, 699)),
         ("lounge", new(1425, 244, 97, 470), new(1370, 735)),
         ("stairs", new(710, 153, 276, 504), new(803, 705))
     ];
+
+    private float _swing;
+    internal bool KitchenReady => _swing >= 1;
+
+    public override void _Process(double delta)
+    {
+        float next = Mathf.MoveToward(_swing, _kitchen ? 1 : 0, (float)delta * 3);
+        if (next == _swing) return;
+        _swing = next;
+        QueueRedraw();
+    }
 
     internal static YardDetails? Hit(Vector2 point)
     {
@@ -46,7 +57,7 @@ internal partial class HallLayer : Node2D
             Leaf(new(37, 298), new(110, 309), new(110, 665), new(37, 699));
             Leaf(new(180, 318), new(110, 309), new(110, 665), new(180, 636));
         }
-        if (_kitchen) Leaf(new(535, 305), new(431, 305), new(431, 633), new(535, 633));
+        if (_swing > 0) Leaf(new(535, 305), new(431, 305), new(431, 633), new(535, 633), _swing);
         if (_lounge) Leaf(new(1499, 273), new(1439, 298), new(1439, 668), new(1499, 702));
         if (_basement)
         {
@@ -56,13 +67,14 @@ internal partial class HallLayer : Node2D
     }
 
     // Keep the hinge fixed and project the original panel into the recess.
-    private void Leaf(Vector2 top, Vector2 edge, Vector2 foot, Vector2 bottom)
+    private void Leaf(Vector2 top, Vector2 edge, Vector2 foot, Vector2 bottom, float progress = 1)
     {
         Vector2[] panel = [top, edge, foot, bottom];
         DrawColoredPolygon(panel, new Color("100f26"));
         for (int i = 0; i < panel.Length; i++) panel[i] /= Background.GetSize();
-        DrawPolygon(new Vector2[] { top, top.Lerp(edge, .29f) + new Vector2(0, 22),
-            bottom.Lerp(foot, .29f) - new Vector2(0, 22), bottom },
+        float t = Mathf.SmoothStep(0, 1, progress);
+        DrawPolygon(new Vector2[] { top, top.Lerp(edge, 1 - .71f * t) + new Vector2(0, 22 * t),
+            bottom.Lerp(foot, 1 - .71f * t) - new Vector2(0, 22 * t), bottom },
             new Color[] { new(.72f, .68f, .75f) }, panel, Background);
     }
 }

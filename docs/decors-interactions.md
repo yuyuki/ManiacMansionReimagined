@@ -303,7 +303,7 @@ flowchart LR
 
 [Image](../game/assets/rooms/room_07.png) · [Entrée C](../Resources/Scripts/C/RoomScripts.c#L142) · [Variante Txt 25](../Resources/Scripts/Txt/room25.txt) · [Index](#index-des-40-fonds)
 
-**Image** — La petite lampe noire se confond avec le plan de travail. La tronçonneuse n’est pas clairement identifiable. Garder les coulures rouges, les couteaux fixés, le robinet et la porte du réfrigérateur bien distincts.
+**Image** — Variante A retenue le 29/12/2026, 1536 × 1024. ImageGen à partir du fond 07 du commit `73e22eb` et des fonds 10 et 37. Consigne résumée — conserver le plan frontal, ouvrir les deux angles en biais, montrer le hall bleu à gauche et la salle à manger rouge à droite, conserver les trois couteaux fixes et les coulures, retirer les objets mobiles. Génération non déterministe, modèle précis et graine indisponibles. La lampe et la tronçonneuse sont maintenant sur le calque interactif.
 
 **Interactions** — Le four est refusé, les couteaux sont collés. Ouvrir le réfrigérateur donne accès aux aliments et débris. La lampe dépend des piles, la tronçonneuse manque d’essence. Le robinet remplit les récipients. Le micro-ondes chauffe le bocal et permet le traitement de l’enveloppe. Le hamster y subit une conséquence irréversible.
 

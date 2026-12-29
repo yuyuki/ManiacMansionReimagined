@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="174" height="340" viewBox="0 0 174 340">
+<defs>
+ <linearGradient id="red" x2="0.14" y2="1">
+ <stop stop-color="#590921"/><stop offset=".24" stop-color="#d0141c"/><stop offset=".65" stop-color="#8f091a"/><stop offset="1" stop-color="#480d26"/>
+ </linearGradient>
+</defs>
+<!-- The top of this overlay is aligned with the refrigerator seal. -->
+<g fill="url(#red)" stroke="#4c0d23" stroke-width="1" stroke-linejoin="round">
+ <path d="M16 193Q23 187 32 189L43 185L62 188Q79 188 85 192L96 193Q89 198 79 197C75 207 79 219 75 218C71 217 75 198 69 199L56 198C44 207 59 228 49 243Q43 246 44 235C46 223 42 204 36 201C30 198 36 216 29 213Q25 212 27 206L26 199Q9 198 16 193Z"/>
+ <path d="M45 251C50 244 52 255 50 259L49 274L56 278L43 277Z"/>
+ <path d="M30 281Q40 277 51 277L67 278L84 276L93 279L111 280L100 284Q96 286 96 298Q93 306 91 299L89 285L79 284Q73 287 75 297L77 310Q74 321 68 315C63 308 70 302 64 295Q63 283 54 286Q48 286 49 298Q49 307 44 304L42 286Z"/>
+ <path d="M41 323L60 321Q61 317 74 317L88 321L100 319L118 325L139 327Q136 331 119 331L115 339H109L105 332L91 330L87 340H76L73 332L64 332L62 339H55L53 330L40 329L29 326Z"/>
+ <path d="M28 220Q35 230 29 232Q24 231 28 220ZM78 224Q83 232 78 233Q73 232 78 224ZM93 305Q100 316 94 317Q90 317 93 305Z"/>
+ <ellipse cx="106" cy="193" rx="6" ry="2"/><ellipse cx="25" cy="275" rx="5" ry="2"/><ellipse cx="53" cy="312" rx="3" ry="4"/><ellipse cx="127" cy="320" rx="5" ry="2"/>
+</g>
+<path d="M23 194L39 193M63 193L79 194M47 213L49 228M40 281L63 280M70 302L71 311M52 325L68 324M78 325L94 326M114 328L125 328" stroke="#ff7352" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+</svg>
