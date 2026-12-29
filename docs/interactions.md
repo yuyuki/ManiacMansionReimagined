@@ -1,5 +1,6 @@
 # Registre des interactions
 
+[Solution de test du parcours jouable](solution-test.md) ·
 [Audit des 40 décors](decors-interactions.md) · Objets, verbes, réponses à « Observer », indices et écarts graphiques par pièce. Voir notamment [l’atelier et le décapant](decors-interactions.md#piece-14) et [la réserve et le révélateur](decors-interactions.md#piece-36).
 
 ## Index par scène
@@ -8,7 +9,7 @@
 |---|---|
 | Clôture (44) | [Panneau et trajet aller-retour](#exterieurs), inventaire, cohérence du jardin derrière les barreaux, [livraison](#ext-01) |
 | Jardin (1) | [Retour, tapis, clé, porte, boîte, fanion, buissons, sonnette et observations](#exterieurs), [livraison](#ext-01), [colis et timbres](#ext-02), [courrier](#ext-03), [Ed](#ext-04), [grille](#ext-05) |
-| Entrée du manoir (10) | [Porte et serrure partagées](#exterieurs), futur [passage depuis le seuil](../Resources/Scripts/C/ObjectScripts.c#L455) et [retour](../Resources/Scripts/C/ObjectScripts.c#L2428) |
+| Entrée du manoir (10) | [Porte et serrure partagées](#exterieurs), [HAL-01 à 04](#hall), [passage depuis le seuil](../Resources/Scripts/C/ObjectScripts.c#L455) et [retour](../Resources/Scripts/C/ObjectScripts.c#L2428) |
 | Escalier (12) → couloir (38) | [Premier passage et départ de l’horloge](#ext-01) |
 | Chambre d’Ed (26) et trajet vers le jardin | [Présence d’Ed et pièce active](#ext-01), [propriétaire du colis](#ext-02), [réaction et déplacement](#ext-04) |
 | Scènes de préparation et de réception du courrier | [Timbres](#ext-02), [enveloppe et destinataire](#ext-03) |
@@ -60,6 +61,35 @@ flowchart LR
     F[Essayer sans clé] -->|Refus| B
     F -->|Clé déposée| D
     E --> G[Un troisième jeune ferme puis rouvre]
+```
+
+## Hall
+
+[Spec du 29/12/2026](specs/archives/2026-12-29-hall.md) · [Objets et sources](decors-interactions.md#piece-10) · [Test Godot](../tests/Hall.gd). Contrôle manuel du parcours réel ouvert.
+
+| ID | Action et résultat |
+|---|---|
+| HAL-01 | Après EXT-13 ou EXT-15, entrer par la porte ouverte. Sortir par la double porte à gauche. Seul le personnage actif change de pièce. La porte, la clé, les sacs et les positions persistent. Quitter la vue du jardin traite aussi EXT-03. |
+| HAL-02 | Lire l’heure locale, examiner les deux plantes, les vases, la tache, les portes, les marches et les deux statues. |
+| HAL-03 | Pousser ou tirer la statue gauche maintient la porte sans poignée ouverte. Changer de jeune conserve la pose. Relâcher ou marcher la ferme. Passage vers 08 à raccorder. |
+| HAL-04 | Cuisine et salon ouvrent et ferment. Passages vers 07, 03 et 11 différés. Aucun déclenchement anticipé de la cuisine ou de la livraison EXT-01. |
+
+```mermaid
+flowchart LR
+    C[Clôture 44] <--> J[Jardin 01]
+    J <-->|Porte ouverte| H[Hall 10]
+    H -->|Pousser ou tirer| M[Statue maintenue]
+    M -->|Changer de jeune| M
+    M -->|Relâcher ou marcher| H
+    M -.->|Passage différé| S[Sous-sol 08]
+```
+
+Compiler puis lancer depuis la racine dans un PowerShell dédié. Ajouter `-- --en` pour l’anglais ou `-- --friend=wendy` pour tester un autre équipier. Chaque exécution écrit une sauvegarde dans un dossier de test.
+
+```powershell
+$env:APPDATA = Join-Path $env:TEMP ("hall-test-" + [guid]::NewGuid())
+New-Item -ItemType Directory $env:APPDATA | Out-Null
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --fixed-fps 30 --quit-after 14000 --script ../tests/Hall.gd
 ```
 
 ## Événements et passages conditionnels

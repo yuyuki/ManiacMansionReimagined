@@ -38,6 +38,13 @@ internal sealed class YardEntrance
         _lockBeforePassage = null;
     }
 
+    internal void SetFromInside(bool open)
+    {
+        DoorOpen = open;
+        _locked = false;
+        if (_lockBeforePassage.HasValue) _lockBeforePassage = false;
+    }
+
     internal bool VentOpen { get; private set; }
 
     internal void GiveStrength(int actor) => _strong.Add(actor);

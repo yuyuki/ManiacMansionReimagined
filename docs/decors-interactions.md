@@ -406,9 +406,9 @@ flowchart LR
 
 [Image](../game/assets/rooms/room_10.png) · [Entrée C](../Resources/Scripts/C/RoomScripts.c#L188) · [Variante Txt 3](../Resources/Scripts/Txt/room3.txt) · [Index](#index-des-40-fonds)
 
-**Image** — Les deux petites gargouilles dorées peuvent passer pour des ornements. La porte du sous-sol doit se distinguer par l’absence de poignée. Rendre l’horloge lisible.
+**Image** — Le 29/12/2026, retouche ImageGen du PNG précédent (plan V2, style 07, 1536 × 1024). Consigne réutilisable « Remplacer uniquement les deux fleurons dorés par des gargouilles de pierre gris mauve accroupies, ailées, griffues, face à face, hautes de 120 px. Conserver cadrage, vases, portes et absence de poignée à droite de l’escalier. » Génération non déterministe, graine inconnue. Vérification dans Godot à 950 × 512. Le cadran est décoratif, la lecture donne l’heure de la machine.
 
-**Interactions** — Une seule gargouille, 342, répond à pousser ou tirer. Elle commande la porte 36, identifiant d’objet du hall, vers la pièce 08. Distinguer maintien et relâchement. L’horloge donne l’heure exacte. Les vases sont nommés sans action locale particulière. Txt décrit des plantes malades absentes du dessin actuel.
+**Interactions** — Une seule gargouille, 342, répond à pousser ou tirer. Elle commande la porte 36, identifiant d’objet du hall, vers la pièce 08. Distinguer maintien et relâchement. L’horloge donne l’heure exacte. Les vases sont nommés sans action locale particulière. Les plantes des vases reprennent la remarque de la variante Txt. Voir le [registre du hall](interactions.md#hall).
 
 | Objet C | Verbes locaux | Lecture ou identification en C |
 |---|---|---|

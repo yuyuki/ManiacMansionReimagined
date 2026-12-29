@@ -56,7 +56,8 @@ public partial class Opening
     private void AdvanceEd(double delta)
     {
         var mail = _entrance.Mail;
-        int rings = mail.Advance(delta, _yard.Visible ? YardMailbox.Garden : YardMailbox.Fence, _ed == null, _ed != null);
+        int room = _hall.Visible ? YardMailbox.Hall : _yard.Visible ? YardMailbox.Garden : YardMailbox.Fence;
+        int rings = mail.Advance(delta, room, _ed == null, _ed != null);
         if (rings > 0) { GetNode<AudioStreamPlayer>("Doorbell").Play(); RefreshYard(); }
         if (_ed == null)
         {
@@ -237,7 +238,7 @@ public partial class Opening
                 _interior.MoveToFront();
             }
             var mode = visible ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
-            _yard.ProcessMode = _fence.ProcessMode = _modal.ProcessMode = mode;
+            _hall.ProcessMode = _yard.ProcessMode = _fence.ProcessMode = _modal.ProcessMode = mode;
             if (_dialoguePanel != null) _dialoguePanel.ProcessMode = mode;
             _interior.Visible = visible;
             _interior.ProcessMode = visible ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;

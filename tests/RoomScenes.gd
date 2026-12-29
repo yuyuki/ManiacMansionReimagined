@@ -16,7 +16,10 @@ func run():
 		await process_frame
 		var scene := current_scene
 		var valid: bool
-		if file in ["room_01.png", "room_44.png"]:
+		if file == "room_10.png":
+			valid = scene.get_node("Hall").visible and scene.has_node("Hall/Party/dave") \
+				and not scene.get_node("Yard").visible and not scene.get_node("Fence").visible
+		elif file in ["room_01.png", "room_44.png"]:
 			await create_timer(0.25).timeout
 			var yard := file == "room_01.png"
 			var room := scene.get_node("Yard" if yard else "Fence")
@@ -49,5 +52,6 @@ func run():
 	if not current_scene.get_node("Selection").visible:
 		quit(1)
 		return
+	OS.delay_msec(150) # Let the audio thread release the exterior stream under --fixed-fps.
 	print("OK rooms: ", count, " + F5")
 	quit()

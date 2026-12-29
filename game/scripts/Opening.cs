@@ -16,7 +16,7 @@ namespace ManiacMansionReimagined;
 
 public partial class Opening : Control
 {
-	public enum EntryPoint { Selection, Fence, Yard }
+	public enum EntryPoint { Selection, Fence, Yard, Hall }
 	[Export] public EntryPoint StartAt { get; set; }
 
 	private enum OpeningStage { Selection, Card, Video, Credits, Remake, IntroTitle, Briefing, Room }
@@ -105,6 +105,12 @@ public partial class Opening : Control
 			EnterFirstRoom();
 			FinishBriefing();
 			if (StartAt == EntryPoint.Yard) CrossGate();
+			if (StartAt == EntryPoint.Hall)
+			{
+				_entrance.SetFromInside(true);
+				RefreshYard();
+				MoveThrough(_hall, HallLanding, Orientation.Right);
+			}
 		}
 	}
 
@@ -409,6 +415,10 @@ public partial class Opening : Control
 
 	private void EnterFirstRoom()
 	{
+		_hall = GetNode<RoomView>("Hall");
+		_hallLayer = new HallLayer { Name = "HallLayer", Background = _hall.Texture };
+		_hall.AddChild(_hallLayer);
+		_hall.MoveChild(_hallLayer, 0);
 		_yard = GetNode<RoomView>("Yard");
 		_fence = GetNode<RoomView>("Fence");
 		_yard.Hide();
@@ -478,7 +488,7 @@ public partial class Opening : Control
 		_speech.Text = string.Format(TextFor("line"), TextFor(actor.Name.ToString()), text);
 		_speech.Show();
 		_lineTime = Math.Max(1.6, 0.8 + text.Length / 17.0);
-		actor.BeginDialogue(text);
+		if (_hallState.Holder is not int holder || actor != _party[holder]) actor.BeginDialogue(text);
 	}
 
 	private void Silence()
@@ -569,6 +579,7 @@ public partial class Opening : Control
 	{
 		_revision++;
 		_visuals.Refresh(YardDetails.Snapshot(_entrance));
+		RefreshHall();
 	}
 
 	private void CancelCommand()
@@ -578,7 +589,7 @@ public partial class Opening : Control
 		_playing = false;
 		_visuals?.Cancel();
 		Silence();
-		_party[_active].CancelPlayback();
+		if (_hallState.Holder != _active) _party[_active].CancelPlayback();
 	}
 
 	private void AdvanceCommand()
@@ -617,6 +628,17 @@ public partial class Opening : Control
 		_modal.Hide();
 		CancelCommand();
 		var actor = _party[_active];
+		if (_hall.Visible)
+		{
+			ChooseHall(target, verb);
+			return;
+		}
+		if (verb == "enter")
+		{
+			_exiting = true;
+			Approach(target.Feet, CrossThreshold);
+			return;
+		}
 		if (target.Id == EdProfile.Id)
 		{
 			long visit = _visit;
@@ -704,6 +726,8 @@ public partial class Opening : Control
 		_hover.ZIndex = 65;
 		_hover.Hide();
 		_fence.GuiInput += input => RoomInput(_fence, input);
+		_hall.GuiInput += input => RoomInput(_hall, input);
+		_hall.MouseExited += _hover.Hide;
 		_yard.GuiInput += input => RoomInput(_yard, input);
 		_fence.MouseExited += _hover.Hide;
 		_yard.MouseExited += _hover.Hide;
@@ -801,10 +825,13 @@ public partial class Opening : Control
 
 	private void ShowContext(Vector2 center)
 	{
-		var room = _fence.Visible ? _fence : _yard;
+		var room = CurrentRoom;
 		var hit = HitTest(room, center - room.Position, out _);
 		string[] verbs = hit is not { } target ? [] : target.Id == EdProfile.Id ? ["talk"]
-			: target.Id == "sign" ? ["read"] : _entrance.Choices(target.Id, _active).ToArray();
+			: room == _hall ? HallChoices(target.Id)
+			: target.Id == "sign" ? ["read"]
+			: target.Id == "door" && _entrance.DoorOpen ? ["enter", "close", "inspect"]
+			: _entrance.Choices(target.Id, _active).ToArray();
 		_wheelCenter = center;
 		ResetWheel();
 		int count = verbs.Length + 3;
@@ -873,6 +900,7 @@ public partial class Opening : Control
 		}
 		if (!room.Projection().TryMapClick(point.X, point.Y, out var x, out var y)) return null;
 		yardPoint = new Vector2(x, y);
+		if (room == _hall) return HallLayer.Hit(yardPoint.Value);
 		if (_visitPhase == VisitPhase.Waiting && _ed != null &&
 			new Rect2(EdDoor.X - 42, EdDoor.Y - 178, 84, 175).HasPoint(yardPoint.Value))
 			return new(EdProfile.Id, EdDoor, EdDoor + new Vector2(62, 0));
@@ -895,7 +923,7 @@ public partial class Opening : Control
 				}
 				if (!CanInteract) return false;
 				var point = MakeCanvasPositionLocal(touch.Position);
-				var room = _fence.Visible ? _fence : _yard;
+				var room = CurrentRoom;
 				if (!new Rect2(room.Position, room.Size).HasPoint(point)) return false;
 				_touchIndex = touch.Index;
 				_touchOrigin = point;
@@ -961,7 +989,18 @@ public partial class Opening : Control
 			room.AcceptEvent();
 			return;
 		}
-		if (click.ButtonIndex == MouseButton.Left && hit?.Id is "exit" or "back")
+		if (click.ButtonIndex == MouseButton.Left && room == _hall)
+		{
+			if (hit is { } item) Choose(item, HallDefault(item.Id));
+			else if (yardPoint is { } floor && room.IsGround(point))
+			{
+				CancelCommand();
+				WalkHall(floor.Clamp(new Vector2(80, 700), new Vector2(1456, 990)), null);
+			}
+		}
+		else if (click.ButtonIndex == MouseButton.Left && hit is { Id: "door" } door && _entrance.DoorOpen)
+			Choose(door, "enter");
+		else if (click.ButtonIndex == MouseButton.Left && hit?.Id is "exit" or "back")
 		{
 			CancelCommand();
 			_hover.Hide();
@@ -997,12 +1036,17 @@ public partial class Opening : Control
 	private void CrossGate()
 	{
 		_exiting = false;
-		var actor = _party[_active];
 		bool entering = _fence.Visible;
 		var room = entering ? _yard : _fence;
-		actor.Reparent(room.GetNode<Node2D>("Party"), false);
-		Place(actor, room, entering ? OpeningFence.YardFeet : OpeningFence.FenceFeet,
+		MoveThrough(room, entering ? OpeningFence.YardFeet : OpeningFence.FenceFeet,
 			entering ? Orientation.Left : Orientation.Right);
+	}
+
+	private void MoveThrough(RoomView room, Vector2 feet, Orientation facing)
+	{
+		var actor = _party[_active];
+		actor.Reparent(room.GetNode<Node2D>("Party"), false);
+		Place(actor, room, feet, facing);
 		Activate(_active);
 	}
 
@@ -1014,12 +1058,14 @@ public partial class Opening : Control
 		_hover.Hide();
 		_active = slot;
 		_fence.Visible = _fence.IsAncestorOf(_party[slot]);
-		if (_yard.Visible && _fence.Visible && _entrance.Mail.LetterInside)
+		_hall.Visible = _hall.IsAncestorOf(_party[slot]);
+		GetNode<AudioStreamPlayer>("Exterior").StreamPaused = _hall.Visible;
+		if (_yard.Visible && !_yard.IsAncestorOf(_party[slot]) && _entrance.Mail.LetterInside)
 		{
 			_entrance.Mail.LeaveGarden();
 			RefreshYard();
 		}
-		_yard.Visible = !_fence.Visible;
+		_yard.Visible = !_fence.Visible && !_hall.Visible;
 	}
 
 	private static Label Caption(Control parent, int y, int size)

@@ -9,6 +9,8 @@
 [ext_resource type="AudioStream" path="res://assets/Intro/intro_theme.ogg" id="7"]
 [ext_resource type="AudioStream" path="res://assets/Intro/doorbell.ogg" id="8"]
 
+[ext_resource type="Texture2D" path="res://assets/rooms/room_10.png" id="10"]
+
 [sub_resource type="Shader" id="Shader_door"]
 code = "shader_type canvas_item;
 
@@ -41,6 +43,21 @@ shader = SubResource("Shader_door")
 offset_right = 1900.0
 offset_bottom = 1024.0
 script = ExtResource("1")
+
+[node name="Hall" type="TextureRect" parent="."]
+visible = false
+offset_left = 182.0
+offset_right = 1718.0
+offset_bottom = 1024.0
+texture = ExtResource("10")
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("3")
+ActorScale = 0.72
+WalkRate = 1.1
+WalkableFrom = 0.67
+
+[node name="Party" type="Node2D" parent="Hall"]
 
 [node name="Yard" type="TextureRect" parent="."]
 offset_left = 40.0
