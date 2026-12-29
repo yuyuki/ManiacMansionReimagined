@@ -23,8 +23,8 @@ internal sealed class YardGesture
             skeleton.GetNodeOrNull<Bone2D>("Hip") is not { } hip ||
             !offset.IsFinite() || Mathf.IsZeroApprox(offset.X)) return null;
         foreach (var path in new[] { "Chest", "Chest/Head", "Chest/ArmR", "Chest/ArmR/ForearmR",
-            "Chest/ArmL", "ThighR", "ThighR/ShinR", "ThighR/KneeR", "ThighR/ShinR/FootR",
-            "ThighL", "ThighL/ShinL", "ThighL/KneeL", "ThighL/ShinL/FootL" })
+            "Chest/ArmL", "ThighR", "ThighR/ShinR", "ThighR/ShinR/FootR",
+            "ThighL", "ThighL/ShinL", "ThighL/ShinL/FootL" })
             if (hip.GetNodeOrNull<Bone2D>(path) == null) return null;
 
         var facing = offset.X < 0 ? Orientation.Left : Orientation.Right;
@@ -83,11 +83,15 @@ internal sealed class YardGesture
         float lean = Mathf.Lerp(.36f, 1.39f, crouch);
         var shoulder = _restHip + _chest.Position + _arm.Position.Rotated(lean);
         var delta = target - shoulder;
-        // Lower the pelvis just far enough for the hand. Keep both soles at their idle anchors.
-        float shift = Mathf.Clamp(delta.X - .65f * reach, -45, 95);
+        const float maxDrop = 370;
+        float reachSquared = Mathf.Pow(.98f * reach, 2);
+        // At full crouch, move the shoulder closer if the usual elbow bend puts the grip out of reach.
+        float vertical = Mathf.Max(0, delta.Y - maxDrop);
+        float horizontal = Mathf.Sqrt(Mathf.Max(0, reachSquared - vertical * vertical));
+        float shift = Mathf.Clamp(delta.X - Mathf.Min(.65f * reach, horizontal), -45, 95);
         float drop = Mathf.Max(crouch * 205, delta.Y -
-            Mathf.Sqrt(Mathf.Max(0, Mathf.Pow(.98f * reach, 2) - Mathf.Pow(delta.X - shift, 2))));
-        var pelvis = _restHip + weight * new Vector2(shift, Mathf.Min(drop, 370));
+            Mathf.Sqrt(Mathf.Max(0, reachSquared - Mathf.Pow(delta.X - shift, 2))));
+        var pelvis = _restHip + weight * new Vector2(shift, Mathf.Min(drop, maxDrop));
         // A sideways reach can otherwise straighten one leg past its full length.
         pelvis.Y = Mathf.Max(pelvis.Y, Mathf.Max(_left.MinHipY(pelvis.X), _right.MinHipY(pelvis.X)));
         _hip.Position = pelvis;
@@ -114,7 +118,8 @@ internal sealed class YardGesture
 
     private sealed class Leg
     {
-        private readonly Bone2D _thigh, _shin, _foot, _knee;
+        private readonly Bone2D _thigh, _shin, _foot;
+        private readonly Bone2D? _knee;
         private readonly Vector2 _ankle;
         private readonly float _sole;
 
@@ -123,7 +128,8 @@ internal sealed class YardGesture
             _thigh = hip.GetNode<Bone2D>("Thigh" + side);
             _shin = _thigh.GetNode<Bone2D>("Shin" + side);
             _foot = _shin.GetNode<Bone2D>("Foot" + side);
-            _knee = _thigh.GetNode<Bone2D>("Knee" + side);
+            // Only profiles with a separate knee overlay need its rotation.
+            _knee = _thigh.GetNodeOrNull<Bone2D>("Knee" + side);
             _ankle = hip.Position + _thigh.Transform * (_shin.Transform * _foot.Position);
             _sole = _thigh.Rotation + _shin.Rotation + _foot.Rotation;
         }
@@ -141,7 +147,7 @@ internal sealed class YardGesture
                 _shin.Position.Length(), _foot.Position.Length(), 1);
             _thigh.Rotation = upper;
             _shin.Rotation = bend;
-            _knee.Rotation = bend / 2;
+            if (_knee != null) _knee.Rotation = bend / 2;
             _foot.Rotation = _sole - upper - bend;
         }
     }
