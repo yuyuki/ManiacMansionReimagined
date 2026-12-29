@@ -10,6 +10,7 @@
 | Clôture (44) | [Panneau et trajet aller-retour](#exterieurs), inventaire, cohérence du jardin derrière les barreaux, [livraison](#ext-01) |
 | Jardin (1) | [Retour, tapis, clé, porte, boîte, fanion, buissons, sonnette et observations](#exterieurs), [livraison](#ext-01), [colis et timbres](#ext-02), [courrier](#ext-03), [Ed](#ext-04), [grille](#ext-05) |
 | Entrée du manoir (10) | [Porte et serrure partagées](#exterieurs), [HAL-01 à 04](#hall), [passage depuis le seuil](../Resources/Scripts/C/ObjectScripts.c#L455) et [retour](../Resources/Scripts/C/ObjectScripts.c#L2428) |
+| Cuisine (07) | [Cuisine jouable](#cuisine), porte du hall, inventaires individuels, [audit et scripts C](decors-interactions.md#piece-07) |
 | Escalier (12) → couloir (38) | [Premier passage et départ de l’horloge](#ext-01) |
 | Chambre d’Ed (26) et trajet vers le jardin | [Présence d’Ed et pièce active](#ext-01), [propriétaire du colis](#ext-02), [réaction et déplacement](#ext-04) |
 | Scènes de préparation et de réception du courrier | [Timbres](#ext-02), [enveloppe et destinataire](#ext-03) |
@@ -72,7 +73,7 @@ flowchart LR
 | HAL-01 | Après EXT-13 ou EXT-15, entrer par la porte ouverte. Sortir par la double porte à gauche. Seul le personnage actif change de pièce. La porte, la clé, les sacs et les positions persistent. Quitter la vue du jardin traite aussi EXT-03. |
 | HAL-02 | Lire l’heure locale, examiner les deux plantes, les vases, la tache, les portes, les marches et les deux statues. |
 | HAL-03 | Pousser ou tirer la statue gauche maintient la porte sans poignée ouverte. Changer de jeune conserve la pose. Relâcher ou marcher la ferme. Passage vers 08 à raccorder. |
-| HAL-04 | Cuisine et salon ouvrent et ferment. Passages vers 07, 03 et 11 différés. Aucun déclenchement anticipé de la cuisine ou de la livraison EXT-01. |
+| HAL-04 | La porte de la cuisine ouvre, ferme et mène à la scène 07; le seul jeune actif traverse. Salon et escalier restent limités au hall. Aucun déclenchement anticipé de la livraison EXT-01. |
 
 ```mermaid
 flowchart LR
@@ -90,6 +91,36 @@ Compiler puis lancer depuis la racine dans un PowerShell dédié. Ajouter `-- --
 $env:APPDATA = Join-Path $env:TEMP ("hall-test-" + [guid]::NewGuid())
 New-Item -ItemType Directory $env:APPDATA | Out-Null
 ./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --fixed-fps 30 --quit-after 14000 --script ../tests/Hall.gd
+```
+
+## Cuisine
+
+[Spec approuvée le 29/12/2026](specs/archives/2026-12-29-cuisine-07.md) · [Objets et scripts sources](decors-interactions.md#piece-07) · [Test Godot](../tests/Kitchen.gd).
+
+Un clic gauche sur la porte entre le hall et la cuisine fait avancer le jeune actif, ouvre la porte si nécessaire et le fait traverser. La roue permet aussi d’ouvrir sans traverser. La porte reste ouverte des deux côtés jusqu’à sa fermeture explicite.
+
+Le [calque de cuisine](../game/scripts/Rooms/KitchenLayer.cs) anime les battants à partir du décor 07. Le fond 1536 × 1024 montre les deux portes ouvertes. Le calque anime chaque battant depuis ses gonds et dessine séparément tous les objets ramassables, y compris la lampe et la tronçonneuse. Entre le seuil et le point d’arrivée, le personnage marche de profil à hauteur constante. Les coordonnées dépendent de ce cadrage. Les [dix icônes SVG](../game/assets/ui/kitchen.svg) sont dessinées à la main en deux rangées de cinq cases de 128 px. Les objets partagent ces dessins entre la scène et le sac.
+
+Dans le sac, cliquer sur la lampe ou la tronçonneuse ouvre ses actions. Pour la lampe, le micro-ondes et le robinet, **Utiliser** ouvre le sac du personnage actif. Choisir un objet lance la combinaison. Par exemple, choisir la lampe puis **Utiliser** et les piles. Échap ou un clic hors du sac annule. On peut toujours sélectionner l’objet avant la cible. Le four et la tronçonneuse conservent leurs répliques directes. Le réfrigérateur propose **Ouvrir** ou **Fermer** selon son état et **Examiner**. Le robinet utilise aussi **Ouvrir** et **Fermer**.
+
+Le four reste fermé et éteint comme dans le script C de l’objet 279. **Ouvrir** et **Allumer** déclenchent une réplique de refus. La roue ne propose ni **Fermer** ni **Éteindre**. Dans le réfrigérateur, les débris se ramassent et la trace rouge reste sur les étagères et le bac.
+
+Le micro-ondes distingue **Utiliser** avec un objet, **Allumer** et **Éteindre** conformément aux scripts C. Le bocal vide posé près de l’évier se ramasse puis se remplit avec le robinet ouvert. Le micro-ondes doit être ouvert pour placer l’enveloppe (code 2) et le bocal d’eau (code 4); une fois la porte fermée, **Allumer** lance un cycle de 4 s pour la combinaison 6. L’enveloppe ressort collante et le bocal d’eau est trop chaud pendant 60 s. Inventaires personnels et états de la cuisine sont sauvegardés. La porte de la salle à manger s’ouvre et se ferme, sans passage vers 37. Les scripts C font foi pour les mécaniques; Txt complète les formulations. Le hamster est différé, absent du remake.
+
+Les usages de « donner » vers un autre personnage (aliments, Pepsi) et les réactions liées aux destinataires sont en attente d’arbitrage: l’inventaire n’offre pas encore de choix de destinataire.
+
+```mermaid
+flowchart LR
+    H[Hall 10] <-->|Clic gauche, ouverture puis passage| K[Cuisine 07]
+    K -->|Porte vers 37 ouverte| D[Salle à manger 37, passage différé]
+```
+
+Lancer depuis la racine dans un PowerShell dédié. Le test écrit une sauvegarde dans un dossier isolé. Ajouter `-- --en` pour les textes anglais.
+
+```powershell
+$env:APPDATA = Join-Path $env:TEMP ("kitchen-test-" + [guid]::NewGuid())
+New-Item -ItemType Directory $env:APPDATA | Out-Null
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --fixed-fps 30 --quit-after 18000 --script ../tests/Kitchen.gd
 ```
 
 ## Événements et passages conditionnels

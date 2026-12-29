@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using Godot;
@@ -8,6 +9,7 @@ internal sealed class InventoryGrid
 {
     private const int Columns = 8, Rows = 3;
     private readonly TextureRect[] _icons = new TextureRect[Columns * Rows];
+    private readonly string?[] _items = new string?[Columns * Rows];
     private readonly Label _name;
     private readonly Texture2D _sheet = GD.Load<Texture2D>("res://assets/ui/inventory.svg");
 
@@ -40,6 +42,15 @@ internal sealed class InventoryGrid
             };
             slot.AddChild(icon);
             _icons[i] = icon;
+            int slotIndex = i;
+            slot.GuiInput += input =>
+            {
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } && _items[slotIndex] is { } item)
+                {
+                    ItemSelected?.Invoke(item);
+                    slot.AcceptEvent();
+                }
+            };
             slot.MouseEntered += () =>
             {
                 if (icon.Texture == null) return;
@@ -54,25 +65,35 @@ internal sealed class InventoryGrid
         }
     }
 
+    internal event Action<string>? ItemSelected;
+
     internal void Refresh(IEnumerable<string> items, Func<string, string> translate)
     {
         _name.Text = "";
         int index = 0;
         foreach (var item in items)
         {
+            _items[index] = item;
             int column = item switch
             {
                 "key" => 0, "parcel" => 1, "stamps" => 2, "letter" => 3,
-                _ => throw new ArgumentOutOfRangeException(nameof(item), item, "Missing inventory icon")
+                _ => -1
             };
             var icon = _icons[index++];
-            icon.Texture = new AtlasTexture { Atlas = _sheet, Region = new Rect2(column * 128, 0, 128, 128) };
-            icon.GetParent<Panel>().AccessibilityName = translate($"yard.{item}");
+            icon.Texture = column >= 0 ? new AtlasTexture { Atlas = _sheet, Region = new Rect2(column * 128, 0, 128, 128) } : KitchenArt.Icon(item);
+            var slot = icon.GetParent<Panel>();
+            slot.AccessibilityName = translate(item switch
+            {
+                "key" or "parcel" or "stamps" or "letter" => $"yard.{item}",
+                _ => $"kitchen.item.{item}"
+            });
         }
         for (; index < _icons.Length; index++)
         {
+            _items[index] = null;
             _icons[index].Texture = null;
-            _icons[index].GetParent<Panel>().AccessibilityName = "";
+            var slot = _icons[index].GetParent<Panel>();
+            slot.AccessibilityName = "";
         }
     }
 }

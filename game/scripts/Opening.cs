@@ -16,7 +16,7 @@ namespace ManiacMansionReimagined;
 
 public partial class Opening : Control
 {
-	public enum EntryPoint { Selection, Fence, Yard, Hall }
+	public enum EntryPoint { Selection, Fence, Yard, Hall, Kitchen }
 	[Export] public EntryPoint StartAt { get; set; }
 
 	private enum OpeningStage { Selection, Card, Video, Credits, Remake, IntroTitle, Briefing, Room }
@@ -66,6 +66,7 @@ public partial class Opening : Control
 	{
 		SetProcess(false);
 		ProcessPriority = 1; // Sort after CharacterView has moved the feet.
+		_english = OS.GetCmdlineUserArgs().Contains("--en");
 		_selection = GetNode<Control>("Selection");
 		_intro = GetNode<Control>("Intro");
 		_video = GetNode<VideoStreamPlayer>("Intro/Video");
@@ -102,7 +103,7 @@ public partial class Opening : Control
 			_team.AddRange(Cast[1..PartySize]);
 			_selection.Hide();
 			_stage = OpeningStage.Briefing;
-			EnterFirstRoom();
+			EnterFirstRoom(StartAt is EntryPoint.Yard or EntryPoint.Fence);
 			FinishBriefing();
 			if (StartAt == EntryPoint.Yard) CrossGate();
 			if (StartAt == EntryPoint.Hall)
@@ -110,6 +111,13 @@ public partial class Opening : Control
 				_entrance.SetFromInside(true);
 				RefreshYard();
 				MoveThrough(_hall, HallLanding, Orientation.Right);
+			}
+			if (StartAt == EntryPoint.Kitchen)
+			{
+				_entrance.SetFromInside(true);
+				_hallState = _hallState with { Kitchen = true };
+				RefreshYard();
+				MoveThrough(_kitchen, KitchenLanding, Orientation.Right);
 			}
 		}
 	}
@@ -413,12 +421,17 @@ public partial class Opening : Control
 			throw new InvalidOperationException($"Missing {facing} idle for {actor.Name}");
 	}
 
-	private void EnterFirstRoom()
+	private void EnterFirstRoom(bool outdoors = true)
 	{
 		_hall = GetNode<RoomView>("Hall");
 		_hallLayer = new HallLayer { Name = "HallLayer", Background = _hall.Texture };
 		_hall.AddChild(_hallLayer);
 		_hall.MoveChild(_hallLayer, 0);
+		_kitchen = GetNode<RoomView>("Kitchen");
+		_kitchenLayer = new KitchenLayer { Name = "KitchenLayer" };
+		_kitchen.AddChild(_kitchenLayer);
+		_kitchen.MoveChild(_kitchenLayer, 0);
+		_kitchen.Hide();
 		_yard = GetNode<RoomView>("Yard");
 		_fence = GetNode<RoomView>("Fence");
 		_yard.Hide();
@@ -429,7 +442,7 @@ public partial class Opening : Control
 		_fence.MoveChild(rail, 0);
 		var exterior = GetNode<AudioStreamPlayer>("Exterior");
 		exterior.Finished += () => exterior.Play();
-		exterior.Play();
+		if (outdoors) exterior.Play();
 		for (int i = 0; i < PartySize; i++)
 		{
 			var id = _team[i];
@@ -512,7 +525,7 @@ public partial class Opening : Control
 			Place(_party[i], _fence, Mark(i), Orientation.Front);
 		}
 		SetupInteractions();
-		Activate(0);
+		Activate(0, updateAmbience: false);
 	}
 
 	public override void _Process(double delta)
@@ -538,6 +551,7 @@ public partial class Opening : Control
 		}
 		if (_stage == OpeningStage.Room)
 		{
+			if (_kitchenState.Advance(delta)) RefreshKitchen();
 			if (!_interior.Visible) AdvanceCommand();
 			AdvanceEd(delta);
 		}
@@ -573,6 +587,8 @@ public partial class Opening : Control
 	private readonly YardEntrance _entrance = new();
 	private YardVisuals _visuals = null!;
 	private Action? _arrival;
+	private bool _waitingForDoor;
+	private float _exteriorPosition;
 	private bool _playing;
 
 	private void RefreshYard()
@@ -584,6 +600,7 @@ public partial class Opening : Control
 
 	private void CancelCommand()
 	{
+		_waitingForDoor = false;
 		_arrival = null;
 		_approachingEd = false;
 		_playing = false;
@@ -594,7 +611,9 @@ public partial class Opening : Control
 
 	private void AdvanceCommand()
 	{
-		if (_arrival == null || _party[_active].IsMoving) return;
+		if (_arrival == null || _party[_active].IsMoving || _modal.Visible) return;
+		if (_waitingForDoor && (!_hallLayer.KitchenReady || !_kitchenLayer.HallReady)) return;
+		_waitingForDoor = false;
 		var arrived = _arrival;
 		_arrival = null;
 		arrived();
@@ -628,6 +647,11 @@ public partial class Opening : Control
 		_modal.Hide();
 		CancelCommand();
 		var actor = _party[_active];
+			if (_kitchen.Visible)
+			{
+				ChooseKitchen(target, verb);
+				return;
+			}
 		if (_hall.Visible)
 		{
 			ChooseHall(target, verb);
@@ -728,12 +752,15 @@ public partial class Opening : Control
 		_fence.GuiInput += input => RoomInput(_fence, input);
 		_hall.GuiInput += input => RoomInput(_hall, input);
 		_hall.MouseExited += _hover.Hide;
+		_kitchen.GuiInput += input => RoomInput(_kitchen, input);
+		_kitchen.MouseExited += _hover.Hide;
 		_yard.GuiInput += input => RoomInput(_yard, input);
 		_fence.MouseExited += _hover.Hide;
 		_yard.MouseExited += _hover.Hide;
 
 		_modal = new Control { Name = "Modal", Size = Size, Visible = false, ZIndex = 100 };
 		AddChild(_modal);
+		_modal.Hidden += () => _pendingUse = null;
 		_modal.GuiInput += input =>
 		{
 			if (input is InputEventMouseButton { Pressed: true })
@@ -763,6 +790,7 @@ public partial class Opening : Control
 		itemName.Position = new Vector2(496, 14);
 		itemName.AddThemeColorOverride("font_color", new Color("ffcf16"));
 		_inventory = new InventoryGrid(_bag, itemName);
+		_inventory.ItemSelected += SelectItem;
 		_detach = MakeButton(_bag, "Detach", 30, 344, 320, 60, () =>
 		{
 			_entrance.Mail.Apply("detach", _active);
@@ -811,10 +839,19 @@ public partial class Opening : Control
 	private void ShowInventory()
 	{
 		_wheel.Hide();
-		_contents.Text = string.Format(TextFor("inventory.title"), TextFor(_team[_active]));
-		_inventory.Refresh(_entrance.Bag(_active), TextFor);
-		_detach.Visible = _entrance.Mail.CanDetach(_active);
-		_stamp.Visible = _entrance.Mail.CanStamp(_active);
+		var items = _entrance.Bag(_active).Concat(_kitchenState.Bag(_active));
+		if (_pendingUse is { } target)
+		{
+			var candidates = items.Where(id => id != target.Id).ToArray();
+			items = candidates;
+			_contents.Text = candidates.Length == 0 ? TextFor("inventory.noOtherItem")
+				: string.Format(TextFor("inventory.useWith"), TextFor($"kitchen.{target.Id}"));
+		}
+		else _contents.Text = string.Format(TextFor("inventory.title"), TextFor(_team[_active]));
+		_contents.AddThemeFontSizeOverride("font_size", _pendingUse.HasValue ? 26 : 34);
+		_inventory.Refresh(items, TextFor);
+		_detach.Visible = !_pendingUse.HasValue && !_kitchen.Visible && _entrance.Mail.CanDetach(_active);
+		_stamp.Visible = !_pendingUse.HasValue && !_kitchen.Visible && _entrance.Mail.CanStamp(_active);
 		_bag.Size = new Vector2(720, _detach.Visible || _stamp.Visible ? 424 : 354);
 		_bag.Position = (_modal.Size - _bag.Size) / 2;
 		_bag.Show();
@@ -829,6 +866,7 @@ public partial class Opening : Control
 		var hit = HitTest(room, center - room.Position, out _);
 		string[] verbs = hit is not { } target ? [] : target.Id == EdProfile.Id ? ["talk"]
 			: room == _hall ? HallChoices(target.Id)
+			: room == _kitchen ? KitchenChoices(target.Id)
 			: target.Id == "sign" ? ["read"]
 			: target.Id == "door" && _entrance.DoorOpen ? ["enter", "close", "inspect"]
 			: _entrance.Choices(target.Id, _active).ToArray();
@@ -901,6 +939,7 @@ public partial class Opening : Control
 		if (!room.Projection().TryMapClick(point.X, point.Y, out var x, out var y)) return null;
 		yardPoint = new Vector2(x, y);
 		if (room == _hall) return HallLayer.Hit(yardPoint.Value);
+		if (room == _kitchen) return KitchenLayer.Hit(yardPoint.Value, _kitchenState);
 		if (_visitPhase == VisitPhase.Waiting && _ed != null &&
 			new Rect2(EdDoor.X - 42, EdDoor.Y - 178, 84, 175).HasPoint(yardPoint.Value))
 			return new(EdProfile.Id, EdDoor, EdDoor + new Vector2(62, 0));
@@ -977,7 +1016,8 @@ public partial class Opening : Control
 			_hover.Visible = hit.HasValue;
 			if (hit is { } hovered)
 			{
-				_hover.Text = TextFor(room == _fence ? hovered.Id : $"yard.{hovered.Id}");
+				_hover.Text = room == _fence ? TextFor(hovered.Id)
+					: room == _kitchen ? TextFor($"kitchen.{hovered.Id}") : TextFor($"yard.{hovered.Id}");
 				_hover.Position = (room.Position + point - new Vector2(160, 68)).Clamp(Vector2.Zero, Size - _hover.Size);
 			}
 			return;
@@ -991,11 +1031,20 @@ public partial class Opening : Control
 		}
 		if (click.ButtonIndex == MouseButton.Left && room == _hall)
 		{
-			if (hit is { } item) Choose(item, HallDefault(item.Id));
+			if (hit is { } item) Choose(item, item.Id == "kitchen" ? "enter" : HallDefault(item.Id));
 			else if (yardPoint is { } floor && room.IsGround(point))
 			{
 				CancelCommand();
 				WalkHall(floor.Clamp(new Vector2(80, 700), new Vector2(1456, 990)), null);
+			}
+		}
+		else if (click.ButtonIndex == MouseButton.Left && room == _kitchen)
+		{
+			if (hit is { } item) Choose(item, item.Id == "kitchenDoor" ? "enter" : KitchenDefault(item.Id));
+			else if (yardPoint is { } floor && room.IsGround(point))
+			{
+				CancelCommand();
+				WalkKitchen(floor.Clamp(new Vector2(90, 690), new Vector2(1450, 980)), null);
 			}
 		}
 		else if (click.ButtonIndex == MouseButton.Left && hit is { Id: "door" } door && _entrance.DoorOpen)
@@ -1050,22 +1099,33 @@ public partial class Opening : Control
 		Activate(_active);
 	}
 
-	private void Activate(int slot)
+	private void Activate(int slot, bool updateAmbience = true)
 	{
 		if (!CanInteract) return;
 		if (_stage == OpeningStage.Room && (_arrival != null || _playing || _speaker != null))
 			CancelCommand();
 		_hover.Hide();
+		_selectedItem = null;
 		_active = slot;
 		_fence.Visible = _fence.IsAncestorOf(_party[slot]);
 		_hall.Visible = _hall.IsAncestorOf(_party[slot]);
-		GetNode<AudioStreamPlayer>("Exterior").StreamPaused = _hall.Visible;
+		_kitchen.Visible = _kitchen.IsAncestorOf(_party[slot]);
+		if (updateAmbience)
+		{
+			var exterior = GetNode<AudioStreamPlayer>("Exterior");
+			if (_hall.Visible || _kitchen.Visible)
+			{
+				if (exterior.Playing) _exteriorPosition = exterior.GetPlaybackPosition();
+				exterior.Stop();
+			}
+			else if (!exterior.Playing) exterior.Play(_exteriorPosition);
+		}
 		if (_yard.Visible && !_yard.IsAncestorOf(_party[slot]) && _entrance.Mail.LetterInside)
 		{
 			_entrance.Mail.LeaveGarden();
 			RefreshYard();
 		}
-		_yard.Visible = !_fence.Visible && !_hall.Visible;
+		_yard.Visible = !_fence.Visible && !_hall.Visible && !_kitchen.Visible;
 	}
 
 	private static Label Caption(Control parent, int y, int size)

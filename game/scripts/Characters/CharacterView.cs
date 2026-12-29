@@ -247,7 +247,8 @@ public partial class CharacterView : Node2D
 			var expression = previous?.Id is "speak" or "fear" or "surprise"
 				|| clip.Id is "speak" or "fear" or "surprise";
 			// A cross-fade between different silhouettes would show both rigs.
-			var depth = clip.Orientation is Orientation.Front or Orientation.Back
+			// A reparented rig may still show the previous room's depth silhouette.
+			var depth = previous == null || clip.Orientation is Orientation.Front or Orientation.Back
 				|| previous?.Orientation is Orientation.Front or Orientation.Back;
 			_player.Play(clip.ResourceName, expression || depth || _hops ? 0.0 : -1.0);
 			if (expression || depth || _hops) _player.Advance(0);

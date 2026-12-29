@@ -2,7 +2,7 @@
 
 [Capture en jeu](bernard-room.jpg) · [Vidéo de 10 s](bernard-profile.mp4) · [Détails du profil](bernard-profile-details.png) · [Ourlets](bernard-profile-ourlets.png) · [Spécification de fabrication](specs/2026-12-20-animation-personnages-2d.md)
 
-Dans Godot 4.8 .NET, ouvrir `game/project.godot`. F5 lance la [cuisine](../game/scenes/main.tscn). Cliquer à droite, puis à gauche du personnage. F6 sur la [démo](../game/assets/sprites/bernard/demo.tscn) montre le cycle automatique dans les deux sens.
+Dans Godot 4.8 .NET, ouvrir `game/project.godot`. F5 lance l’ouverture du jeu. Pour la [cuisine jouable](../game/scenes/rooms/room_07.tscn), lancer F6 sur la scène 07. Cliquer à droite, puis à gauche du personnage. F6 sur la [démo](../game/assets/sprites/bernard/demo.tscn) montre le cycle automatique dans les deux sens.
 
 ```mermaid
 flowchart LR
