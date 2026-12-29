@@ -37,7 +37,7 @@ public partial class Opening
         _menu.VisibilityChanged += () =>
         {
             if (_stage != OpeningStage.Room) return;
-            _yard.ProcessMode = _fence.ProcessMode = _menu.Visible ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
+            _hall.ProcessMode = _yard.ProcessMode = _fence.ProcessMode = _menu.Visible ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
         };
 
         _notice = Caption(this, 24, 28);
@@ -97,9 +97,9 @@ public partial class Opening
         GetTree().Quit();
     }
 
-    private sealed record PlayerState(string Id, bool Yard, float X, float Y, Orientation Facing = Orientation.Front);
+    private sealed record PlayerState(string Id, bool Yard, float X, float Y, Orientation Facing = Orientation.Front, bool Hall = false);
     private sealed record GameState(int Version, PlayerState[] Players, int Active, YardEntrance.State Yard,
-        MemoryEntry[] Conversations, bool EdWaiting, double VisitTime, bool SignWarning = false);
+        MemoryEntry[] Conversations, bool EdWaiting, double VisitTime, bool SignWarning = false, HallState? Hall = null);
 
     private const string SavePrefix = "opening-save-";
     private static string SaveDirectory => ProjectSettings.GlobalizePath("user://");
@@ -132,7 +132,7 @@ public partial class Opening
                 var state = ReadSave(file.FullName);
                 var player = state.Players[state.Active];
                 label += "   ·   " + TextFor(player.Id);
-                tooltip = TextFor(player.Yard ? "exit" : "yard.back") + "\n" + tooltip;
+                tooltip = TextFor(player.Hall ? "yard.hall" : player.Yard ? "exit" : "yard.back") + "\n" + tooltip;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
             {
@@ -163,9 +163,9 @@ public partial class Opening
             return;
         }
         var players = _party.Select((actor, i) => new PlayerState(_team[i], _yard.IsAncestorOf(actor),
-            actor.Position.X, actor.Position.Y, actor.Facing)).ToArray();
+            actor.Position.X, actor.Position.Y, actor.Facing, _hall.IsAncestorOf(actor))).ToArray();
         var state = new GameState(1, players, _active, _entrance.Snapshot(), _dialogues.Memory.Snapshot(),
-            _visitPhase == VisitPhase.Waiting, _visitTime, _signWarning);
+            _visitPhase == VisitPhase.Waiting, _visitTime, _signWarning, _hallState);
         try
         {
             var path = Path.Combine(SaveDirectory, $"{SavePrefix}{Guid.NewGuid():N}.json");
@@ -185,6 +185,8 @@ public partial class Opening
         if (state is not { Version: 1, Players.Length: PartySize, Active: >= 0 and < PartySize,
             Yard.Mail: not null, Yard.Strong: not null, Conversations: not null }
             || state.Players.Any(p => p == null || !Cast.Contains(p.Id) || !Enum.IsDefined(p.Facing))
+            || state.Players.Any(p => p.Yard && p.Hall)
+            || state.Hall?.Holder is int holder && (holder < 0 || holder >= PartySize || !state.Players[holder].Hall)
             || state.Players[0].Id != Cast[0] || state.Players.Select(p => p.Id).Distinct().Count() != PartySize)
             throw new JsonException();
         return state;
@@ -195,7 +197,7 @@ public partial class Opening
         try
         {
             var state = ReadSave(path);
-            if (state.Players.Any(p => !GetNode<Rooms.RoomView>(p.Yard ? "Yard" : "Fence")
+            if (state.Players.Any(p => !GetNode<Rooms.RoomView>(p.Hall ? "Hall" : p.Yard ? "Yard" : "Fence")
                 .Projection().TryMapClick(p.X, p.Y, out _, out _)))
                 throw new JsonException();
             ReplaceGame(state, NpcMemory.Restore(state.Conversations));
@@ -231,6 +233,7 @@ public partial class Opening
         _team.Clear();
         _team.AddRange(state.Players.Select(p => p.Id));
         _dialogues.RestoreGame(memory);
+        _hallState = state.Hall ?? new();
         _entrance.Restore(state.Yard, state.EdWaiting, state.VisitTime);
         _stage = OpeningStage.Briefing;
         EnterFirstRoom();
@@ -238,10 +241,12 @@ public partial class Opening
         for (int i = 0; i < PartySize; i++)
         {
             var p = state.Players[i];
-            if (p.Yard) _party[i].Reparent(_yard.GetNode<Node2D>("Party"), false);
-            Place(_party[i], p.Yard ? _yard : _fence, new(p.X, p.Y), p.Facing);
+            var room = p.Hall ? _hall : p.Yard ? _yard : _fence;
+            if (room != _fence) _party[i].Reparent(room.GetNode<Node2D>("Party"), false);
+            Place(_party[i], room, new(p.X, p.Y), p.Facing);
         }
         Activate(state.Active);
+        if (_hallState.Holder is int holder) HoldStatue(holder);
         if (state.EdWaiting)
         {
             SpawnEd(EdDoor);

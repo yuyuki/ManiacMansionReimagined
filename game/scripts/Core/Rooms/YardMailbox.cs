@@ -6,7 +6,7 @@ namespace ManiacMansionReimagined.Core.Rooms;
 /// <summary>Exterior events in seconds of game time. Only the controlled room blocks a delivery.</summary>
 internal sealed class YardMailbox
 {
-    internal const int Garden = 1, Bedroom = 26, Fence = 44;
+    internal const int Garden = 1, Hall = 10, Bedroom = 26, Fence = 44;
     internal const int Ed = -1;
     private double _clock;
     private double? _deliveryAt, _reactionAt;

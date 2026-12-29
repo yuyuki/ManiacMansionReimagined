@@ -9,7 +9,8 @@ Les 31 fonds fixes complètent les neuf images existantes de [game/assets/rooms]
 Dans Godot .NET 4.8, compiler le projet, ouvrir [scenes/rooms](../game/scenes/rooms/) puis lancer `room_NN.tscn` avec **F6**. Les numéros suivent le plan V2. **F5** conserve la sélection des personnages.
 
 - [01 · Jardin](../game/scenes/rooms/room_01.tscn) et [44 · Clôture](../game/scenes/rooms/room_44.tscn) héritent de `opening.tscn`. Les interactions sont disponibles immédiatement. Les touches 1, 2 et 3 sélectionnent Dave, Razor et Bernard. Au départ du jardin, Dave a franchi le portail et ses amis sont encore à la clôture. La clôture reprend le jardin et la palissade du jeu, le dessin V2 de la pièce 44 reste une référence.
-- Les 38 autres scènes héritent de `main.tscn`. Cliquer pour déplacer Bernard sur le décor. Le placement et la marche sont génériques, sans obstacles ni interactions propres à la pièce. Ajuster les paramètres de `RoomView` dans la scène héritée si nécessaire.
+- [10 · Hall](../game/scenes/rooms/room_10.tscn) lance Dave près de la double porte ouverte. Les autres restent à la clôture. Clic gauche pour franchir une porte ouverte, clic droit ou appui long pour choisir une action. [Parcours et interactions](interactions.md#hall).
+- Les 37 autres scènes héritent de `main.tscn`. Cliquer pour déplacer Bernard sur le décor. Le placement et la marche sont génériques, sans obstacles ni interactions propres à la pièce. Ajuster les paramètres de `RoomView` dans la scène héritée si nécessaire.
 
 Après ajout d’un décor, créer la scène du même numéro et vérifier depuis la racine du dépôt, après import et compilation.
 

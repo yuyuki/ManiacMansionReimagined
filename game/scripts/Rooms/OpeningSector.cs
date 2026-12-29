@@ -94,6 +94,17 @@ internal partial class OpeningSector : BaseButton
             return;
         }
 
+        if (_verb is "enter" or "leave" or "push" or "pull")
+        {
+            int side = _verb is "enter" or "push" ? 1 : -1;
+            if (_verb is "enter" or "leave")
+                DrawRect(new Rect2(-10, -14, 20, 28), Ivory, false, 2);
+            else DrawLine(new(14, -12), new(14, 12), Ivory, 3);
+            DrawLine(new(-12 * side, 0), new(9 * side, 0), Gold, 4);
+            DrawColoredPolygon([new(12 * side, 0), new(2 * side, -8), new(2 * side, 8)], Gold);
+            return;
+        }
+
         // Rows of four 64 px tiles in actions.svg.
         var (column, row) = _verb switch
         {
@@ -106,9 +117,9 @@ internal partial class OpeningSector : BaseButton
             "unlock" => (2, 1),
             "depositKey" => (3, 1),
             "lift" => (0, 2),
-            "raise" => (1, 2),
+            "raise" or "climb" => (1, 2),
             "lower" => (2, 2),
-            "part" => (3, 2),
+            "part" or "release" => (3, 2),
             "send" => (0, 3),
             "detach" => (1, 3),
             "turn" => (2, 3),
