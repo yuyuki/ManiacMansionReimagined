@@ -31,6 +31,14 @@ aria2c.exe `
 
 ## Changelog
 
+### 0.5.0
+
+- Merge pull request \#48 from yuyuki\:jardin_inMansion (13f63bb)
+- Merge pull request \#47 from yuyuki\:fix_key (f3c90df)
+- Merge pull request \#46 from yuyuki\:2026\-12\-24\-interactions\-cloture\-jardin (335bf99)
+- Merge pull request \#45 from yuyuki\:add_rooms (29d4959)
+- Merge pull request \#44 from yuyuki\/ManiacMansionReimagined\:automation\/changelog\-0\.4\.0 (51238dd)
+
 ### 0.4.0
 
 - Merge pull request \#43 from yuyuki\:update_load_menu (ce0bf33)
