@@ -20,7 +20,8 @@ internal readonly record struct YardDetails(string Id, Vector2 Contact, Vector2 
         if (new Rect2(906, 513, 25, 45).HasPoint(p))
             return new("bell", new(919, 536), new(864, 625));
         if (new Rect2(732, 428, 180, 182).HasPoint(p))
-            return new("door", new(806, 533), new(751, 625));
+            return yard.DoorOpen ? new("door", new(746, 533), new(801, 625))
+                : new("door", new(806, 533), new(751, 625));
         if (mail.Open && yard.InMailbox && new Rect2(79, 628, 18, 18).HasPoint(p))
             return new("key", new(88, 638), new(143, 715));
         if ((mail.FlagRaised ? new Rect2(55, 600, 19, 37) : new Rect2(37, 623, 34, 15)).HasPoint(p))
@@ -31,7 +32,10 @@ internal readonly record struct YardDetails(string Id, Vector2 Contact, Vector2 
             return new("mailbox", new(86, 633), new(141, 715));
         if (mail.ParcelVisible && new Rect2(81, 680, 66, 45).HasPoint(p))
             return new("parcel", new(112, 700), new(167, 708));
-        if (new Rect2(1045, 644, 58, 38).HasPoint(p))
+        // The hole and the raised bars are both interactive. Gesture anchors
+        // are always expressed at rest, before YardVisuals applies the shift.
+        if (new Rect2(1045, 644, 58, 38).HasPoint(p) ||
+            yard.VentOpen && new Rect2(1045, 625, 58, 23).HasPoint(p))
             return new("vent", new(1073, 663), new(1128, 705));
         if (new Rect2(549, 645, 83, 55).HasPoint(p))
             return new("shrubs", new(591, 670), new(536, 705));

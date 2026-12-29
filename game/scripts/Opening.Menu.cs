@@ -211,6 +211,8 @@ public partial class Opening
         Callable.From(() =>
         {
             var next = GD.Load<PackedScene>(SceneFilePath).Instantiate<Opening>();
+            // F6 shortcuts apply only to the initial launch, never to a reload.
+            next.StartAt = EntryPoint.Selection;
             next._english = _english;
             next._settings = _settings;
             var tree = GetTree();

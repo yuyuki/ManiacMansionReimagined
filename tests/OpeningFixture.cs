@@ -5,6 +5,92 @@ namespace ManiacMansionReimagined;
 // Included only by tests/Dialogue.targets. Simulate the missing interior stairs trigger.
 public partial class Opening
 {
+    // Let AdvanceEd select the controlled room while another youth stays behind.
+    // Keep Ed's separate visit out of the long pose checks after delivery.
+    private bool PrepareGardenDelay()
+    {
+        _entrance.Mail.FirstStairs();
+        AdvanceEd(305);
+        return !_entrance.Mail.ParcelVisible;
+    }
+
+    private bool PrepareFenceRetry()
+    {
+        AdvanceEd(5);
+        var mail = _entrance.Mail;
+        mail.Restore(mail.Snapshot() with { ReactionAt = null });
+        return mail.ParcelVisible;
+    }
+
+    private void PrepareExterior()
+    {
+        var mail = _entrance.Mail;
+        mail.PrepareLetter(_active, true, true, false);
+        _entrance.GiveStrength(_active);
+    }
+
+    private bool ApproachingProp() => _arrival != null;
+    private bool HandlingProp() => _playing;
+    private bool LetterSent() => _entrance.Mail.Sent;
+    private string BagItems() => string.Join(",", _entrance.Bag(_active));
+    private string LookDirection() => _party[_active].Facing.ToString();
+
+    private void PrepareTools() => _entrance.UseTools();
+
+    private void PrepareFromBelow()
+    {
+        _entrance.SetVentFromBelow(true);
+        RefreshYard();
+    }
+
+    private bool ExteriorAtRest() => !_playing && _arrival == null && !_party[_active].IsMoving;
+
+    private bool CheckLetterRequirements()
+    {
+        var yard = new YardEntrance();
+        bool Deposit(int actor) => yard.Contact("mailbox", "send", actor, true, false);
+        yard.Mail.Apply("open", 0);
+        if (Deposit(0)) return false;
+        yard.Mail.PrepareLetter(0, false, true, true);
+        if (Deposit(0)) return false;
+        yard.Mail.PrepareLetter(0, true, false, true);
+        if (Deposit(0)) return false;
+        yard.Mail.PrepareLetter(0, true, true, true);
+        if (Deposit(1)) return false;
+        yard.Mail.Apply("close", 0);
+        if (Deposit(0)) return false;
+        yard.Mail.Apply("open", 0);
+        if (!Deposit(0) || Deposit(0)) return false;
+        yard.Mail.Apply("close", 0);
+        yard.Mail.Apply("raise", 0);
+        yard.Mail.LeaveGarden();
+        yard.Mail.LeaveGarden();
+        yard.Mail.PrepareLetter(0, true, true, true);
+        return yard.Mail.Sent && !yard.Mail.LetterInside && yard.Mail.LetterOwner == null;
+    }
+
+    // Simulate the stair trigger and Ed's schedule independently of frame rate.
+    private string CheckExteriorClock()
+    {
+        var mail = new YardMailbox();
+        mail.FirstStairs();
+        if (mail.Advance(304, YardMailbox.Fence, true, false) != 0 || mail.ParcelVisible) return "early";
+        mail.FirstStairs();
+        if (mail.Advance(1, YardMailbox.Garden, true, false) != 0 || mail.ParcelVisible) return "garden";
+        if (mail.Advance(5, YardMailbox.Bedroom, true, false) != 0 || mail.ParcelVisible) return "bedroom";
+        if (mail.Advance(5, YardMailbox.Fence, false, false) != 0 || mail.ParcelVisible) return "absent";
+        if (mail.Advance(4, YardMailbox.Fence, true, false) != 0 || mail.ParcelVisible) return "retry";
+        if (mail.Advance(1, YardMailbox.Fence, true, false) != 1 || !mail.ParcelVisible) return "delivery";
+        if (mail.Advance(8, YardMailbox.Fence, true, true) != 0 || mail.EdEnRoute) return "busy";
+        if (mail.Advance(8, YardMailbox.Fence, false, false) != 0 || mail.EdEnRoute) return "away";
+        if (mail.Advance(8, YardMailbox.Fence, true, false) != 1 || !mail.EdEnRoute) return "reaction";
+        mail.EndVisit();
+        mail.FirstStairs();
+        if (mail.Advance(610, YardMailbox.Fence, true, false) != 0 || mail.EdEnRoute || !mail.ParcelVisible)
+            return "duplicate";
+        return "";
+    }
+
     private void PrepareDelivery()
     {
         _entrance.Mail.FirstStairs();

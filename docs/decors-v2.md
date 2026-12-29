@@ -4,6 +4,21 @@
 
 Les 31 fonds fixes complètent les neuf images existantes de [game/assets/rooms](../game/assets/rooms/). Les 40 repères du [plan V2](../Resources/Pictures/V2_Room_Map.png) ont désormais un PNG. Les variantes absentes du plan, les gros plans d’interface et les animations restent séparés. Aucune scène jouable modifiée.
 
+## Tester une pièce avec F6
+
+Dans Godot .NET 4.8, compiler le projet, ouvrir [scenes/rooms](../game/scenes/rooms/) puis lancer `room_NN.tscn` avec **F6**. Les numéros suivent le plan V2. **F5** conserve la sélection des personnages.
+
+- [01 · Jardin](../game/scenes/rooms/room_01.tscn) et [44 · Clôture](../game/scenes/rooms/room_44.tscn) héritent de `opening.tscn`. Les interactions sont disponibles immédiatement. Les touches 1, 2 et 3 sélectionnent Dave, Razor et Bernard. Au départ du jardin, Dave a franchi le portail et ses amis sont encore à la clôture. La clôture reprend le jardin et la palissade du jeu, le dessin V2 de la pièce 44 reste une référence.
+- Les 38 autres scènes héritent de `main.tscn`. Cliquer pour déplacer Bernard sur le décor. Le placement et la marche sont génériques, sans obstacles ni interactions propres à la pièce. Ajuster les paramètres de `RoomView` dans la scène héritée si nécessaire.
+
+Après ajout d’un décor, créer la scène du même numéro et vérifier depuis la racine du dépôt, après import et compilation.
+
+```powershell
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --script ../tests/RoomScenes.gd
+```
+
+Le contrôle ouvre chaque scène, vérifie le lieu et le groupe à l’extérieur ou le décor et la marche ailleurs, puis revient à la sélection. Résultat attendu pour le plan actuel — `OK rooms: 40 + F5`.
+
 ## Inventaire et raccords
 
 Les numéros suivent [RoomScripts.c](../Resources/Scripts/C/RoomScripts.c). Les lectures, actions et destinations proviennent de [ObjectScripts.c](../Resources/Scripts/C/ObjectScripts.c) et des [scripts globaux](../Resources/Scripts/C/Scripts.c). La colonne Txt indique la scène analogue dans les [variantes textuelles](../Resources/Scripts/Txt/), avec une numérotation propre. Les coordonnées sont données en pixels depuis le coin supérieur gauche du plan. Hauteur commune de 128 px.

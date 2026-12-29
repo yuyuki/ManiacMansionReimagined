@@ -4,13 +4,13 @@
 |---|---|
 | Source | Demande directe du 24/12/2026 via Bob, avancer scène par scène après l’intro et créer chaque animation manquante au besoin |
 | Complément | Toutes les interactions et animations des deux extérieurs, boîte aux lettres comprise |
-| Statut | Périmètre extérieur approuvé · Sol pour le jeu, GPT‑6.3 Astra pour les animations et leur revue |
+| Statut | Implémentation extérieure achevée le 29/12/2026 · Validation utilisateur à venir · Sol pour le jeu, GPT‑6.3 Astra pour les animations et leur revue |
 | Approuvé par | Utilisateur via Bob, 24/12/2026, « je valide » |
 | Suivi demandé | « comment comptes-tu faire pour ne pas oublier ce genre d'interaction temporel : "Le colis arrive plus tard, quand le jardin est vide et qu’Ed est dans sa chambre." ? » |
 
 ## Contexte
 
-[Ouverture](2026-12-23-ouverture.md) et [contrôles existants](../../tests/Opening.md) couvrent déjà la clôture, le panneau et l’aller. Dans [Opening.cs](../../game/scripts/Opening.cs), Lire appelle la parole dans l’orientation courante. Au jardin, seul le sol répond. Les [sources locales](../../Resources/Scripts/C/ObjectScripts.c) identifient le retour 240, le paillasson 21, la clé 22 et la porte 28. Les actions d’ouverture et d’utilisation de la clé conservent son propriétaire. Le lot reprend cette règle.
+[Ouverture](2026-12-23-ouverture.md) et [contrôles existants](../../../tests/Opening.md) couvrent déjà la clôture, le panneau et l’aller. Dans [Opening.cs](../../../game/scripts/Opening.cs), Lire appelle la parole dans l’orientation courante. Au jardin, seul le sol répond. Les [sources locales](../../../Resources/Scripts/C/ObjectScripts.c) identifient le retour 240, le paillasson 21, la clé 22 et la porte 28. Les actions d’ouverture et d’utilisation de la clé conservent son propriétaire. Le lot reprend cette règle.
 
 ## 1. Fonctionnement proposé
 
@@ -60,17 +60,17 @@ Le trio peut se laisser la clé dans la boîte. Les manipulations restent facult
 
 ## 3. Éléments à préserver
 
-Trio, sélection 1–3, inventaires individuels, positions des autres, échelles et vitesses par pièce, ambiance continue, cuisine F6 et sources intactes. [Contrat animation](../architecture.md#contrat-commun-des-animations) et [journal](archives/2026-12-22-animations-01-architecture.md#point-dentrée-pour-reprise-des-six-specs) applicables. Portée proposée pour Astra limitée aux besoins de ce lot, avec vérification des prérequis par personnage.
+Trio, sélection 1–3, inventaires individuels, positions des autres, échelles et vitesses par pièce, ambiance continue, cuisine F6 et sources intactes. [Contrat animation](../../architecture.md#contrat-commun-des-animations) et [journal](2026-12-22-animations-01-architecture.md#point-dentrée-pour-reprise-des-six-specs) applicables. Portée proposée pour Astra limitée aux besoins de ce lot, avec vérification des prérequis par personnage.
 
 ## Périmètre approuvé et dépendances
 
-État partagé durant la partie. Sur [le jardin](../../game/assets/rooms/room_01.png), boîte et fanion abaissé à gauche, colis distinct au sol, grille visible à droite de l’escalier, double porte et paillasson peints au palier (x ≈ 820, y ≈ 620). La [scène](../../game/scenes/opening.tscn) réserve la marche au bas de l’image. Prévoir un trajet depuis la pelouse vers la boîte, les massifs et le pied de l’escalier, puis jusqu’au palier, avec calques locaux pour les états. Contrôler les occultations aux sept tailles. Les éléments du jardin vus derrière la clôture restent en arrière-plan.
+État partagé durant la partie. Sur [le jardin](../../../game/assets/rooms/room_01.png), boîte et fanion abaissé à gauche, colis distinct au sol, grille visible à droite de l’escalier, double porte et paillasson peints au palier (x ≈ 820, y ≈ 620). La [scène](../../../game/scenes/opening.tscn) réserve la marche au bas de l’image. Prévoir un trajet depuis la pelouse vers la boîte, les massifs et le pied de l’escalier, puis jusqu’au palier, avec calques locaux pour les états. Contrôler les occultations aux sept tailles. Les éléments du jardin vus derrière la clôture restent en arrière-plan.
 
-**Ressources et suites.** Les [fiches d’objets](../../Resources/Scripts/C/ObjectScripts.c) répertorient aussi courrier, timbres, pellicule, contrat, tombes et sonnette. L’image livrée permet de distinguer le colis. L’emplacement de la sonnette demande un ajout graphique. Tombes et autres documents demandent un contexte ou un autre cadrage. Les [scripts texte](../../Resources/Scripts/Txt/room1.txt) abordent déjà l’introduction dans leur première pièce. Le lot extérieur couvre les états et effets du journal avec prérequis préparés. Les lots suivants fournissent les pièces intérieures, leurs cinématiques et le raccord en partie réelle. Conserver les états de la porte, de la clé, de la boîte, du fanion, du colis et de la grille entre deux visites.
+**Ressources et suites.** Les [fiches d’objets](../../../Resources/Scripts/C/ObjectScripts.c) répertorient aussi courrier, timbres, pellicule, contrat, tombes et sonnette. L’image livrée permet de distinguer le colis. L’emplacement de la sonnette demande un ajout graphique. Tombes et autres documents demandent un contexte ou un autre cadrage. Les [scripts texte](../../../Resources/Scripts/Txt/room1.txt) abordent déjà l’introduction dans leur première pièce. Le lot extérieur couvre les états et effets du journal avec prérequis préparés. Les lots suivants fournissent les pièces intérieures, leurs cinématiques et le raccord en partie réelle. Conserver les états de la porte, de la clé, de la boîte, du fanion, du colis et de la grille entre deux visites.
 
 **Correction documentaire transmise par Bob.** « Jardin vide » désigne ici la pièce active. Un jeune resté sur place pendant que le joueur en dirige un autre ailleurs permet de vérifier cette distinction. Le contrôle E couvre la grille au repos. Son état conditionnel et les actions supplémentaires sur le colis relèvent du journal ci-dessous.
 
-**Calques.** `Fence` et `Yard` partagent la texture. [OpeningFence.cs](../../game/scripts/Rooms/OpeningFence.cs) superpose barreaux, poteaux éclairés et panneau. Reconstituer localement la pelouse derrière le colis peint et le fond sous le fanion abaissé. Utiliser les mêmes calques d’état sur les deux vues, sous la teinte et les barreaux de la clôture. Vérifier l’absence de doublon à chaque changement de lieu. Seules les cibles au premier plan reçoivent les clics.
+**Calques.** `Fence` et `Yard` partagent la texture. [OpeningFence.cs](../../../game/scripts/Rooms/OpeningFence.cs) superpose barreaux, poteaux éclairés et panneau. Reconstituer localement la pelouse derrière le colis peint et le fond sous le fanion abaissé. Utiliser les mêmes calques d’état sur les deux vues, sous la teinte et les barreaux de la clôture. Vérifier l’absence de doublon à chaque changement de lieu. Seules les cibles au premier plan reçoivent les clics.
 
 ### Journal des événements différés
 
@@ -78,7 +78,7 @@ Accord du 24/12 transmis par Bob sur les interactions extérieures et les animat
 
 | Identifiant et événement | Condition à tracer | Effet | Contrôle du lot extérieur | Raccord à vérifier | Preuve sur état préparé | Preuve en parcours réel |
 |---|---|---|---|---|---|---|
-| EXT-01 · Livraison | Pièce active et présence d’Ed | Une livraison persistante par événement | Distinguer jardin actif, chambre d’Ed active, Ed absent et jeune resté au jardin. Horloge simulée, aucune livraison avant échéance ou si une condition bloque. Au réessai autorisé, une livraison qui persiste au retour, aucun doublon aux rappels suivants | Gestion des lieux et présence des personnages · [escalier](../../Resources/Scripts/C/ObjectScripts.c#L2723) · [événement différé](../../Resources/Scripts/C/Scripts.c#L4576) | À exécuter | À exécuter |
+| EXT-01 · Livraison | Pièce active et présence d’Ed | Une livraison persistante par événement | Distinguer jardin actif, chambre d’Ed active, Ed absent et jeune resté au jardin. Horloge simulée, aucune livraison avant échéance ou si une condition bloque. Au réessai autorisé, une livraison qui persiste au retour, aucun doublon aux rappels suivants | Gestion des lieux et présence des personnages · [escalier](../../../Resources/Scripts/C/ObjectScripts.c#L2723) · [événement différé](../../../Resources/Scripts/C/Scripts.c#L4576) | À exécuter | À exécuter |
 | EXT-02 · Colis et timbres | Disponibilité et propriétaire | Prise unique de chaque objet | Vérifier le nombre d’exemplaires après nouvelle commande et retour sur place | Inventaires et événements de livraison | À exécuter | À exécuter |
 | EXT-03 · Courrier | Disponibilité du courrier et conditions d’envoi | Un envoi par courrier | Vérifier refus, succès et répétition avec états préparés | Producteurs et destinataires du courrier | À exécuter | À exécuter |
 | EXT-04 · Réaction d’Ed | Événement reçu et disponibilité du personnage | Une réaction par événement reçu | Vérifier la réaction différée et le rappel tardif | Scène d’Ed et gestion des occupations | À exécuter | À exécuter |
@@ -103,7 +103,7 @@ Accord du 24/12 transmis par Bob sur les interactions extérieures et les animat
 
 ## Organisation — flux local
 
-R2D2 lit `docs/specs/2026-12-24-interactions-cloture-jardin.md` et l’accord daté avant chaque tâche. R2D2 utilise Sol pour le jeu. James relit chaque diff. R2D2 et James utilisent exclusivement GPT‑6.3 Astra pour réaliser et relire les animations selon la [spec d’ouverture](2026-12-23-ouverture.md).
+R2D2 lit `docs/specs/archives/2026-12-24-interactions-cloture-jardin.md` et l’accord daté avant chaque tâche. R2D2 utilise Sol pour le jeu. James relit chaque diff. R2D2 et James utilisent exclusivement GPT‑6.3 Astra pour réaliser et relire les animations selon la [spec d’ouverture](2026-12-23-ouverture.md).
 
 | Ordre | Responsable et fichiers | Tests à préparer |
 |---|---|---|
@@ -126,5 +126,28 @@ R2D2 lit `docs/specs/2026-12-24-interactions-cloture-jardin.md` et l’accord da
 Si un profil change, exécuter `python tools/sprite/check.py dave` en remplaçant `dave` par chaque identifiant modifié. Attendre le code 0, puis F6 sur `game/assets/sprites/<id>/demo.tscn` pour deux cycles par sens. Vérifier la tête de Razor au miroir, les pieds en appui et le volume des genoux au passage.
 
 ### Reprise
+
+29/12/2026 · Reprise demandée via Bob, périmètre du 24/12. Sol et Astra. Consulter [parcours et commandes](../../../tests/Opening.md) et [contacts des sept jeunes](../../../tests/YardAnimation.md). Les identifiants du dépôt et les secteurs globaux Changer de jeune et Options suivent l’ouverture actuelle. Lire et Inventaire sont les deux commandes propres au panneau. Le coin relevé donne accès au sac et aux commandes globales.
+
+| Lot | Préparation et raccord |
+|---|---|
+| A–C | Orientation à la lecture et à l’examen, approche du battant selon son état, choix avant et après le contact, reprise avec un autre jeune, traduction des secteurs. Couverture dans `Opening.gd --exterior`. |
+| D–E | Parcours à trois, boîte et fanion, retour par la clôture, observations et commandes avec `--actor=<id>`, `--skip` en anglais. Contacts via `--gestures`. |
+| EXT-01, EXT-04 | `YardMailbox`, horloge dans `CheckExteriorClock` dans `OpeningFixture.cs`. Escalier, jardin, chambre, absence, occupation, rappels et unicité. Visite réelle sur état préparé via `--yard --ed --skip --delivery`. Reprendre aux escaliers et dans la chambre. |
+| EXT-02 | `PrepareExterior` simule la livraison et suspend la réaction programmée pendant l’examen. Vérifier prise, détachement, propriétaire et persistance. Reprendre au déclencheur intérieur. |
+| EXT-03 | `CheckLetterRequirements` et sac préparé. Refus, timbrage, dépôt, départ et envoi unique. Reprendre chez les producteurs et destinataires du courrier. |
+| EXT-05 | `GiveStrength`, `UseTools` et `SetVentFromBelow`. Cliquer au centre peint à y=663 puis à y=640 quand la grille est levée. L’ouverture reste accessible au clic. Reprendre dans la pièce inférieure et lors de l’acquisition des capacités. |
+
+Revue du 29/12 · Le parcours D transfère la clé avant le premier déverrouillage et vérifie le refus de l’ancien porteur. Pour A, ajouter `--full-briefing` pour laisser finir les répliques. Pour C, le parcours interrompt aussi l’approche et retire temporairement un os requis pour simuler un geste indisponible. EXT-01 passe par `AdvanceEd` en jardin actif puis à la clôture avec un jeune resté au jardin. La simulation isolée de `YardMailbox` couvre les blocages supplémentaires et les rappels d’EXT-04.
+
+**Revues du 29/12/2026.** Avis favorable de James après correction du suivi de la grille et du second contact (Astra), de la roue du panneau et du transfert de clé avant déverrouillage (Sol). La seconde lecture statique des scénarios lève les réserves sur le critère C et EXT-01 en état préparé. Lors du refus simulé en C, relever les éventuels avertissements d’`AnimationPlayer` pendant le renommage temporaire de `KneeR`.
+
+**Gestes de profil.** Les [dessins de référence](../../../tools/sprite/README.md#poses-utiles) servent à comparer les silhouettes. La reconstruction utilise le profil JSON, `parts.png` et les fichiers de variantes référencés par `variants.file`. Le [geste calculé](../../../game/scripts/Animations/YardGesture.cs) adapte les appuis et la portée aux pièces existantes. Vérifier les deux orientations, les accessoires asymétriques et les contacts à l’image avec les sept jeunes.
+
+Compilations locales Debug du 29/12 avec `tests/Dialogue.targets` et standard réussies, zéro erreur et zéro avertissement. Tests et import Godot, captures, contrôle visuel et parcours réels à exécuter par l’utilisateur. Compléter les deux colonnes du journal séparément selon les résultats datés reçus.
+
+[Registre et raccords par scène](../../interactions.md) · [États préparés](../../../tests/OpeningFixture.cs) · [Contrôle des gestes](../../../tests/YardAnimation.gd).
+
+### Historique de l’accord
 
 24/12/2026 · Accord humain recueilli par Bob. Implémentation locale des étapes 1–6 partiellement présente; couverture de contrôle incomplète. Première suite : compléter la préparation des transferts et des événements EXT, puis transmettre les commandes à l’utilisateur. Parcours, build/import, revue et contrôles visuels restent à consigner selon leurs résultats réels.

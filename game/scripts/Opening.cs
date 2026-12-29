@@ -16,6 +16,9 @@ namespace ManiacMansionReimagined;
 
 public partial class Opening : Control
 {
+	public enum EntryPoint { Selection, Fence, Yard }
+	[Export] public EntryPoint StartAt { get; set; }
+
 	private enum OpeningStage { Selection, Card, Video, Credits, Remake, IntroTitle, Briefing, Room }
 	private static readonly string[] Credits = ["production", "design", "programming", "art", "sound", "music"];
 	private Tween? _scroll;
@@ -94,6 +97,15 @@ public partial class Opening : Control
 		ShowSelection();
 		_interior = GetNode<TextureRect>("EdInterior");
 		SetupMenu();
+		if (StartAt != EntryPoint.Selection)
+		{
+			_team.AddRange(Cast[1..PartySize]);
+			_selection.Hide();
+			_stage = OpeningStage.Briefing;
+			EnterFirstRoom();
+			FinishBriefing();
+			if (StartAt == EntryPoint.Yard) CrossGate();
+		}
 	}
 
 	public override void _ExitTree()
@@ -619,6 +631,7 @@ public partial class Opening : Control
 		}
 		if (target.Id == "sign")
 		{
+			FaceTarget(actor, target.Contact.X);
 			Say(actor, TextFor("sign.warning").Replace('|', ' '));
 			return;
 		}
@@ -631,11 +644,21 @@ public partial class Opening : Control
 				"parcel" => _entrance.Mail.Scribble ? $"scribble.{_team[_active]}" : "label",
 				_ => $"{target.Id}.look"
 			};
+			var projection = _yard.Projection();
+			var focus = target.Id == "vent" && _entrance.VentOpen
+				? target.Contact + YardLayer.VentShift(1) : target.Contact;
+			FaceTarget(actor, projection.Left + focus.X * projection.Scale);
 			Say(actor, TextFor($"yard.{key}"));
-			_visuals.Look(actor, target.Contact);
+			_visuals.Look(actor, focus);
 			return;
 		}
 		Approach(target.Feet, () => Perform(target, verb));
+	}
+
+	private static void FaceTarget(CharacterView actor, float x)
+	{
+		if (Mathf.Abs(actor.Position.X - x) > 0.1f)
+			Face(actor, actor.Position.X < x ? Orientation.Right : Orientation.Left);
 	}
 
 	private void Perform(YardDetails target, string verb)
@@ -667,7 +690,7 @@ public partial class Opening : Control
 			};
 			if (line != null) Say(actor, TextFor($"yard.{line}"));
 		}
-		_playing = _visuals.TryPlay(actor, verb, target.Contact, Contact, Finished);
+		_playing = _visuals.TryPlay(actor, target.Id, verb, target.Contact, Contact, Finished);
 		if (!_playing) Say(actor, TextFor("yard.unavailable"));
 	}
 
@@ -933,7 +956,7 @@ public partial class Opening : Control
 		}
 		if (input is not InputEventMouseButton { Pressed: true } click) return;
 		// The first press may have already switched rooms under the pointer.
-		if (click.ButtonIndex == MouseButton.Left && click.DoubleClick)
+		if (click.DoubleClick)
 		{
 			room.AcceptEvent();
 			return;

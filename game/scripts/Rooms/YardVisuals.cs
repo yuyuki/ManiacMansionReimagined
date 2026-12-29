@@ -76,44 +76,49 @@ internal sealed class YardVisuals
         _head = null;
     }
 
-    public bool TryPlay(CharacterView actor, string verb, Vector2 contact, Action onContact, Action onFinished)
+    public bool TryPlay(CharacterView actor, string target, string verb, Vector2 contact, Action onContact, Action onFinished)
     {
         if (_motion != null || _speaker != null || !actor.IsInsideTree() ||
             verb is not ("lift" or "take" or "unlock" or "open" or "close" or "depositKey" or
                 "raise" or "lower" or "turn" or "part" or "tap" or "ring" or "send" or "detach"))
             return false;
-        Vector2 offset = actor.GetParent<Node2D>().ToLocal(_yard.ToGlobal(contact)) - actor.Position;
+        Vector2 Grip(float phase)
+        {
+            float opening = verb == "close" ? 1 - phase : phase;
+            float pulse = Mathf.Sin(phase * Mathf.Pi);
+            return (target, verb) switch
+            {
+                ("mat", "lift") => YardLayer.MatPoint(new(761, 622), phase),
+                ("mailbox", "open" or "close") => YardLayer.Flap(opening) * new Vector2(9, -23),
+                ("door", _) => YardLayer.Handle(opening),
+                ("vent", "open" or "close") => contact + YardLayer.VentShift(opening),
+                ("vent", "tap") => contact + new Vector2(8 * pulse, 0)
+                    + YardLayer.VentShift(_yard.Before.VentOpen ? 1 : 0),
+                ("shrubs", _) => contact + YardLayer.LeavesShift(contact, phase),
+                ("parcel", "detach") => new Vector2(122, 690) + new Vector2(8, -9) * phase,
+                ("parcel", "turn") => contact + new Vector2(9 * pulse, -6 * pulse),
+                (_, "take") => contact + new Vector2(8, -9) * phase,
+                _ => contact
+            };
+        }
+        _yard.Before = _fence.Before = _state;
+        Vector2 offset = actor.GetParent<Node2D>().ToLocal(_yard.ToGlobal(Grip(0))) - actor.Position;
         if (YardGesture.Begin(actor, offset) is not { } gesture) return false;
         _gesture = gesture;
         _yard.Verb = _fence.Verb = verb;
         _yard.Contact = _fence.Contact = contact;
-        _yard.Before = _fence.Before = _state;
+        _yard.Target = _fence.Target = target;
         var motion = _motion = actor.CreateTween();
-        void PoseMat(float weight, float phase)
-        {
-            var grip = YardLayer.MatPoint(contact, phase);
-            gesture.FollowPoint(weight, _yard.ToGlobal(grip));
-        }
         void Reach(float weight)
         {
-            if (verb == "lift" && _yard.Phase >= 0) PoseMat(weight, _yard.Phase);
-            else gesture.Pose(weight, Vector2.Zero);
+            if (_motion == motion)
+                gesture.FollowPoint(weight, _yard.ToGlobal(Grip(Mathf.Max(0, _yard.Phase))));
         }
         void Follow(float phase)
         {
             if (_motion != motion) return;
             _yard.Phase = _fence.Phase = phase;
-            var offset = verb switch
-            {
-                "tap" => new Vector2(-9 * Mathf.Sin(phase * Mathf.Pi), 0),
-                "part" => new Vector2(13, 0) * Mathf.Sin(phase * Mathf.Pi),
-                "take" or "detach" => new Vector2(-8, -9) * phase,
-                "open" or "unlock" => new Vector2(6, contact.X < 120 ? 12 : 0) * phase,
-                "close" => new Vector2(-8, 0) * phase,
-                _ => Vector2.Zero
-            };
-            if (verb == "lift") PoseMat(1, phase);
-            else gesture.Pose(1, offset);
+            Reach(1);
             Redraw();
         }
         motion.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
@@ -124,7 +129,7 @@ internal sealed class YardVisuals
             Follow(0);
             onContact();
         }));
-        double duration = verb switch { "tap" => .19, "lift" => .52, _ => .31 };
+        double duration = verb switch { "tap" => .24, "lift" or "turn" or "part" => .52, _ => .38 };
         motion.TweenMethod(Callable.From<float>(Follow), 0f, 1f, duration);
         motion.TweenMethod(Callable.From<float>(Reach), 1f, 0f, .36);
         motion.TweenCallback(Callable.From(() =>
@@ -145,6 +150,7 @@ internal sealed class YardVisuals
         _gesture = null;
         EndLook();
         _yard.Verb = _fence.Verb = "";
+        _yard.Target = _fence.Target = "";
         _yard.Phase = _fence.Phase = -1;
         Redraw();
     }
