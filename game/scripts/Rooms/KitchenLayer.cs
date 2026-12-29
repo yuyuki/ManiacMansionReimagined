@@ -27,18 +27,16 @@ internal partial class KitchenLayer : Node2D
             if (state.IsAvailable("pepsi") && new Rect2(1199, 374, 50, 85).HasPoint(point))
                 return new("pepsi", new(1224, 412), new(1112, 685));
         }
+        if (state.MicrowaveOpen && state.HamsterInMicrowave && new Rect2(345, 283, 86, 56).HasPoint(point))
+            return new(state.Exploded ? "remains" : "hamster", new(388, 310), new(396, 701));
         if (state.IsAvailable("flashlight") && new Rect2(224, 413, 90, 45).HasPoint(point))
             return new("flashlight", new(270, 436), new(294, 709));
         if (state.IsAvailable("batteries") && new Rect2(487, 421, 62, 38).HasPoint(point))
             return new("batteries", new(518, 434), new(515, 709));
-        if (state.IsAvailable("envelope") && new Rect2(611, 435, 95, 25).HasPoint(point))
-            return new("envelope", new(661, 438), new(693, 710));
         if (state.MicrowaveOpen && state.EnvelopeInMicrowave && new Rect2(344, 287, 67, 52).HasPoint(point))
             return new("envelope", new(388, 305), new(396, 701));
         if (state.MicrowaveOpen && state.WaterJarInMicrowave && new Rect2(411, 283, 37, 56).HasPoint(point))
             return new("jar", new(422, 310), new(396, 701));
-        if (state.IsAvailable("jar") && new Rect2(973, 393, 54, 53).HasPoint(point))
-            return new("jar", new(1000, 420), new(1018, 710));
         if (state.IsAvailable("chainsaw") && (new Rect2(598, 276, 96, 75).HasPoint(point) ||
             new Rect2(631, 351, 30, 55).HasPoint(point)))
             return new("chainsaw", new(646, 340), new(689, 700));
@@ -117,8 +115,6 @@ internal partial class KitchenLayer : Node2D
             ContactShadow(517, 453, 28);
             Item("batteries", new(488, 421, 58, 38));
         }
-        if (_state.IsAvailable("envelope")) CounterEnvelope();
-        if (_state.IsAvailable("jar")) Item("jar", new(974, 389, 52, 61));
         if (_state.FaucetOn) Water();
     }
 
@@ -130,28 +126,17 @@ internal partial class KitchenLayer : Node2D
         DrawSetTransform(Vector2.Zero);
     }
 
-    private void CounterEnvelope()
-    {
-        // Project the unrotated paper corners onto the shallow worktop.
-        Vector2[] corners = [new(629, 442), new(701, 445), new(688, 458), new(611, 455)];
-        Vector2[] uv = [new(10, 31), new(118, 31), new(118, 99), new(10, 99)];
-        Vector2 origin = KitchenArt.Region("envelope").Position;
-        for (int i = 0; i < uv.Length; i++)
-            uv[i] = (origin + (uv[i] - new Vector2(64, 64)).Rotated(Mathf.DegToRad(-8)) + new Vector2(64, 64))
-                / KitchenArt.Sheet.GetSize();
-        DrawSetTransform(new(1, 2));
-        DrawColoredPolygon(corners, new Color("3c0d19bb"));
-        DrawSetTransform(Vector2.Zero);
-        DrawPolygon(corners, new Color[] { Colors.White }, uv, KitchenArt.Sheet);
-        DrawLine(corners[3], corners[2], new Color("eed59c"), 1.5f, true);
-    }
-
     private void Shade(Rect2 r, Color top, Color bottom) =>
         DrawPolygon(new Vector2[] { r.Position, new(r.End.X, r.Position.Y), r.End, new(r.Position.X, r.End.Y) },
             new Color[] { top, top, bottom, bottom });
 
     private void Item(string item, Rect2 rect)
     {
+        if (item is "hamster" or "remains")
+        {
+            DrawTextureRect(KitchenArt.Icon(item), rect, false);
+            return;
+        }
         Rect2 tile = KitchenArt.Region(item);
         DrawTextureRectRegion(KitchenArt.Sheet, new(rect.Position + new Vector2(2, 3), rect.Size), tile, new Color("06092188"));
         DrawTextureRectRegion(KitchenArt.Sheet, rect, tile);
@@ -225,6 +210,7 @@ internal partial class KitchenLayer : Node2D
         DrawCircle(Vector2.Zero, 40, new Color("98afcd"));
         DrawSetTransform(Vector2.Zero);
         DrawLine(new(344, 335), new(432, 335), new Color("bacee7"), 4);
+        if (_state.HamsterInMicrowave) Item(_state.Exploded ? "remains" : "hamster", new(360, 279, 57, 57));
         if (_state.EnvelopeInMicrowave) Item("envelope", new(345, 298, 62, 42));
         if (_state.WaterJarInMicrowave) Item("waterJar", new(402, 287, 37, 48));
         if (_state.JarHot && _state.MicrowaveOpen)

@@ -34,6 +34,8 @@ func key(code):
 func click(room, point, right = false):
 	var target = current_scene.get_node(room)
 	assert(target.visible, room)
+	if room == "Yard":
+		point = target.get_node("YardLayer").transform * point
 	var event = InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_RIGHT if right else MOUSE_BUTTON_LEFT
 	event.position = target.get_global_transform_with_canvas() * point
@@ -115,6 +117,224 @@ func check_profile(actor, right):
 	for name in ["Front", "Back", "WalkFront", "WalkBack"]:
 		assert(not rig.get_node(name).is_visible_in_tree(), name)
 
+func check_visit(missing):
+	var entered = false
+	var reacted = false
+	var reached_fridge = false
+	for frame in range(6000):
+		await process_frame
+		if current_scene.has_node("Kitchen/Party/weird_ed"):
+			entered = true
+			reached_fridge = reached_fridge or current_scene.get_node("Kitchen/Party/weird_ed").position.x > 900
+			var line = current_scene.get_node("Speech").text
+			reacted = reacted or (("Where" in line or "Où" in line) if missing else "hamster" in line)
+		elif entered:
+			break
+	assert(entered and reached_fridge and reacted and not current_scene.has_node("Kitchen/Party/weird_ed"))
+	print("OK Ed cheese missing=", missing)
+
+func test_extras():
+	await action("Kitchen", FRIDGE, "Open")
+	await action("Kitchen", KITCHEN_DOOR, "Enter")
+	await create_timer(14).timeout
+	key(KEY_F5)
+	await process_frame
+	var previous = current_scene
+	key(KEY_F6)
+	await create_timer(1).timeout
+	assert(not is_instance_valid(previous))
+	key(KEY_3)
+	await process_frame
+	assert(current_scene.get_node("Fence").visible)
+	await check_visit(false)
+	assert(current_scene.get_node("Fence").visible)
+	key(KEY_1)
+	await process_frame
+	click("Hall", Vector2(479, 433))
+	await create_timer(5).timeout
+	await action("Kitchen", FRIDGE, "Open")
+	click("Kitchen", CHEESE, true)
+	await process_frame
+	assert(not current_scene.get_node("Modal/Wheel").has_node("Take"))
+	key(KEY_ESCAPE)
+	await process_frame
+	await action("Kitchen", FLASHLIGHT, "Take")
+	await action("Kitchen", BATTERIES, "Take")
+	var lamp = "Flashlight" if "--en" in OS.get_cmdline_user_args() else "Lampe"
+	await bag_action(lamp, "Use")
+	await pick_slot("Old batteries" if "--en" in OS.get_cmdline_user_args() else "Vieilles piles")
+	await bag_action(lamp, "TurnOn")
+	await create_timer(61).timeout
+	await bag_action(lamp, "TurnOn")
+	key(KEY_F5)
+	await process_frame
+	var files = Array(DirAccess.get_files_at("user://")).filter(func(f): return f.begins_with("opening-save-"))
+	assert(files.size() == 2)
+	var raw
+	for file in files:
+		var data = JSON.parse_string(FileAccess.get_file_as_string("user://" + file))
+		if data.Kitchen.CheeseDelay == -1:
+			raw = data
+		else:
+			assert(data.Kitchen.CheeseDelay > 30 and data.Kitchen.CheeseDelay < 43)
+	assert(raw != null)
+	assert(raw.Kitchen.BatterySeconds == 0 and not raw.Kitchen.FlashlightOn)
+	assert(not raw.Kitchen.EnvelopeOpened and not raw.Kitchen.Bags[0].has("quarter"))
+	assert(not raw.Kitchen.Available.has("cheese") and not raw.Kitchen.Available.has("hamster"))
+	print("OK kitchen extras")
+	quit()
+
+# Only this isolated save simulates pickups from rooms 36 and 09.
+func load_puzzle_items():
+	key(KEY_F5)
+	await process_frame
+	var files = Array(DirAccess.get_files_at("user://")).filter(func(f): return f.begins_with("opening-save-"))
+	assert(files.size() == 1)
+	var path = "user://" + files[0]
+	var source = FileAccess.get_file_as_string(path)
+	var raw = JSON.parse_string(source)
+	for item in ["jar", "hamster", "envelope"]:
+		assert(not raw.Kitchen.Available.has(item))
+		assert(not raw.Kitchen.Bags[0].has(item))
+	raw.Kitchen.Available.append("hamster") # legacy countertop
+	raw.Kitchen.Bags[0].append_array(["jar", "envelope"])
+	var file = FileAccess.open(path, FileAccess.WRITE)
+	# Preserve integer types in the rest of the .NET save.
+	var start = source.rfind('"Available":[')
+	var end = source.find(',"EnvelopeInMicrowave":', start)
+	assert(start > 0 and end > start)
+	file.store_string(source.left(start) + '"Available":' + JSON.stringify(raw.Kitchen.Available)
+		+ ',"Bags":' + JSON.stringify(raw.Kitchen.Bags) + source.substr(end))
+	file.close()
+	var previous = current_scene
+	key(KEY_F6)
+	await create_timer(1).timeout
+	assert(not is_instance_valid(previous))
+
+func test_encounters():
+	await create_timer(1).timeout
+	click("Kitchen", FRIDGE, true)
+	await process_frame
+	assert(current_scene.has_node("Modal/Wheel/Close"))
+	key(KEY_ESCAPE)
+	await process_frame
+	click("Kitchen", Vector2(800, 815))
+	await create_timer(9).timeout
+	assert(current_scene.has_node("Dungeon/Party/dave"))
+	assert(not current_scene.has_node("Kitchen/Party/nurse_edna"))
+	key(KEY_F5)
+	await process_frame
+	key(KEY_2)
+	await process_frame
+	assert(current_scene.get_node("Fence").visible)
+	await create_timer(2).timeout
+	key(KEY_F6)
+	await create_timer(1).timeout
+	assert(current_scene.has_node("Dungeon/Party/dave") and current_scene.get_node("Dungeon").visible)
+	assert(not current_scene.has_node("Kitchen/Party/nurse_edna"))
+	click("Dungeon", Vector2(960, 820))
+	await create_timer(4).timeout
+	assert(current_scene.get_node("Dungeon/Party/dave").position.x > 900)
+	current_scene.queue_free()
+	await process_frame
+	OS.delay_msec(150) # Allow exterior audio playback to release after the switch.
+	print("OK Edna capture, switch, restore, dungeon walk")
+	quit()
+
+func test_escape():
+	click("Kitchen", Vector2(800, 740))
+	for frame in range(600):
+		await process_frame
+		if current_scene.get_node("Speech").visible: break
+	assert(current_scene.get_node("Speech").visible)
+	click("Kitchen", KITCHEN_DOOR)
+	await create_timer(6).timeout
+	assert(current_scene.has_node("Hall/Party/dave"))
+	assert(not current_scene.has_node("Kitchen/Party/nurse_edna"))
+	click("Hall", Vector2(479, 433))
+	await create_timer(5).timeout
+	await action("Kitchen", FRIDGE, "Open")
+	await create_timer(77).timeout
+	assert(current_scene.has_node("Dungeon/Party/dave"))
+	assert(not current_scene.has_node("Kitchen/Party/weird_ed"))
+	key(KEY_F5)
+	await process_frame
+	var files = Array(DirAccess.get_files_at("user://")).filter(func(f): return f.begins_with("opening-save-"))
+	var raw = JSON.parse_string(FileAccess.get_file_as_string("user://" + files[0]))
+	assert(raw.Kitchen.Available.has("cheese") and raw.Kitchen.CheeseDelay == -1)
+	print("OK escape Edna, Ed capture interrupts cheese")
+	quit()
+
+func test_evade_ed():
+	await create_timer(20).timeout
+	key(KEY_F5)
+	await process_frame
+	key(KEY_F6)
+	await create_timer(1).timeout
+	assert(current_scene.has_node("Kitchen/Party/nurse_edna"))
+	await create_timer(280).timeout
+	assert(not current_scene.has_node("Kitchen/Party/nurse_edna"))
+	await action("Kitchen", FRIDGE, "Open")
+	click("Kitchen", Vector2(260, 730))
+	for frame in range(5000):
+		await process_frame
+		if current_scene.has_node("Kitchen/Party/weird_ed"): break
+	assert(current_scene.has_node("Kitchen/Party/weird_ed"))
+	click("Kitchen", KITCHEN_DOOR)
+	await create_timer(6).timeout
+	assert(current_scene.has_node("Hall/Party/dave"))
+	assert(not current_scene.has_node("Kitchen/Party/weird_ed"))
+	print("OK Edna timer restored, Ed evaded")
+	quit()
+
+func test_ally():
+	await action("Kitchen", KITCHEN_DOOR, "Enter")
+	await action("Hall", Vector2(837, 380), "Climb")
+	await create_timer(302).timeout
+	await action("Hall", Vector2(102, 488), "Leave")
+	for frame in range(500):
+		await process_frame
+		if current_scene.get_node("EdInterior").visible:
+			key(KEY_ESCAPE)
+			await process_frame
+			break
+	await action("Yard", Vector2(112, 700), "Take")
+	for frame in range(4000):
+		await process_frame
+		if current_scene.has_node("Yard/Party/weird_ed"): break
+	await create_timer(5).timeout
+	await action("Yard", Vector2(810, 500), "Give")
+	await create_timer(14).timeout
+	assert(not current_scene.has_node("Yard/Party/weird_ed"))
+	key(KEY_F5)
+	await process_frame
+	var files = Array(DirAccess.get_files_at("user://")).filter(func(f): return f.begins_with("opening-save-"))
+	var raw = JSON.parse_string(FileAccess.get_file_as_string("user://" + files[0]))
+	assert(raw.Yard.Mail.EdFriendly and raw.Yard.Mail.ParcelOwner == -1)
+	key(KEY_F6)
+	await create_timer(1).timeout
+	# Object 386 still rings, but an ally does not start a new trip.
+	await action("Yard", Vector2(919, 536), "Ring")
+	for frame in range(420):
+		await process_frame
+		assert(not current_scene.get_node("EdInterior").visible)
+	assert(not current_scene.has_node("Yard/Party/weird_ed"))
+	await action("Yard", Vector2(749, 533), "Enter")
+	click("Hall", Vector2(479, 433))
+	await create_timer(6).timeout
+	await action("Kitchen", FRIDGE, "Open")
+	for frame in range(5000):
+		await process_frame
+		if current_scene.has_node("Kitchen/Party/weird_ed"): break
+	assert("raid" in current_scene.get_node("Speech").text)
+	await check_visit(false)
+	assert(current_scene.has_node("Kitchen/Party/dave"))
+	current_scene.queue_free()
+	await process_frame
+	OS.delay_msec(150)
+	print("OK delivery, give parcel, ally restored and greeted")
+	quit()
+
 func run():
 	if not "kitchen-test-" in OS.get_user_data_dir():
 		push_error("Use an isolated APPDATA directory named kitchen-test-<id>")
@@ -126,6 +346,22 @@ func run():
 	assert(current_scene.get_node("Kitchen").visible)
 	assert(current_scene.has_node("Kitchen/Party/dave"))
 
+	assert(current_scene.has_node("Kitchen/Party/nurse_edna"))
+	if "--evade" in OS.get_cmdline_user_args():
+		await test_evade_ed()
+		return
+	if "--ally" in OS.get_cmdline_user_args():
+		await test_ally()
+		return
+	if "--encounters" in OS.get_cmdline_user_args():
+		await test_encounters()
+		return
+	if "--escape" in OS.get_cmdline_user_args():
+		await test_escape()
+		return
+	await create_timer(301).timeout
+	assert(not current_scene.has_node("Kitchen/Party/nurse_edna"))
+
 	# Cancel before walking, including when there are no objects.
 	await action_now("Kitchen", MICROWAVE, "Use")
 	assert(current_scene.get_node("Modal/Bag").is_visible_in_tree())
@@ -134,6 +370,37 @@ func run():
 	key(KEY_ESCAPE)
 	await process_frame
 	assert(not current_scene.get_node("Modal").visible)
+
+	if "--cold" in OS.get_cmdline_user_args():
+		await load_puzzle_items()
+		var english = "--en" in OS.get_cmdline_user_args()
+		await bag_action("Envelope" if english else "Enveloppe", "Open")
+		assert("quarter" in current_scene.get_node("Speech").text if english else "25" in current_scene.get_node("Speech").text)
+		var torn = "Ripped envelope" if english else "Enveloppe déchirée"
+		await bag_action(torn, "Open")
+		await action("Kitchen", MICROWAVE, "Open")
+		await use_with(MICROWAVE, torn)
+		assert("unusable" in current_scene.get_node("Speech").text if english else "inutilisable" in current_scene.get_node("Speech").text)
+		key(KEY_F5)
+		await process_frame
+		var found = false
+		for file in DirAccess.get_files_at("user://"):
+			if not file.begins_with("opening-save-"): continue
+			var state = JSON.parse_string(FileAccess.get_file_as_string("user://" + file)).Kitchen
+			if state.EnvelopeOpened:
+				assert(not state.EnvelopeHeated and state.Bags[0].count("quarter") == 1)
+				found = true
+		assert(found)
+		key(KEY_F6)
+		await create_timer(1).timeout
+		await bag_action(torn, "Open")
+		print("OK cold envelope")
+		quit()
+		return
+
+	if "--extras" in OS.get_cmdline_user_args():
+		await test_extras()
+		return
 
 	# The stove remains closed and off after both refusals.
 	for verb in ["TurnOn", "Open", "Use"]:
@@ -153,6 +420,11 @@ func run():
 	await action("Kitchen", FRIDGE, "Open")
 	await action("Kitchen", CHEESE, "Inspect")
 	await action("Kitchen", CHEESE, "Take")
+	await action("Kitchen", KITCHEN_DOOR, "Enter")
+	await check_visit(true)
+	click("Hall", Vector2(479, 433))
+	await create_timer(5).timeout
+	await action("Kitchen", FRIDGE, "Open")
 	await action("Kitchen", LETTUCE, "Inspect")
 	await action("Kitchen", LETTUCE, "Take")
 	await action("Kitchen", BOTTLES, "Inspect")
@@ -176,8 +448,14 @@ func run():
 	assert(current_scene.has_node("Kitchen/Party/dave"))
 
 	# The faucet requires a jar and converts it to C's "Jar of Water" item.
-	await action("Kitchen", JAR, "Inspect")
-	await action("Kitchen", JAR, "Take")
+	await load_puzzle_items()
+	for point in [JAR, ENVELOPE, Vector2(756, 428)]:
+		click("Kitchen", point, true)
+		await process_frame
+		var wheel = current_scene.get_node("Modal/Wheel")
+		assert(not wheel.has_node("Take") and not wheel.has_node("Open"))
+		key(KEY_ESCAPE)
+		await process_frame
 	await select_item("Bocal vide" if not ("--en" in OS.get_cmdline_user_args()) else "Empty jar")
 	await action("Kitchen", FAUCET, "Use")
 	speech = current_scene.get_node("Speech").text
@@ -211,9 +489,6 @@ func run():
 	await bag_action("Tronçonneuse" if not ("--en" in OS.get_cmdline_user_args()) else "Chainsaw", "Use")
 	assert(not current_scene.get_node("Modal").visible)
 	await use_with(MICROWAVE, "Tronçonneuse" if not ("--en" in OS.get_cmdline_user_args()) else "Chainsaw")
-	await action("Kitchen", ENVELOPE, "Inspect")
-	await action("Kitchen", ENVELOPE, "Open")
-
 	# Empty microwave and closed-door item placement refusals.
 	await action("Kitchen", MICROWAVE, "TurnOn")
 	speech = current_scene.get_node("Speech").text
@@ -231,7 +506,7 @@ func run():
 	speech = current_scene.get_node("Speech").text
 	assert(("liquide" in speech) if not ("--en" in OS.get_cmdline_user_args()) else ("liquid" in speech))
 	await action("Kitchen", MICROWAVE, "Open")
-	await action("Kitchen", MICROWAVE_ENVELOPE, "Open")
+	await action("Kitchen", MICROWAVE_ENVELOPE, "Take")
 	await action("Kitchen", MICROWAVE, "Close")
 	await action("Kitchen", MICROWAVE, "Open")
 	await select_item("Bocal d’eau" if not ("--en" in OS.get_cmdline_user_args()) else "Jar of Water")
@@ -245,14 +520,16 @@ func run():
 	await action("Kitchen", MICROWAVE, "Open")
 	await select_item("Bocal d’eau" if not ("--en" in OS.get_cmdline_user_args()) else "Jar of Water")
 	await action("Kitchen", MICROWAVE, "Use")
-	await select_item("Enveloppe" if not ("--en" in OS.get_cmdline_user_args()) else "Envelope")
+	await bag_action("Enveloppe" if not ("--en" in OS.get_cmdline_user_args()) else "Envelope", "Use")
 	await action("Kitchen", MICROWAVE, "Use")
 	await action("Kitchen", MICROWAVE, "Close")
 	await action("Kitchen", MICROWAVE, "TurnOn")
 	await action("Kitchen", MICROWAVE, "Open")
 	await action("Kitchen", MICROWAVE_ENVELOPE, "Inspect")
-	assert("timbre" in current_scene.get_node("Speech").text if not ("--en" in OS.get_cmdline_user_args()) else "stamp" in current_scene.get_node("Speech").text)
-	await action("Kitchen", MICROWAVE_ENVELOPE, "Open")
+	assert("colle" in current_scene.get_node("Speech").text if not ("--en" in OS.get_cmdline_user_args()) else "glue" in current_scene.get_node("Speech").text)
+	await action("Kitchen", MICROWAVE_ENVELOPE, "Take")
+	await bag_action("Envelope" if "--en" in OS.get_cmdline_user_args() else "Enveloppe", "Open")
+	assert("intact" in current_scene.get_node("Speech").text)
 	await action("Kitchen", MICROWAVE_JAR, "Take")
 	speech = current_scene.get_node("Speech").text
 	assert(("encore trop chaud" in speech) if not ("--en" in OS.get_cmdline_user_args()) else ("too hot" in speech))
@@ -268,6 +545,7 @@ func run():
 	current_scene.get_node("Modal").hide()
 	await action("Kitchen", DINING_DOOR, "Close")
 
+	# Returning from the hall reopened the shared door.
 	# Hall door blocks a return when closed and preserves the room state on re-entry.
 	click("Kitchen", KITCHEN_DOOR, true)
 	await process_frame
@@ -333,8 +611,13 @@ func run():
 	key(KEY_F5)
 	var files = DirAccess.get_files_at("user://")
 	var saves = Array(files).filter(func(file): return file.begins_with("opening-save-") and file.ends_with(".json"))
-	assert(saves.size() == 1, "Use a fresh test directory")
-	var raw = JSON.parse_string(FileAccess.get_file_as_string("user://" + saves[0]))
+	assert(saves.size() == 2, "Use a fresh test directory")
+	var raw
+	for filename in saves:
+		var data = JSON.parse_string(FileAccess.get_file_as_string("user://" + filename))
+		if data.Kitchen.EnvelopeHeated:
+			raw = data
+	assert(raw != null and raw.Kitchen.EnvelopeOpened and raw.Kitchen.Bags[0].count("quarter") == 1)
 	assert(raw.Kitchen.Bags[0].has("pepsi") and not raw.Kitchen.Available.has("cheese") and not raw.Kitchen.Available.has("waterJar"))
 	assert(raw.Kitchen.Bags[0].has("cheese") and raw.Kitchen.Bags[0].has("lettuce") and raw.Kitchen.Bags[0].has("bottles"))
 	assert(raw.Kitchen.Bags[0].has("waterJar") and raw.Kitchen.Bags[0].has("envelope") and raw.Kitchen.Bags[1].is_empty())
@@ -343,7 +626,7 @@ func run():
 	for item in ["flashlight", "chainsaw"]:
 		assert(raw.Kitchen.Bags[0].has(item) and not raw.Kitchen.Available.has(item))
 	assert(not raw.Kitchen.Bags[0].has("batteries"))
-	assert(not "hamster" in JSON.stringify(raw).to_lower())
+	assert(not raw.Kitchen.Available.has("hamster") and raw.Kitchen.CheeseDelay == -1)
 	var previous = current_scene
 	key(KEY_F6)
 	await create_timer(1).timeout

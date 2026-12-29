@@ -15,7 +15,7 @@ public partial class Opening
     private RoomView _kitchen = null!;
     private KitchenLayer _kitchenLayer = null!;
     private readonly KitchenState _kitchenState = new();
-    private RoomView CurrentRoom => _kitchen.Visible ? _kitchen : _hall.Visible ? _hall : _fence.Visible ? _fence : _yard;
+    private RoomView CurrentRoom => _dungeon.Visible ? _dungeon : _kitchen.Visible ? _kitchen : _hall.Visible ? _hall : _fence.Visible ? _fence : _yard;
     private static readonly Vector2 HallLanding = new(228, 767);
     private static readonly Vector2 KitchenThreshold = new(127, 661);
     internal static readonly Vector2 KitchenLanding = new(207, KitchenThreshold.Y);
@@ -168,6 +168,10 @@ public partial class Opening
             bool open = verb == "open";
             switch (id)
             {
+                case "stairs":
+                    _entrance.Mail.FirstStairs();
+                    Reply("later");
+                    return;
                 case "front":
                     _entrance.SetFromInside(open);
                     RefreshYard();

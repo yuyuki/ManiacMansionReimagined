@@ -73,19 +73,25 @@ flowchart LR
 | HAL-01 | Après EXT-13 ou EXT-15, entrer par la porte ouverte. Sortir par la double porte à gauche. Seul le personnage actif change de pièce. La porte, la clé, les sacs et les positions persistent. Quitter la vue du jardin traite aussi EXT-03. |
 | HAL-02 | Lire l’heure locale, examiner les deux plantes, les vases, la tache, les portes, les marches et les deux statues. |
 | HAL-03 | Pousser ou tirer la statue gauche maintient la porte sans poignée ouverte. Changer de jeune conserve la pose. Relâcher ou marcher la ferme. Passage vers 08 à raccorder. |
-| HAL-04 | La porte de la cuisine ouvre, ferme et mène à la scène 07; le seul jeune actif traverse. Salon et escalier restent limités au hall. Aucun déclenchement anticipé de la livraison EXT-01. |
+| HAL-04 | La porte de la cuisine ouvre, ferme et mène à la scène 07; le seul jeune actif traverse. Salon et escalier restent limités au hall. La première action Monter sur l’escalier programme EXT-01 en attendant l’accès au palier. |
+| HAL-05 | Pendant EXT-04, [Ed détecte un jeune dans le hall](../Resources/Scripts/C/Scripts.c#L3431). Priorité au jeune actif dans le hall, sinon au premier présent dans l’ordre du groupe. [Hors écran](../Resources/Scripts/C/Scripts.c#L3340), la caméra revient au hall et la capture est automatique. Un jeune contrôlé sur place peut fuir. Le trajet vers la porte est interrompu, la capture libère la gargouille si nécessaire. |
 
 ```mermaid
 flowchart LR
     C[Clôture 44] <--> J[Jardin 01]
     J <-->|Porte ouverte| H[Hall 10]
+    J -->|Sonnette avant le colis| E[Ed descend]
+    E -->|Hall vide| J
+    E -->|Jeune dans le hall| P[Poursuite]
+    P -->|Capture| D[Cachot 04]
+    P -->|Fuite par la porte ouverte| J
     H -->|Pousser ou tirer| M[Statue maintenue]
     M -->|Changer de jeune| M
     M -->|Relâcher ou marcher| H
     M -.->|Passage différé| S[Sous-sol 08]
 ```
 
-Compiler puis lancer depuis la racine dans un PowerShell dédié. Ajouter `-- --en` pour l’anglais ou `-- --friend=wendy` pour tester un autre équipier. Chaque exécution écrit une sauvegarde dans un dossier de test.
+Compiler puis lancer depuis la racine dans un PowerShell dédié. Ajouter `-- --en` pour l’anglais ou `-- --friend=wendy` pour tester un autre équipier. Pour HAL-05, ajouter `-- --intercept` (capture hors écran), `-- --intercept --follow` (seconde sonnerie) ou `-- --intercept --flee` (fuite). Chaque exécution écrit une sauvegarde dans un dossier de test.
 
 ```powershell
 $env:APPDATA = Join-Path $env:TEMP ("hall-test-" + [guid]::NewGuid())
@@ -105,22 +111,38 @@ Dans le sac, cliquer sur la lampe ou la tronçonneuse ouvre ses actions. Pour la
 
 Le four reste fermé et éteint comme dans le script C de l’objet 279. **Ouvrir** et **Allumer** déclenchent une réplique de refus. La roue ne propose ni **Fermer** ni **Éteindre**. Dans le réfrigérateur, les débris se ramassent et la trace rouge reste sur les étagères et le bac.
 
-Le micro-ondes distingue **Utiliser** avec un objet, **Allumer** et **Éteindre** conformément aux scripts C. Le bocal vide posé près de l’évier se ramasse puis se remplit avec le robinet ouvert. Le micro-ondes doit être ouvert pour placer l’enveloppe (code 2) et le bocal d’eau (code 4); une fois la porte fermée, **Allumer** lance un cycle de 4 s pour la combinaison 6. L’enveloppe ressort collante et le bocal d’eau est trop chaud pendant 60 s. Inventaires personnels et états de la cuisine sont sauvegardés. La porte de la salle à manger s’ouvre et se ferme, sans passage vers 37. Les scripts C font foi pour les mécaniques; Txt complète les formulations. Le hamster est différé, absent du remake.
+Le micro-ondes distingue **Utiliser** avec un objet, **Allumer** et **Éteindre** conformément aux scripts C. Le bocal de la réserve 36 se remplit au robinet ouvert. Le micro-ondes doit être ouvert pour placer l’enveloppe (code 2) et le bocal d’eau (code 4); une fois la porte fermée, **Allumer** lance un cycle de 4 s pour la combinaison 6. L’enveloppe ressort collante et le bocal d’eau est trop chaud pendant 60 s. Inventaires personnels et états de la cuisine sont sauvegardés. La porte de la salle à manger s’ouvre et se ferme, sans passage vers 37. Le [parcours de test](solution-test.md#micro-ondes-et-objets-à-rapporter) distingue les objets à rapporter des pièces 09, 26 et 36. Les [icônes complémentaires](../game/assets/ui/kitchen_extras.svg) représentent le hamster, ses restes et la pièce de 25 cents.
 
-Les usages de « donner » vers un autre personnage (aliments, Pepsi) et les réactions liées aux destinataires sont en attente d’arbitrage: l’inventaire n’offre pas encore de choix de destinataire.
+Le sac permet de donner la lampe, le hamster et les objets du frigo à un autre jeune présent. Les piles durent 60 secondes d’éclairage cumulé. Ouvrir l’enveloppe dans le sac donne une seule pièce de 25 cents. À froid, l’enveloppe se déchire et reste inutilisable, même après rechargement.
+
+Les [rencontres](../game/scripts/Opening.Encounters.cs) démarrent à la première entrée dans le manoir. Edna attend 300 s. La pièce entière étant visible, la position du jeune (x ≥ 580) remplace le défilement de caméra du script 148. Au contact à moins de 65 pixels, le jeune rejoint le cachot. Les poursuites laissent le déplacement et la sortie disponibles, avec le changement de jeune et la sauvegarde suspendus jusqu’à leur résolution. Le joueur peut reprendre ses amis après la capture. Les portes du cachot restent verrouillées.
+
+Le don du colis à Ed au jardin crée l’alliance du script 87. La récupération autonome du colis ne suffit pas. Le choix **Donner** apparaît sur Ed pendant son attente si le jeune actif porte le colis.
+
+Le premier jeune qui ouvre le frigo programme la [visite d’Ed](solution-test.md#visite-ded-et-fromage). Ajouter `-- --extras` à la commande de test ci-dessous pour la variante avec fromage et piles, ou `-- --cold` pour l’ouverture à froid. Le scénario par défaut teste le chauffage. Les tests de l’enveloppe préparent une sauvegarde avec le bocal et l’enveloppe dans le sac de Dave. Utiliser un dossier de test neuf pour chaque lancement.
 
 ```mermaid
 flowchart LR
     H[Hall 10] <-->|Clic gauche, ouverture puis passage| K[Cuisine 07]
+    H -->|Première entrée| N[Edna au frigo pendant 300 s]
+    N -->|Le jeune avance| P[Poursuite]
+    P -->|Fuite| H
+    P -->|Contact| C[Cachot 04]
+    K -->|Un jeune ouvre le frigo| A[Attente de 63 s]
+    A -->|Jeune présent sans alliance| P
+    A -->|Cuisine vide ou allié salué| E[Ed prend le fromage ou remarque son absence]
+    E -->|Ferme les deux portes| R[Retour au jeune actif]
     K -->|Porte vers 37 ouverte| D[Salle à manger 37, passage différé]
 ```
 
-Lancer depuis la racine dans un PowerShell dédié. Le test écrit une sauvegarde dans un dossier isolé. Ajouter `-- --en` pour les textes anglais.
+Variantes de rencontre à ajouter après `--` dans la commande ci-dessous. `--encounters` teste la capture par Edna et la reprise au cachot, `--escape` la fuite puis la capture par Ed, `--evade` la durée d’attente d’Edna puis la fuite devant Ed et `--ally` la livraison, le don, le chargement et le salut.
+
+Lancer depuis la racine dans un PowerShell dédié. Le test écrit ses sauvegardes dans un dossier isolé. Ajouter `-- --en` pour les textes anglais.
 
 ```powershell
 $env:APPDATA = Join-Path $env:TEMP ("kitchen-test-" + [guid]::NewGuid())
 New-Item -ItemType Directory $env:APPDATA | Out-Null
-./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --fixed-fps 30 --quit-after 18000 --script ../tests/Kitchen.gd
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --fixed-fps 30 --quit-after 34000 --script ../tests/Kitchen.gd
 ```
 
 ## Événements et passages conditionnels
@@ -129,7 +151,7 @@ Accord utilisateur du 24/12/2026 transmis par Bob pour le [lot extérieur élarg
 
 ### EXT-01
 
-**Livraison · escalier et chambre à raccorder.** Le [premier passage de l’escalier 12 vers 38](../Resources/Scripts/C/ObjectScripts.c#L2723) lance une seule horloge. À l’échéance, la pièce active doit être différente du [jardin 1](../Resources/Scripts/C/ObjectScripts.c#L30) et de la [chambre 26](../Resources/Scripts/C/ObjectScripts.c#L5837). Ed doit être dans sa chambre. Un jeune resté au jardin pendant que le joueur en dirige un autre ailleurs permet la livraison. Sonnerie et apparition unique du colis au jardin, visible aussi depuis la clôture. Transmettre l’événement à [EXT-04](#ext-04). [Événement différé et réessais](../Resources/Scripts/C/Scripts.c#L4576)
+**Livraison · déclencheur provisoire dans le hall.** Dans le remake, choisir Monter sur l’escalier du hall programme la livraison après 305 s. À remplacer à l’ouverture du palier. Le [premier passage de l’escalier 12 vers 38](../Resources/Scripts/C/ObjectScripts.c#L2723) lance une seule horloge. À l’échéance, la pièce active doit être différente du [jardin 1](../Resources/Scripts/C/ObjectScripts.c#L30) et de la [chambre 26](../Resources/Scripts/C/ObjectScripts.c#L5837). Ed doit être dans sa chambre. Un jeune resté au jardin pendant que le joueur en dirige un autre ailleurs permet la livraison. Sonnerie et apparition unique du colis au jardin, visible aussi depuis la clôture. Transmettre l’événement à [EXT-04](#ext-04). [Événement différé et réessais](../Resources/Scripts/C/Scripts.c#L4576)
 
 | ID | État préparé · à exécuter | Parcours réel · à exécuter |
 |---|---|---|
@@ -157,7 +179,7 @@ Accord utilisateur du 24/12/2026 transmis par Bob pour le [lot extérieur élarg
 
 À +3 s, Ed se tourne dans sa chambre (26). Il évoque son colis la première fois puis dit « Encore ? » aux visites suivantes. Après la sortie, le joueur reprend la main. Ed traverse les pièces 38, 12, 13, 11 et 10 en 5, 10, 12, 5 et 9 s. Il ouvre la porte blindée depuis le couloir sans composer de code ([objets 160 et 149](../Resources/Scripts/C/ObjectScripts.c#L2785)). Retour au jardin à +41 s, ouverture à +42 s, attente de 12 s après la sortie. Vérifier la disponibilité du colis au contact.
 
-Pendant le trajet, le premier rappel déclenche un plan dans la pièce courante à +3 s, puis la réponse à +5 s. La chambre a priorité sur une relance précoce. La réplique dure 2 s. Le suivi continue jusqu’au jardin, sauf si le joueur appuie sur Échap pour reprendre la main. Le trajet garde sa durée. Au seuil, pendant le retour et dès qu’Ed possède le colis, la sonnette produit le son seul. [Parcours et captures](../tests/Opening.md#sonnette-et-descente-ded)
+Pendant le trajet, le premier rappel déclenche un plan dans la pièce courante à +3 s, puis la réponse à +5 s. La chambre a priorité sur une relance précoce. La réplique dure 2 s. Le suivi continue jusqu’au jardin sauf en cas de rencontre dans le hall (HAL-05). Échap coupe uniquement le suivi et conserve l’échéance de la rencontre. Au seuil, pendant le retour et dès qu’Ed possède le colis, la sonnette produit le son seul. [Parcours et captures](../tests/Opening.md#sonnette-et-descente-ded)
 
 | ID | État préparé · à exécuter | Parcours réel · à exécuter |
 |---|---|---|

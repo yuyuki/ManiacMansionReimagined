@@ -4,9 +4,9 @@ Guide de parcours pour vérifier les scènes actuellement jouables. Il décrit l
 
 ## Portée actuelle
 
-Le parcours testable couvre la sélection, l’introduction, la clôture, le jardin, la livraison d’Ed et le hall (pièce 10). Les pièces suivantes ne constituent pas encore une aventure complète : ne pas considérer l’absence d’une énigme plus tardive comme un échec de ce parcours.
+Le parcours testable couvre la sélection, l’introduction, la clôture, le jardin, la livraison d’Ed, le hall (pièce 10), la cuisine (07) et la capture au cachot (04). La salle à manger reste inaccessible.
 
-Références détaillées : [interactions extérieures](interactions.md#exterieurs), [scénarios de la sonnette et d’Ed](../tests/Opening.md#sonnette-et-descente-ded), [spécification du hall](specs/2026-12-29-hall.md), [inventaire des décors et interactions](decors-interactions.md).
+Références détaillées : [interactions extérieures](interactions.md#exterieurs), [scénarios de la sonnette et d’Ed](../tests/Opening.md#sonnette-et-descente-ded), [hall](specs/archives/2026-12-29-hall.md), [cuisine](specs/archives/2026-12-29-cuisine-07.md), [inventaire des décors et interactions](decors-interactions.md).
 
 ## Parcours principal
 
@@ -34,7 +34,7 @@ Références détaillées : [interactions extérieures](interactions.md#exterieu
 2. Soulever le tapis, prendre la clé et déverrouiller la porte. La clé reste dans le sac ; la serrure reste déverrouillée après fermeture.
 3. Faire entrer puis sortir les personnages un par un. Vérifier l’état commun de la porte et les positions sauvegardées.
 4. Sonner. Le bouton s’anime et revient au repos ; attendre la scène d’Ed.
-5. Si le test inclut la livraison, déclencher l’événement demandé, récupérer le colis, l’examiner, le retourner et détacher les timbres disponibles. Refaire une prise pour vérifier qu’il n’y a pas de doublon.
+5. Pour la livraison, choisir **Monter** sur l’escalier du hall et attendre 305 secondes hors du jardin. Revenir au jardin dès la sonnerie, récupérer le colis, l’examiner, le retourner et détacher les timbres disponibles. Refaire une prise pour vérifier qu’il n’y a pas de doublon.
 6. Faire sonner pendant l’attente et pendant le trajet d’Ed, puis appuyer sur Échap pendant le suivi. Contrôler que le joueur reprend la main et que l’arrivée d’Ed garde son échéance.
 
 **Réussite :** refus sans clé, porte persistante, inventaires individuels, livraison unique, réactions cohérentes d’Ed et reprise de contrôle sans décaler son trajet. Les délais et cas préparés sont dans [Opening.md](../tests/Opening.md#sonnette-et-descente-ded).
@@ -49,12 +49,77 @@ Références détaillées : [interactions extérieures](interactions.md#exterieu
 
 **Réussite :** état partagé des portes, maintien de la gargouille malgré le changement de personnage, fermeture au relâchement ou au déplacement, retour au jardin et restauration des lieux, positions, inventaires et états.
 
+#### Ed croise un jeune dans le hall
+
+1. Lancer [room_10.tscn](../game/scenes/rooms/room_10.tscn) avec **F6**. Laisser Dave dans le hall, éventuellement en train de maintenir la gargouille.
+2. Sélectionner Razor (**2**), franchir le portail et sonner. Rester au jardin. Quand Ed atteint le hall, la caméra revient sur Dave. Ed le capture et interrompt son trajet. Dave se retrouve au cachot, la gargouille est relâchée et Razor reste au jardin.
+3. Reprendre Razor et sonner à nouveau. Si le hall est vide, Ed atteint la porte.
+4. Recommencer en sélectionnant Dave (**1**) après la scène de la chambre et avant qu’Ed arrive dans le hall. Cliquer sur la porte d’entrée ouverte pendant la descente pour fuir. La capture hors écran, elle, est automatique.
+
+Après le don du colis, [la sonnette](../Resources/Scripts/C/ObjectScripts.c#L489) retentit sans déclencher de nouveau départ. L’alliance permet toujours la visite pour le fromage.
+
+### 5. Cuisine (pièce 07)
+
+#### Edna et le cachot
+
+1. Lancer [room_07.tscn](../game/scenes/rooms/room_07.tscn) avec **F6**. Edna tourne le dos à Dave devant le frigo ouvert. En F5, le délai de cinq minutes commence à la première entrée dans le manoir. L’ouverture par Edna ne déclenche pas la visite d’Ed.
+2. Cliquer au sol vers l’évier. À l’appel d’Edna, cliquer immédiatement sur la porte gauche pour fuir. Revenir en cuisine. Edna est partie, le frigo est fermé.
+3. Recommencer et rester sur place après l’appel. Au contact, seul le jeune poursuivi rejoint le [cachot 04](../game/scenes/rooms/room_04.tscn). Tester la marche, la sauvegarde, le chargement et le changement de jeune avec **1–3**. La libération reste à intégrer.
+4. Autre possibilité pour explorer la cuisine tranquillement, attendre cinq minutes à l’entrée sans avancer. Edna repart. La sauvegarde conserve le temps restant, sauf pendant une poursuite où elle est indisponible.
+
+#### Objets et portes
+
+Pour ce parcours, commencer après le départ d’Edna. Une fois le frigo ouvert, quitter la cuisine avant la visite d’Ed pour éviter sa poursuite.
+
+1. Depuis le hall, ouvrir la porte de la cuisine puis choisir **Entrer**. Côté cuisine, fermer la porte et vérifier que **Entrer** disparaît. Rouvrir, revenir au hall puis rentrer dans la cuisine.
+2. Examiner la fenêtre et la trace rouge au sol. Tenter de prendre les couteaux, puis d’ouvrir, d’allumer et d’utiliser le four. Les couteaux restent en place et le four reste fermé et éteint.
+3. Ouvrir le réfrigérateur. Lire la canette de Pepsi avant de la prendre et vérifier la contenance annoncée (12 onces liquides, 354 ml). Prendre aussi le fromage, la laitue et les bouteilles cassées. Fermer puis rouvrir le réfrigérateur. Les quatre objets restent dans le sac du personnage actif.
+4. Prendre la lampe et tenter de l’allumer sans piles. Après le refus, ramasser les vieilles piles. Dans l’inventaire, choisir **Utiliser** sur la lampe puis sélectionner les piles. Elles disparaissent du sac. Allumer puis éteindre la lampe.
+5. Prendre la tronçonneuse. Dans l’inventaire, tenter de l’allumer puis de l’utiliser. Les deux essais échouent faute d’essence.
+6. Examiner, ouvrir puis refermer la porte de la salle à manger. Vérifier que le menu ne propose jamais d’entrer.
+
+#### Visite d’Ed et fromage
+
+Après le départ d’Edna, la [première ouverture par un jeune](../Resources/Scripts/C/ObjectScripts.c#L1877) déclenche une visite unique après [63 secondes de jeu](../Resources/Scripts/C/Scripts.c#L3152). Fermer les menus et attendre la fin d’un éventuel trajet lié à la sonnette. Refermer ou rouvrir le frigo ne relance pas le compteur.
+
+- **Cuisine vide** — sortir dans le hall avec tous les jeunes. Ed prend le fromage et referme les portes. Refaire en prenant le fromage avant de sortir. Ed constate sa disparition et le fromage reste dans le sac. Échap termine cette scène avec les mêmes effets.
+- **Intrus** — laisser un jeune dans la cuisine. Ed le poursuit au lieu de prendre le fromage. Au contact, le jeune rejoint le cachot. Pour fuir, attendre près de la porte gauche et cliquer dessus dès l’avertissement. Changer de jeune ne permet pas de fuir.
+- **Allié** — avant d’ouvrir le frigo, choisir **Monter** dans le hall. Attendre la livraison hors du jardin (305 s), rejoindre le jardin et prendre le colis avant Ed. Quand Ed attend devant la porte, clic droit sur lui puis **Donner** avec le porteur du colis. Revenir dans la cuisine, ouvrir le frigo et rester. Ed salue le jeune puis cherche son fromage. L’alliance survit au chargement. Si Ed récupère le colis seul, il ne devient pas allié.
+
+#### Micro-ondes et objets à rapporter
+
+Vérifier que l’appareil vide refuse de démarrer. Sur une partie neuve, il n’y a ni hamster, ni bocal, ni enveloppe dans la cuisine. Les parcours suivants attendent l’accès aux pièces d’origine.
+
+- **Réserve 36** — prendre le bocal vide et le remplir au robinet ouvert de la cuisine.
+- **Grenier 09** — récupérer l’enveloppe scellée. Dans le sac, **Ouvrir** donne 25 cents une seule fois. À froid, l’enveloppe devient une **enveloppe déchirée**, inutilisable pour l’envoi.
+- **Pour conserver l’enveloppe** — placer l’enveloppe scellée et le bocal d’eau dans le micro-ondes, fermer et allumer pendant 4 secondes. Rouvrir, **Prendre** l’enveloppe puis **Ouvrir** dans le sac. Vérifier les 25 cents et l’enveloppe intacte. Le bocal reste chaud 60 secondes. Les timbres s’ajoutent séparément.
+- **Chambre d’Ed 26** — reporter le test du hamster jusqu’à l’accès à cette pièce.
+
+Le [test Godot](../tests/Kitchen.gd) simule les objets des pièces 09 et 36 dans une sauvegarde isolée. Il ne valide pas leur acquisition dans le jeu.
+
+#### Écarts avec la cuisine du jeu d’origine
+
+Comparaison avec les [scripts C de la pièce 07](../Resources/Scripts/C/RoomScripts.c#L142). Les étapes ci-dessus décrivent le remake. Le tableau indique ce qui manque pour retrouver le parcours d’origine.
+
+| Interaction | Jeu d’origine | Remake actuel |
+|---|---|---|
+| [Edna au réfrigérateur](../Resources/Scripts/C/ObjectScripts.c#L449) | La première entrée dans le manoir place Edna devant le réfrigérateur ouvert. Si elle est encore là quand le jeune avance dans la cuisine, elle peut [le poursuivre et l’envoyer au cachot](../Resources/Scripts/C/Scripts.c#L6396). | Poursuite à hauteur de la tronçonneuse, fuite vers le hall ou capture. Transfert direct au cachot. |
+| [Visite d’Ed](../Resources/Scripts/C/Scripts.c#L6304) | Ed vient chercher du fromage. Il le prend s’il en reste et réagit à sa disparition sinon. | Visite après 63 s. [Poursuite ou salut](../Resources/Scripts/C/Scripts.c#L3429) selon l’alliance. Trajet depuis la chambre raccourci. |
+| [Salle à manger](../Resources/Scripts/C/ObjectScripts.c#L1668) | La porte de droite mène à la salle à manger (37), puis le parcours continue vers la réserve (36). | Le passage s’arrête à la porte. |
+| [Bocal](../Resources/Scripts/C/ObjectScripts.c#L7049) et [robinet](../Resources/Scripts/C/Scripts.c#L2958) | Rapporter le bocal de la réserve. Le robinet permet aussi de mouiller l’éponge. | Bocal absent de la cuisine. Seul le bocal vide accepte l’eau. |
+| [Enveloppe](../Resources/Scripts/C/ObjectScripts.c#L2293) | Rapporter l’enveloppe scellée du grenier du coffre (09). [L’ouvrir](../Resources/Scripts/C/Scripts.c#L3095) donne 25 cents. Seul le chauffage préalable à la vapeur permet de la réutiliser. | Ouverture à froid et à chaud testées avec une sauvegarde préparée. Envoi à intégrer. |
+| [Micro-ondes](../Resources/Scripts/C/Scripts.c#L2795) | Une coupure de courant bloque le démarrage. L’appareil peut aussi [chauffer le révélateur](../Resources/Scripts/C/Scripts.c#L2076) et [faire exploser le hamster](../Resources/Scripts/C/Scripts.c#L425). | Essais avec les objets rapportés différés. Courant et révélateur hors parcours. |
+| [Lampe](../Resources/Scripts/C/ObjectScripts.c#L1554) | Les vieilles piles [s’épuisent après 60 secondes d’éclairage](../Resources/Scripts/C/Scripts.c#L6270). La lampe [éclaire les pièces sombres](../Resources/Scripts/C/Scripts.c#L2007) et peut passer à un autre jeune. | Les piles durent 60 s cumulées. Éteindre suspend la consommation. Don possible entre jeunes présents. Éclairage des pièces sombres à intégrer. |
+| [Contenu du réfrigérateur](../Resources/Scripts/C/ObjectScripts.c#L1892) | Donner des aliments à un autre jeune, [nourrir la Tentacule verte ou la plante](../Resources/Scripts/C/Scripts.c#L4088) et [offrir le Pepsi](../Resources/Scripts/C/Scripts.c#L4124). | Dans le sac, choisir **Donner** puis le portrait d’un jeune présent. Les destinataires non joueurs restent hors parcours. |
+
+La [tronçonneuse](../Resources/Scripts/C/ObjectScripts.c#L1976) manque déjà d’essence dans l’original. Son refus de démarrer est attendu. Dans l’original, Syd ajoute une réplique qui invite à chercher du carburant. Sélectionner Syd au départ pour tester sa réplique.
+
 ## Vérifications transversales
 
 - Rejouer les étapes en français et en anglais.
 - Contrôler chaque action avec chacun des trois personnages ; aucun inventaire ni position ne doit être transféré par erreur.
 - Tester clics répétés, cible indisponible, Échap, changement de personnage, sauvegarde puis chargement.
-- Lancer directement la scène du hall avec F6. Vérifier aussi F5, qui doit conserver le parcours depuis l’introduction.
+- Lancer séparément [le hall](../game/scenes/rooms/room_10.tscn) et [la cuisine](../game/scenes/rooms/room_07.tscn) avec F6. Vérifier les interactions dès l’arrivée et le passage dans les deux sens. Avec F5, reprendre le parcours depuis l’introduction.
 - Distinguer une réplique ou animation attendue d’un effet d’état : refus, objets pris une fois, porte, progression d’Ed et personnage actif.
 
 ## Repère pour la solution historique complète
@@ -63,7 +128,7 @@ La [solution du forum](https://www.jeuxvideo.com/forums/1-9578-685740-1-0-1-0-0.
 
 | Étape de la version du forum | But et dépendances à contrôler quand la scène sera implémentée |
 |---|---|
-| Jardin puis cuisine | Clé sous le paillasson, entrée au manoir, objets de cuisine et de la réserve ; éviter Edna. |
+| Cuisine, salle à manger et réserve | Éviter Edna dans la cuisine, traverser la salle à manger et récupérer le bocal dans la réserve. |
 | Hall, musique et pièces secrètes | Cassette et disques pour briser des objets ; clés et objets cachés ouvrent les accès suivants. |
 | Tentacule verte | La nourrir avec plusieurs aliments et de l’eau, ou utiliser fruits en plastique puis jus ; récupérer disque et clé jaune. |
 | Garage et salle de bains | Renforcer Dave, récupérer outils et poignée de douche ; utiliser la douche pour obtenir le code blindé. |

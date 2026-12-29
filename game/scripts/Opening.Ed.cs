@@ -61,6 +61,8 @@ public partial class Opening
         if (rings > 0) { GetNode<AudioStreamPlayer>("Doorbell").Play(); RefreshYard(); }
         if (_ed == null)
         {
+            if (mail.Journey is { Room: YardMailbox.Hall } trip && !mail.EdFriendly && InterceptHall(trip))
+                return;
             ShowInterior();
             if (!mail.AtDoor) return;
             SpawnEd(Inside);
@@ -204,6 +206,22 @@ public partial class Opening
         _interiorDoor.ZIndex = inFront ? 40 : 0;
     }
 
+    private const float HallDescentSeconds = 4.6f;
+    private static ReadOnlySpan<int> HallSteps =>
+        [180, 203, 228, 255, 282, 313, 328, 353, 384, 414, 446, 479, 515, 550, 586, 624, 661];
+
+    private static void SampleStairs(CharacterView actor, AnimationPlayer player,
+        float fromX, float toX, ReadOnlySpan<int> treads, float t, float curve)
+    {
+        // Half a walk cycle per tread, including cuts mid-flight.
+        float step = t * (treads.Length - 1);
+        int planted = Mathf.Min(Mathf.FloorToInt(step), treads.Length - 2);
+        float transfer = Mathf.SmoothStep(.12f, .94f, step - planted);
+        float height = Mathf.Lerp(treads[planted], treads[planted + 1], transfer);
+        actor.Position = new(Mathf.Lerp(fromX, toX, t) + curve * Mathf.Sin(Mathf.Pi * t), height);
+        player.Seek((step * .5f % 1) * player.CurrentAnimationLength, true);
+    }
+
     private void ShowInterior()
     {
         var mail = _entrance.Mail;
@@ -274,15 +292,8 @@ public partial class Opening
 
         void Descend(float fromX, float toX, ReadOnlySpan<int> treads, float t, float curve = 0)
         {
-            // Half a walk cycle per tread, including cuts mid-flight.
-            float step = t * (treads.Length - 1);
-            int planted = Mathf.Min(Mathf.FloorToInt(step), treads.Length - 2);
-            float transfer = Mathf.SmoothStep(.12f, .94f, step - planted);
-            float height = Mathf.Lerp(treads[planted], treads[planted + 1], transfer);
-            actor.Position = new(Mathf.Lerp(fromX, toX, t) + curve * Mathf.Sin(Mathf.Pi * t),
-                height);
             Pose("walk", Orientation.Front, 0);
-            player.Seek((step * .5f % 1) * player.CurrentAnimationLength, true);
+            SampleStairs(actor, player, fromX, toX, treads, t, curve);
         }
 
         void Reach(float weight, float upper, float lower)
@@ -406,15 +417,14 @@ public partial class Opening
                     Descend(950, 950, [839, 886, 935, 985, 1035, 1085], (time - 3.6f) / 1.4f);
                 break;
             case 10:
-                if (time < 4.6f)
+                if (time < HallDescentSeconds)
                 {
-                    float t = time / 4.6f;
+                    float t = time / HallDescentSeconds;
                     actor.Scale *= .7f + .3f * t;
-                    Descend(1040, 1000, [180, 203, 228, 255, 282, 313, 328, 353, 384,
-                        414, 446, 479, 515, 550, 586, 624, 661], t, 110);
+                    Descend(1040, 1000, HallSteps, t, 110);
                 }
                 else if (time < 8.45f)
-                    Walk(new(1000, 661), new(193, 745), Orientation.Left, (time - 4.6f) / 3.85f, 3.85f);
+                    Walk(new(1000, 661), new(193, 745), Orientation.Left, (time - HallDescentSeconds) / 3.85f, 3.85f);
                 else
                 {
                     actor.Position = new(193, 745);
@@ -427,10 +437,12 @@ public partial class Opening
 
     private static readonly Vector2 Inside = new(787, 599);
 
-    private static CharacterView CreateEd()
+    private static CharacterView CreateEd() => CreateVisitor(EdProfile.Id);
+
+    private static CharacterView CreateVisitor(string id)
     {
-        var rig = GD.Load<PackedScene>("res://assets/sprites/weird_ed/weird_ed.tscn").Instantiate<Node2D>();
-        var actor = new CharacterView { Name = EdProfile.Id, Rig = rig, Stride = rig.GetMeta("walk_stride").AsSingle() };
+        var rig = GD.Load<PackedScene>($"res://assets/sprites/{id}/{id}.tscn").Instantiate<Node2D>();
+        var actor = new CharacterView { Name = id, Rig = rig, Stride = rig.GetMeta("walk_stride").AsSingle() };
         actor.AddChild(rig);
         return actor;
     }

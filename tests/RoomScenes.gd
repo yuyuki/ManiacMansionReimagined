@@ -16,7 +16,13 @@ func run():
 		await process_frame
 		var scene := current_scene
 		var valid: bool
-		if file == "room_10.png":
+		if file in ["room_04.png", "room_07.png"]:
+			var location = "Dungeon" if file == "room_04.png" else "Kitchen"
+			var room = scene.get_node(location)
+			valid = room.visible and room.has_node("Party/dave") and room.texture.resource_path == "res://assets/rooms/" + file
+			if location == "Kitchen":
+				valid = valid and room.has_node("Party/nurse_edna")
+		elif file == "room_10.png":
 			valid = scene.get_node("Hall").visible and scene.has_node("Hall/Party/dave") \
 				and not scene.get_node("Yard").visible and not scene.get_node("Fence").visible
 		elif file in ["room_01.png", "room_44.png"]:

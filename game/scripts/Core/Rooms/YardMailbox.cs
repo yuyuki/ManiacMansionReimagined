@@ -86,6 +86,16 @@ internal sealed class YardMailbox
             Journey = Journey with { FollowAt = null };
     }
 
+    internal bool EdFriendly { get; private set; }
+
+    internal bool GiveParcel(int actor)
+    {
+        if (ParcelOwner != actor) return false;
+        ParcelOwner = Ed;
+        EdFriendly = true;
+        return true;
+    }
+
     internal int? ParcelOwner { get; private set; }
     internal int? StampOwner { get; private set; }
     internal bool ParcelVisible => _delivered && ParcelOwner == null;
@@ -217,13 +227,13 @@ internal sealed class YardMailbox
         bool EdAway, bool EdEnRoute, int? ParcelOwner, int? StampOwner,
         bool Scribble, bool Open, bool FlagRaised, int? LetterOwner,
         bool Sealed, bool Addressed, bool Stamped, bool LetterInside,
-        bool Sent, bool StampsAttached, bool HeardBefore = false, Trip? Journey = null);
+        bool Sent, bool StampsAttached, bool HeardBefore = false, Trip? Journey = null, bool EdFriendly = false);
 
     internal State Snapshot() => new(
         _clock, _deliveryAt, _reactionAt, _delivered, _edAway,
         EdEnRoute, ParcelOwner, StampOwner, Scribble, Open,
         FlagRaised, LetterOwner, _sealed, _addressed, _stamped,
-        LetterInside, Sent, StampsAttached, _heardBefore, Journey);
+        LetterInside, Sent, StampsAttached, _heardBefore, Journey, EdFriendly);
 
     internal void Restore(State state, bool edWaiting = false, double visitTime = 0)
     {
@@ -238,6 +248,7 @@ internal sealed class YardMailbox
             Journey = new Trip(false, Math.Clamp(visitTime, 0, 3));
         _heardBefore = state.HeardBefore || state.EdEnRoute;
         EdEnRoute = state.EdEnRoute;
+        EdFriendly = state.EdFriendly;
         ParcelOwner = state.ParcelOwner;
         StampOwner = state.StampOwner;
         Scribble = state.Scribble;

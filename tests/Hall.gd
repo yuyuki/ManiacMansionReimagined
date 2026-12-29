@@ -39,10 +39,78 @@ func action(room, point, verb):
 	sector.pressed.emit()
 	await create_timer(16).timeout
 
+func intercept(args):
+	change_scene_to_file("res://scenes/rooms/room_10.tscn")
+	await scene_changed
+	await process_frame
+	var flee = "--flee" in args
+	if not flee:
+		await action("Hall", STATUE, "Push")
+	key(KEY_2)
+	await process_frame
+	click("Fence", Vector2(1540, 860))
+	await create_timer(16).timeout
+	assert(current_scene.has_node("Yard/Party/razor"))
+	await action("Yard", Vector2(919, 536), "Ring")
+	var camera = current_scene.get_node("EdInterior")
+	var deadline = create_timer(15)
+	while camera.visible and deadline.time_left > 0:
+		await process_frame
+	assert(not camera.visible)
+	if "--follow" in args:
+		await action("Yard", Vector2(919, 536), "Ring")
+		assert(current_scene.get_node("EdInterior").visible)
+	if flee:
+		key(KEY_1)
+		await process_frame
+		assert(current_scene.get_node("Hall").visible)
+	var arrived = create_timer(45)
+	while not current_scene.has_node("Hall/Party/weird_ed") and arrived.time_left > 0:
+		await process_frame
+	assert(current_scene.has_node("Hall/Party/weird_ed"))
+	assert(current_scene.get_node("Hall").visible and not current_scene.get_node("EdInterior").visible)
+	var ed = current_scene.get_node("Hall/Party/weird_ed")
+	assert(ed.position.y < 240)
+	if flee:
+		click("Hall", FRONT)
+	else:
+		key(KEY_2)
+		await create_timer(4).timeout
+		assert(current_scene.get_node("Hall").visible and ed.position.y > 500)
+		if "--capture" in args:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(OS.get_environment("TEMP") + "/ed-hall.png")
+	await create_timer(12).timeout
+	assert(current_scene.has_node("Yard/Party/razor") and not current_scene.has_node("Yard/Party/weird_ed"))
+	assert(not current_scene.has_node("Hall/Party/weird_ed"))
+	assert(current_scene.has_node("Yard/Party/dave" if flee else "Dungeon/Party/dave"))
+	key(KEY_F5)
+	await process_frame
+	var saves = Array(DirAccess.get_files_at("user://")).filter(func(f): return f.begins_with("opening-save-"))
+	assert(saves.size() == 1)
+	var raw = JSON.parse_string(FileAccess.get_file_as_string("user://" + saves[0]))
+	assert(raw.Hall.Holder == null and raw.Yard.Mail.Journey == null and not raw.Yard.Mail.EdAway)
+	assert(raw.Players[0].Dungeon == (not flee) and raw.Players[1].Yard)
+	key(KEY_2)
+	await create_timer(2).timeout
+	assert(current_scene.get_node("Yard").visible)
+	# With the hall now empty, the next ring must reach the front door.
+	await action("Yard", Vector2(919, 536), "Ring")
+	await create_timer(41).timeout
+	assert(current_scene.has_node("Yard/Party/weird_ed"))
+	current_scene.queue_free()
+	await process_frame
+	OS.delay_msec(150)
+	print("OK hall interception ", args)
+	quit()
+
 func run():
 	if not "hall-test-" in OS.get_user_data_dir():
 		push_error("Use an isolated APPDATA directory named hall-test-<id>")
 		quit(1)
+		return
+	if "--intercept" in OS.get_cmdline_user_args():
+		await intercept(OS.get_cmdline_user_args())
 		return
 	change_scene_to_file("res://scenes/opening.tscn")
 	await scene_changed

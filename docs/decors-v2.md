@@ -10,14 +10,17 @@ Dans Godot .NET 4.8, compiler le projet, ouvrir [scenes/rooms](../game/scenes/ro
 
 - [01 · Jardin](../game/scenes/rooms/room_01.tscn) et [44 · Clôture](../game/scenes/rooms/room_44.tscn) héritent de `opening.tscn`. Les interactions sont disponibles immédiatement. Les touches 1, 2 et 3 sélectionnent Dave, Razor et Bernard. Au départ du jardin, Dave a franchi le portail et ses amis sont encore à la clôture. La clôture reprend le jardin et la palissade du jeu, le dessin V2 de la pièce 44 reste une référence.
 - [10 · Hall](../game/scenes/rooms/room_10.tscn) lance Dave près de la double porte ouverte. Les autres restent à la clôture. Clic gauche pour franchir une porte ouverte, clic droit ou appui long pour choisir une action. [Parcours et interactions](interactions.md#hall).
-- [07 · Cuisine](../game/scenes/rooms/room_07.tscn) lance le jeu dans la cuisine avec le trio, les commandes d’interaction, les inventaires et la sauvegarde. F6 fonctionne en français et en anglais. La porte du hall relie les deux pièces; la porte vers 37 n’offre pas encore de passage. Voir [cuisine et test](interactions.md#cuisine).
+- [04 · Cachot](../game/scenes/rooms/room_04.tscn) lance Dave dans le cachot. Marche, inventaire et changement de jeune sont disponibles. La libération reste à intégrer.
+- [07 · Cuisine](../game/scenes/rooms/room_07.tscn) lance Dave devant la porte et Edna au frigo. Les deux autres jeunes restent à la clôture. F6 fonctionne en français et en anglais. La porte du hall relie les deux pièces; la porte vers 37 n’offre pas encore de passage. Voir [cuisine et test](interactions.md#cuisine).
 - Les scènes génériques héritent de `main.tscn`, conservée pour ces prototypes et les contrôles de déplacement. Cliquer pour déplacer Bernard sur le décor. Le placement et la marche sont génériques, sans obstacles ni interactions propres à la pièce. Ajuster les paramètres de `RoomView` dans la scène héritée si nécessaire.
 
 ```mermaid
 flowchart TD
     F6[F6 sur room_07] --> K[Opening démarre en cuisine 07]
     K <-->|Porte du hall ouverte| H[Hall 10]
-    F6 -->|Autres scènes| P[Prototype générique main.tscn]
+    K -->|Capture| C[Cachot 04]
+    F4[F6 sur room_04] --> C
+    P0[F6 sur une scène générique] --> P[Prototype générique main.tscn]
     F5[F5] --> O[Opening et sélection]
 ```
 
