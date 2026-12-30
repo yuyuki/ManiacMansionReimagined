@@ -47,6 +47,14 @@ internal sealed class YardEntrance
 
     internal bool VentOpen { get; private set; }
 
+#if DEBUG
+    internal void GrantTestItem(int actor, string item)
+    {
+        if (item == "key") { KeyOwner = actor; InMailbox = false; }
+        else Mail.GrantTestItem(actor, item);
+    }
+#endif
+
     internal void GiveStrength(int actor) => _strong.Add(actor);
     internal void UseTools() => _toolsUsed = true;
     internal void SetVentFromBelow(bool open) => VentOpen = open;
@@ -64,7 +72,7 @@ internal sealed class YardEntrance
         switch (target)
         {
             case "mat":
-                if (!Lifted) yield return "lift";
+                if (!Lifted) yield return "turn";
                 yield break;
             case "door":
                 yield return DoorOpen ? "close" : LockedForPlayer && KeyOwner == actor ? "unlock" : "open";

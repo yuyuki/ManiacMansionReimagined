@@ -345,7 +345,7 @@ public static class DialogueScenarios
         yard.EndEdPassage();
         Check(yard.Snapshot().Locked && yard.KeyOwner == null, "lock restored without moving key");
         yard.BeginEdPassage();
-        Check(yard.Contact("mat","lift",0,true,false) && yard.Contact("key","take",0,true,false)
+        Check(yard.Contact("mat","turn",0,true,false) && yard.Contact("key","take",0,true,false)
             && yard.Contact("door","unlock",0,true,false), "player unlock during passage");
         yard.EndEdPassage();
         Check(!yard.Snapshot().Locked, "concurrent player unlock preserved");

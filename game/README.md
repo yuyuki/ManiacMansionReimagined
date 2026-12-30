@@ -51,7 +51,7 @@ flowchart LR
     E --> F[bernard.tscn · idle et walk]
 ```
 
-La [scène de Bernard](assets/sprites/bernard/bernard.tscn) est partagée avec la [démo](assets/sprites/bernard/demo.tscn). Voir le [guide des animations](../docs/specs/2026-12-20-animation-personnages-2d.md). Voir [l’architecture cible](../docs/architecture.md) pour la séparation progressive des responsabilités.
+La [scène de Bernard](assets/sprites/bernard/bernard.tscn) est partagée avec la [démo](assets/sprites/bernard/demo.tscn). Voir le [guide des animations](../docs/specs/archives/2026-12-20-animation-personnages-2d.md). Voir [l’architecture cible](../docs/architecture.md) pour la séparation progressive des responsabilités.
 
 ## Structure utile
 

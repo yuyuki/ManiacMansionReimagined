@@ -9,6 +9,9 @@ internal partial class HallLayer : Node2D
     internal Texture2D Background = null!;
     private bool _front, _kitchen, _lounge, _basement;
 
+    internal static readonly Vector2 BasementLanding = new(1192, 699);
+    internal static readonly Vector2 LoungeLanding = new(1370, 735);
+
     private static readonly (string Id, Rect2 Bounds, Vector2 Feet)[] Objects =
     [
         ("gargoyle", new(588, 405, 137, 113), new(554, 696)),
@@ -21,18 +24,28 @@ internal partial class HallLayer : Node2D
         ("clock", new(240, 278, 117, 371), default),
         ("kitchen", new(412, 287, 139, 351), new(482, 699)),
         ("stain", new(633, 272, 78, 89), default),
-        ("basement", new(1121, 287, 144, 351), new(1250, 699)),
-        ("lounge", new(1425, 244, 97, 470), new(1370, 735)),
+        ("basement", new(1121, 287, 144, 351), BasementLanding),
+        ("lounge", new(1425, 244, 97, 470), LoungeLanding),
         ("stairs", new(710, 153, 276, 504), new(803, 705))
     ];
 
     private float _swing;
+    private float _basementSwing;
+
+    internal void SwingFromInside()
+    {
+        // The inside latch lets the actor out, but cannot hold the door for re-entry.
+        _basementSwing = 1;
+        QueueRedraw();
+    }
     internal bool KitchenReady => _swing >= 1;
 
     public override void _Process(double delta)
     {
         float next = Mathf.MoveToward(_swing, _kitchen ? 1 : 0, (float)delta * 3);
-        if (next == _swing) return;
+        float basement = Mathf.MoveToward(_basementSwing, _basement ? 1 : 0, (float)delta * 1.8f);
+        if (next == _swing && basement == _basementSwing) return;
+        _basementSwing = basement;
         _swing = next;
         QueueRedraw();
     }
@@ -59,11 +72,10 @@ internal partial class HallLayer : Node2D
         }
         if (_swing > 0) Leaf(new(535, 305), new(431, 305), new(431, 633), new(535, 633), _swing);
         if (_lounge) Leaf(new(1499, 273), new(1439, 298), new(1439, 668), new(1499, 702));
+        if (_basementSwing > 0)
+            Leaf(new(1138, 305), new(1246, 305), new(1246, 633), new(1138, 633), _basementSwing);
         if (_basement)
-        {
-            Leaf(new(1138, 305), new(1246, 305), new(1246, 633), new(1138, 633));
             DrawLine(new(641, 522), new(700, 522), new Color("ffe28a"), 4, true);
-        }
     }
 
     // Keep the hinge fixed and project the original panel into the recess.

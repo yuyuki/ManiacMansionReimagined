@@ -107,6 +107,18 @@ internal sealed class YardMailbox
     internal bool LetterInside { get; private set; }
     internal bool Sent { get; private set; }
     internal bool StampsAttached { get; private set; } = true;
+#if DEBUG
+    internal void GrantTestItem(int actor, string item)
+    {
+        switch (item)
+        {
+            case "parcel": _delivered = true; _deliveryAt = null; ParcelOwner = actor; break;
+            case "letter": Sent = LetterInside = false; LetterOwner = actor; _sealed = _addressed = true; break;
+            case "stamps": StampsAttached = false; StampOwner = actor; break;
+        }
+    }
+#endif
+
     internal bool CanDetach(int actor) => ParcelOwner == actor && StampsAttached;
     internal bool CanStamp(int actor) => LetterOwner == actor && !_stamped && StampOwner == actor;
 

@@ -8,7 +8,8 @@
 
 ## Contexte
 
-<2 à 4 phrases : le problème métier, les personnes concernées et la raison pour laquelle il se pose maintenant.>
+- <problème et personnes concernées>
+- <raison de la demande>
 
 ## 1. Fonctionnement
 
@@ -16,10 +17,8 @@
 
 ## 2. Critères de réussite
 
-| Vérification | Méthode | Résultat attendu |
-|---|---|---|
-| <p. ex., chiffre d’affaires de mars 2025> | <recalcul indépendant à partir des données brutes> | <correspondance au centime près> |
-| <p. ex., nouveau calcul> | <test qui échoue avant la modification> | <réussite après la modification> |
+- [ ] <action ou test> → <résultat observable>
+- [ ] <cas limite> → <résultat attendu>
 
 ## 3. Éléments à préserver
 
@@ -27,10 +26,7 @@
 
 ## Hors périmètre
 
-| Demande | Motif |
-|---|---|
-| <p. ex., marge> | <les données ne comprennent pas les coûts> |
-| <p. ex., exportation> | <reportée à la prochaine revue> |
+- <demande exclue> — <motif>
 
 ## Hypothèses
 
@@ -44,21 +40,21 @@
 
 <Utiliser cette section lorsque des travaux limités au local ou des actions interdites excluent le flux de travail avec PR empilées. Omettre les sections d’organisation, de tâches et de décisions relatives aux PR empilées ci-dessous.>
 
-| Fait | Ordre | Tâche | Agent | Fichiers attribués | Dépendances |
-|---|---|---|---|---|---|
-| [ ] | 1 | <objectif> | <agent> | <fichiers> | <aucune ou tâche> |
+- [ ] 1. <agent> — <objectif> · <fichiers> · <prérequis> · <critère de réussite>
+- [ ] 2. <agent> — <objectif> · <fichiers> · après 1 · <critère de réussite>
 
 ### Contrat partagé
 
 <Types, signatures ou décisions requis ; consigner les changements qui nécessitent une approbation.>
 
-### Tâche — <titre>
+### Détails utiles pour la tâche <n°>
 
-**Consignes à l’agent :** lire la spécification `docs/specs/<fichier>.md`. <objectif, fichiers attribués, contraintes et critères d’acceptation.>
-**Tests à écrire :** <comportement et cas limites>
-**Vérification :** <vérifications autorisées et commandes de test à exécuter par l’utilisateur si l’exécution des tests est interdite>
+- Lire la spécification `docs/specs/<fichier>.md`.
+- <contraintes propres à la tâche>
+- <tests à écrire et cas limites>
+- <commandes et responsable des vérifications de la section 2>
 
-### Décisions requises avant la mise en œuvre
+## Décisions requises avant la mise en œuvre
 
 1. <règle non tranchée et emplacement où elle est consignée>
 
@@ -66,11 +62,9 @@
 
 <Utiliser cette section pour le flux de travail avec PR empilées. Omettre la section du flux de travail local.>
 
-| Fait | Ordre | Tâche | Branche de base de la PR |
-|---|---|---|---|
-| [ ] | 1 | <fondation, p. ex., calculs> | `main` |
-| [ ] | 2 | <p. ex., composants d’interface> | branche de la PR 1 |
-| [ ] | 3 | <p. ex., filtres> | branche de la PR 2 |
+- [ ] PR 1 — <objectif> · base `main`
+- [ ] PR 2 — <objectif> · branche de base de la PR 2 = branche de la PR 1
+- [ ] PR 3 — <objectif> · branche de base de la PR 3 = branche de la PR 2
 
 | Phase | Responsable | Contenu | Mode |
 |---|---|---|---|
@@ -97,11 +91,12 @@
 
 ### PR 1 — <titre>
 
-**Consignes à l’agent :** lire la spécification `docs/specs/<fichier>.md` depuis la branche `<sujet>/0-contract`. <objectif unique, fichiers attribués et éléments à ne pas toucher.>
-**Phase 1 (en parallèle) :** <ce qui peut être fait sans attendre les autres>
-**Phase 2 (après rebasage) :** <ce qui dépend de la couche parente>
-**Test qui doit échouer avant la modification :** <description>
-**Critère d’acceptation :** <vérification de la section 2>
+- Lire la spec `docs/specs/<fichier>.md` sur la branche `<sujet>/0-contract`.
+- <objectif unique, fichiers attribués et éléments à préserver>
+- Phase 1 — <travail indépendant>
+- Phase 2 — <travail après rebasage>
+- <test devant échouer avant modification>
+- <critère de réussite de la section 2>
 
 ### PR 2 — <titre>
 

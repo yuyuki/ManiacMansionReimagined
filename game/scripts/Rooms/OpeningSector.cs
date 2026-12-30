@@ -77,6 +77,21 @@ internal partial class OpeningSector : BaseButton
             }
             return;
         }
+        if (_verb == "chest")
+        {
+            DrawRect(new(-16, -11, 32, 24), Gold);
+            DrawLine(new(-16, -3), new(16, -3), new Color("472546"), 3);
+            DrawRect(new(-4, -5, 8, 10), Ivory);
+            return;
+        }
+        if (_verb == "teleport")
+        {
+            DrawColoredPolygon([new(-11, -4), new(11, -4), new(0, 15)], Gold);
+            DrawCircle(new(0, -5), 11, Gold);
+            DrawCircle(new(0, -5), 5, new Color("16203a"));
+            DrawArc(new(0, 12), 15, 0, Mathf.Pi, 20, Ivory, 2, true);
+            return;
+        }
         if (_verb == "talk")
         {
             DrawRect(new Rect2(-15, -12, 30, 21), Ivory);
@@ -131,13 +146,13 @@ internal partial class OpeningSector : BaseButton
             "close" => (1, 1),
             "unlock" => (2, 1),
             "depositKey" => (3, 1),
-            "lift" => (0, 2),
+
             "raise" or "climb" => (1, 2),
             "lower" => (2, 2),
             "part" or "release" => (3, 2),
             "send" => (0, 3),
             "detach" => (1, 3),
-            "turn" => (2, 3),
+            "turn" or "changeTrack" => (2, 3),
             "ring" => (3, 3),
             _ => throw new System.ArgumentException($"Unknown wheel action '{_verb}'.")
         };

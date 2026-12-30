@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="AudioStream" path="res://assets/audio/mansion.ogg" id="music"]
+
 [ext_resource type="Script" path="res://scripts/Opening.cs" id="1"]
 [ext_resource type="Texture2D" path="res://assets/rooms/room_01.png" id="2"]
 [ext_resource type="Script" path="res://scripts/Rooms/RoomView.cs" id="3"]
@@ -8,10 +10,14 @@
 [ext_resource type="FontFile" path="res://assets/fonts/Bungee-Regular.ttf" id="6"]
 [ext_resource type="AudioStream" path="res://assets/Intro/intro_theme.ogg" id="7"]
 [ext_resource type="AudioStream" path="res://assets/Intro/doorbell.ogg" id="8"]
+[ext_resource type="AudioStream" path="res://assets/audio/tentacle_call.wav" id="15"]
+[ext_resource type="AudioStream" path="res://assets/audio/bad_melody.ogg" id="16"]
 
 [ext_resource type="Texture2D" path="res://assets/rooms/room_10.png" id="10"]
 [ext_resource type="Texture2D" path="res://assets/rooms/room_07.png" id="11"]
 [ext_resource type="Texture2D" path="res://assets/rooms/room_04.png" id="12"]
+[ext_resource type="Texture2D" path="res://assets/rooms/room_03.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/rooms/room_08.png" id="14"]
 
 [sub_resource type="Shader" id="Shader_door"]
 code = "shader_type canvas_item;
@@ -91,6 +97,36 @@ WalkableFrom = 0.62
 
 [node name="Party" type="Node2D" parent="Dungeon"]
 
+[node name="Lounge" type="TextureRect" parent="."]
+visible = false
+offset_left = 182.0
+offset_right = 1718.0
+offset_bottom = 1024.0
+texture = ExtResource("13")
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("3")
+ActorScale = 0.9
+WalkRate = 1.0
+WalkableFrom = 0.58
+
+[node name="Party" type="Node2D" parent="Lounge"]
+
+[node name="Basement" type="TextureRect" parent="."]
+visible = false
+offset_left = 182.0
+offset_right = 1718.0
+offset_bottom = 1024.0
+texture = ExtResource("14")
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("3")
+ActorScale = 0.9
+WalkRate = 1.0
+WalkableFrom = 0.58
+
+[node name="Party" type="Node2D" parent="Basement"]
+
 [node name="Yard" type="TextureRect" parent="."]
 offset_left = 40.0
 offset_right = 1860.0
@@ -121,12 +157,24 @@ WalkableFrom = 0.771484375
 
 [node name="Party" type="Node2D" parent="Fence"]
 
+[node name="MansionMusic" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("music")
+volume_db = -6.0
+
 [node name="Exterior" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("4")
 volume_db = 0.0
 
 [node name="Doorbell" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("8")
+
+[node name="CassetteCall" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("15")
+volume_db = -6.0
+
+[node name="CassetteOther" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("16")
+volume_db = -6.0
 
 [node name="EdInterior" type="TextureRect" parent="."]
 visible = false

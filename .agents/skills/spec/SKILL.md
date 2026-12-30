@@ -33,6 +33,16 @@ Follow `spec-template.md` in this skill's folder. The three required sections mu
 
 Then add out-of-scope items (with reasons), assumptions, and at most 3 remaining questions. Keep the spec to one page.
 
+### Style et suivi
+
+- Rédiger la spec et son résumé en français, en style télégraphique.
+- Une idée par puce courte. Numéroter les étapes quand l’ordre compte.
+- Regrouper les détails communs. Omettre les rubriques inutiles et les répétitions.
+- Préserver les décisions, références, identifiants, commandes et résultats attendus.
+- Utiliser des listes Markdown hors tableau pour les tâches et les vérifications. Une case `- [ ]` par action ou contrôle indépendant.
+- Actualiser les cases au fil du travail. Cocher `- [x]` après confirmation du résultat attendu. Préciser tout blocage ou test utilisateur en attente.
+- En cas de révision, conserver les accords et l’avancement à périmètre identique.
+
 ## 4. Break the work into agent tasks
 
 Choose the organization that matches the user's authorized workflow. If the user requires local-only changes or prohibits branches, commits, PRs, or test execution, use the local workflow below instead of the stacked-PR workflow. Do not request or imply permission for prohibited actions.
@@ -56,7 +66,7 @@ Choose the organization that matches the user's authorized workflow. If the user
 - **Parallel development, stacked integration.** Tasks are implemented at the same time, each in its own cloud session, against a **shared, frozen contract** (types, signatures, empty components) published before work starts on a `<topic>/0-contract` branch. Only integration is sequential: PR 1 to `main`, PR 2 on PR 1's branch, PR 3 on PR 2's branch (stacked PRs), from foundations to interface.
 - **One owner per file.** Provide a file ownership table: no session modifies a file it does not own, so rebases do not conflict. Shared files (contract, `package.json`) belong to the coordinator, phase 0 only.
 - For each task, specify: its objective, files it owns, what it can do in parallel and what must wait for rebase, its acceptance criterion, and the test that must fail before the change.
-- Write each task as a self-contained prompt. An agent must be able to execute it without reading this conversation; it begins with “Read the spec `docs/specs/…`”.
+- Write each task as a self-contained prompt. An agent must be able to execute it without reading this conversation; it begins with “Lire la spec `docs/specs/…`”.
 
 ## 4 bis. Decisions before work starts
 

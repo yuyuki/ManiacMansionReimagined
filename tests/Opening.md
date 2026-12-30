@@ -1,6 +1,21 @@
 # Ouverture jouable
 
-F5 lance `game/scenes/opening.tscn`. F6 lance la cuisine jouable dans [`game/scenes/rooms/room_07.tscn`](../game/scenes/rooms/room_07.tscn); les prototypes génériques héritent encore de `game/scenes/main.tscn`.
+F5 lance `game/scenes/opening.tscn`. F6 : 01, 03, 04, 07, 08, 10 et 44 jouables ; les 33 autres pièces sont des aperçus avec déplacement.
+
+### Mode test (Debug uniquement)
+
+Options → Mode test, désactivé au démarrage. Clic droit en jeu :
+
+- **Coffre** : attribuer un des 21 objets au personnage actif. L’objet quitte son emplacement ou son ancien porteur. Les modifications de partie sont sauvegardables, contrairement à l’option.
+- **Téléportation** : destinations jouables en turquoise. En gris, aperçu F6 avec Bernard ; **Retour** retrouve la liste et la partie.
+
+Après compilation Debug, depuis la racine :
+
+```powershell
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --fixed-fps 30 --script ../tests/DebugRooms.gd
+```
+
+Attendu : `OK grants: 21`, puis `OK debug`. Pour les captures, remplacer `--headless` par `--windowed --resolution 1140x614` et ajouter `-- --capture`. Contrôler le badge au sol puis dans le sac, la pierre en bas du mur, la porte ouverte trois secondes et les vitres du salon.
 
 ```mermaid
 flowchart LR
@@ -59,6 +74,33 @@ dotnet build game/ManiacMansionReimagined.csproj
 
 Le scénario vérifie aussi l’unicité des clés `opening.*` dans chaque CSV et compare les deux noms de passage et les deux aides aux traductions importées. En F5, contrôler le son, la lisibilité des aides FR/EN et les zones de survol à 1900 × 1024 puis 950 × 512. Depuis le jardin, un clic sur la pelouse hors de la clôture doit déclencher une marche ordinaire.
 
+## Salon, cachot et sous-sol 03, 04, 08
+
+Depuis la racine, avec Godot .NET 4.8 et .NET 10. Les tests ne sont pas inclus dans le build normal. Préparer les hooks de test puis demander au script de vérifier les règles et l’entrée directe F6 du salon :
+
+```powershell
+dotnet build game "-p:CustomAfterMicrosoftCommonTargets=$PWD/tests/Dialogue.targets"
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --script ../tests/Opening.gd -- --prison
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --script ../tests/Opening.gd -- --prison --en
+./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --script ../tests/RoomScenes.gd
+```
+
+Attendus du scénario : `OK lounge, cassette timing, key ownership, prison door, brick and locks`, puis `OK rooms: 40 + F5`. Vérifier en jeu en FR et EN :
+
+| État | Action | Résultat attendu |
+|---|---|---|
+| 03 · Cassette | Prendre la cassette, l’insérer, lancer la piste 44, attendre 6 s | Aucune fenêtre cassée, aucun lustre tombé, aucune clé. Arrêter, sélectionner la piste 25, relancer. |
+| 03 · Script 15 | Attendre 4, puis 1, puis 1 s | Fenêtre gauche, fenêtre droite, puis lustre cassé et clé visibles dans cet ordre. Prendre la clé deux fois ne crée qu’un exemplaire dans le sac actif. |
+| 03 · Arrêt | Relancer la piste 25 puis l’arrêter avant le premier effet | Son coupé, cassette rendue au propriétaire, aucun effet futur; les effets déjà produits restent acquis. |
+| 04 · Capture | Faire capturer plusieurs jeunes par Ed et Edna, changer de personnage | Chaque captif reste dans un emplacement de cachot distinct; les autres personnages gardent pièce et position. |
+| 04 · Porte 126 | Ouvrir verrouillé; utiliser la clé rouillée; entrer, revenir, fermer | L’ouverture sans clé échoue sans mutation; la clé n’est pas consommée; la porte 04/08 garde un seul état. |
+| 04 · Brique 446 | Pousser quand la porte est fermée, puis attendre 3 s | Passage temporaire, puis fermeture. La brique ne duplique pas la clé et ne verrouille pas le blindage. |
+| 04 · Autres objets | Examiner squelette, fenêtres, porte-bougie, badge; tester blindage, cadenas et combinaison | Badge 714 unique; les deux cadenas sont indépendants; la porte intérieure signale sa combinaison sans ouvrir la pièce 31. |
+| 08 · Escalier | Monter vers le hall, puis revenir par la porte du sous-sol ouverte avec la gargouille maintenue | Le passage 08 → 10 fonctionne; le retour 10 → 08 respecte la serrure déjà jouable du hall. |
+| Sauvegarde | F5 puis F6 après acquisition de clé, capture et transition 04↔08 | Personnages, pièces, états de portes, cassette et clés restaurés sans perte ni duplication. |
+
+Statut de ces scénarios : **à exécuter par l’utilisateur**. Les commandes de test ci-dessus n’ont pas été exécutées par R2D2.
+
 ## Clôture et jardin A–E, EXT-01 à EXT-05
 
 Depuis la racine, avec PowerShell, Godot .NET 4.8 et .NET 10. Fermer le jeu. La compilation temporaire inclut [les états préparés](OpeningFixture.cs). Le dernier build rétablit le jeu normal.
@@ -84,7 +126,7 @@ Attendre le code 0, la ligne `OK exterior` pour chaque langue et aucune erreur m
 | État préparé | Action | Résultat attendu |
 |---|---|---|
 | A · Après briefing | Lire à gauche, à droite puis à l’aplomb. Relire après briefing complet et après Échap | Pieds fixes, bonne orientation, retour au repos, sac vide |
-| B–C · Porte verrouillée | Soulever, changer de jeune à 0,13 puis 0,56 s du début du geste, prendre la clé avec un ami, ouvrir et refermer | Seul le contact engage l’effet. Un seul porteur, serrure commune, réouverture possible pour le troisième |
+| B–C · Porte verrouillée | Retourner le tapis, changer de jeune à 0,13 puis 0,56 s du début du geste, prendre la clé avec un ami, ouvrir et refermer | Seul le contact engage l’effet. Un seul porteur, serrure commune, réouverture possible pour le troisième |
 | D · Clé portée | Déposer, fermer, lever et abaisser le fanion, ouvrir avec un autre jeune et reprendre | Quatre combinaisons visibles, clé inaccessible boîte fermée et absente du sac du déposant |
 | E · Deux vues | Examiner, écarter chaque massif, tapoter et sonner, revenir près de la boîte après un passage à la clôture | Répliques localisées, retour des effets au repos, même face du colis au retour |
 | EXT-01 et 04 · Horloge simulée | Déclencher deux fois l’escalier, attendre 304 puis 305 s. Bloquer au jardin, dans la chambre, puis en l’absence d’Ed. Réessayer toutes les 5 s. Occuper Ed puis le rendre disponible aux rappels de 8 s | Une livraison et une réaction, y compris au rappel tardif. Compléter avec `--yard --ed --skip --delivery` ci-dessous pour la collecte par Ed |

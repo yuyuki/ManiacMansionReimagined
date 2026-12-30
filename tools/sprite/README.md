@@ -113,7 +113,7 @@ flowchart LR
 
 ## Créer un profil
 
-Dupliquer uniquement [bernard.json](profiles/bernard.json) ou [jeff.json](profiles/jeff.json) sous un nouvel identifiant ASCII minuscule. Les identifiants acceptent aussi chiffres et tirets bas après la première lettre. Le champ `name` nomme la racine Godot. Le nom du fichier détermine les répertoires. Mesurer sur le dessin cible. Voir la [spécification](../../docs/specs/2026-12-20-animation-personnages-2d.md).
+Dupliquer uniquement [bernard.json](profiles/bernard.json) ou [jeff.json](profiles/jeff.json) sous un nouvel identifiant ASCII minuscule. Les identifiants acceptent aussi chiffres et tirets bas après la première lettre. Le champ `name` nomme la racine Godot. Le nom du fichier détermine les répertoires. Mesurer sur le dessin cible. Voir la [spécification](../../docs/specs/archives/2026-12-20-animation-personnages-2d.md).
 
 | Champs | Signification et unités |
 |---|---|

@@ -66,7 +66,7 @@ internal partial class YardLayer : Node2D
 
     private void DrawParcel(Texture2D image)
     {
-        bool turning = Verb == "turn" && Phase is >= 0 and < 1;
+        bool turning = Target == "parcel" && Verb == "turn" && Phase is >= 0 and < 1;
         if (!State.ParcelVisible || turning)
             DrawTextureRectRegion(image, new(80, 679, 68, 46), new(150, 679, 68, 46));
         if (!State.ParcelVisible) return;
@@ -158,7 +158,7 @@ internal partial class YardLayer : Node2D
 
     private void DrawMat(Texture2D image)
     {
-        float phase = Verb == "lift" && Phase >= 0 ? Phase : 1;
+        float phase = Target == "mat" && Verb == "turn" && Phase >= 0 ? Phase : 1;
         if (phase <= 0) return;
         // Extend the bare stone at the same height, preserving the lip of the step.
         DrawTextureRectRegion(image, new(738, 613, Crease - 738, 14), new(732, 613, 6, 14));

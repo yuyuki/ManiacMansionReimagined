@@ -37,7 +37,8 @@ public partial class Opening
         _menu.VisibilityChanged += () =>
         {
             if (_stage != OpeningStage.Room) return;
-            _dungeon.ProcessMode = _hall.ProcessMode = _yard.ProcessMode = _fence.ProcessMode = _kitchen.ProcessMode = _menu.Visible ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
+			_dungeon.ProcessMode = _hall.ProcessMode = _yard.ProcessMode = _fence.ProcessMode = _kitchen.ProcessMode =
+				_lounge.ProcessMode = _basement.ProcessMode = _menu.Visible ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
         };
 
         _notice = Caption(this, 24, 28);
@@ -70,6 +71,14 @@ public partial class Opening
         var panel = OpenPanel(options: true)!;
         panel.Closed += _menu.Hide;
         panel.Options(_dialogues, () => ReplaceGame(null, new()), ListSaves, LoadGame, DeleteSave, SaveGame, CanSave, QuitGame);
+#if DEBUG
+        if (OS.IsDebugBuild())
+        {
+            var toggle = new CheckButton { Name = "TestMode", Text = TextFor("test.mode"), ButtonPressed = _testMode };
+            toggle.Toggled += enabled => _testMode = enabled;
+            panel.OptionTabs.AddChild(toggle);
+        }
+#endif
     }
 
     private bool HandleGameShortcut(InputEvent input)
@@ -97,11 +106,12 @@ public partial class Opening
         GetTree().Quit();
     }
 
-    private sealed record PlayerState(string Id, bool Yard, float X, float Y, Orientation Facing = Orientation.Front,
-        bool Hall = false, bool Kitchen = false, bool Dungeon = false);
+	private sealed record PlayerState(string Id, bool Yard, float X, float Y, Orientation Facing = Orientation.Front,
+		bool Hall = false, bool Kitchen = false, bool Dungeon = false, bool Lounge = false, bool Basement = false);
     private sealed record GameState(int Version, PlayerState[] Players, int Active, YardEntrance.State Yard,
         MemoryEntry[] Conversations, bool EdWaiting, double VisitTime, bool SignWarning = false, HallState? Hall = null,
-        KitchenState.State? Kitchen = null, double? EdnaSeconds = null);
+		KitchenState.State? Kitchen = null, double? EdnaSeconds = null, LoungeState.State? Lounge = null,
+		PrisonState.State? Prison = null);
 
     private const string SavePrefix = "opening-save-";
     private static string SaveDirectory => ProjectSettings.GlobalizePath("user://");
@@ -164,10 +174,12 @@ public partial class Opening
             NotifyGame("menu.busy", error: true);
             return;
         }
-        var players = _party.Select((actor, i) => new PlayerState(_team[i], _yard.IsAncestorOf(actor),
-            actor.Position.X, actor.Position.Y, actor.Facing, _hall.IsAncestorOf(actor), _kitchen.IsAncestorOf(actor), _dungeon.IsAncestorOf(actor))).ToArray();
+		var players = _party.Select((actor, i) => new PlayerState(_team[i], _yard.IsAncestorOf(actor),
+			actor.Position.X, actor.Position.Y, actor.Facing, _hall.IsAncestorOf(actor), _kitchen.IsAncestorOf(actor),
+			_dungeon.IsAncestorOf(actor), _lounge.IsAncestorOf(actor), _basement.IsAncestorOf(actor))).ToArray();
         var state = new GameState(1, players, _active, _entrance.Snapshot(), _dialogues.Memory.Snapshot(),
-            _visitPhase == VisitPhase.Waiting, _visitTime, _signWarning, _hallState, _kitchenState.Snapshot(), _ednaSeconds);
+			_visitPhase == VisitPhase.Waiting, _visitTime, _signWarning, _hallState, _kitchenState.Snapshot(), _ednaSeconds,
+			_loungeState.Snapshot(), _prisonState.Snapshot());
         try
         {
             var path = Path.Combine(SaveDirectory, $"{SavePrefix}{Guid.NewGuid():N}.json");
@@ -188,7 +200,8 @@ public partial class Opening
             Yard.Mail: not null, Yard.Strong: not null, Conversations: not null }
             || state.Players.Any(p => p == null || !Cast.Contains(p.Id) || !Enum.IsDefined(p.Facing))
             || state.EdnaSeconds is < 0 or > 300
-            || state.Players.Any(p => (p.Dungeon ? 1 : 0) + (p.Yard ? 1 : 0) + (p.Hall ? 1 : 0) + (p.Kitchen ? 1 : 0) > 1)
+			|| state.Players.Any(p => (p.Dungeon ? 1 : 0) + (p.Yard ? 1 : 0) + (p.Hall ? 1 : 0)
+				+ (p.Kitchen ? 1 : 0) + (p.Lounge ? 1 : 0) + (p.Basement ? 1 : 0) > 1)
             || state.Hall?.Holder is int holder && (holder < 0 || holder >= PartySize || !state.Players[holder].Hall)
             || state.Players[0].Id != Cast[0] || state.Players.Select(p => p.Id).Distinct().Count() != PartySize)
             throw new JsonException();
@@ -200,7 +213,8 @@ public partial class Opening
         try
         {
             var state = ReadSave(path);
-            if (state.Players.Any(p => !GetNode<Rooms.RoomView>(p.Dungeon ? "Dungeon" : p.Kitchen ? "Kitchen" : p.Hall ? "Hall" : p.Yard ? "Yard" : "Fence")
+			if (state.Players.Any(p => !GetNode<Rooms.RoomView>(p.Lounge ? "Lounge" : p.Basement ? "Basement"
+				: p.Dungeon ? "Dungeon" : p.Kitchen ? "Kitchen" : p.Hall ? "Hall" : p.Yard ? "Yard" : "Fence")
                 .Projection().TryMapClick(p.X, p.Y, out _, out _)))
                 throw new JsonException();
             ReplaceGame(state, NpcMemory.Restore(state.Conversations));
@@ -219,6 +233,9 @@ public partial class Opening
             // F6 shortcuts apply only to the initial launch, never to a reload.
             next.StartAt = EntryPoint.Selection;
             next._english = _english;
+#if DEBUG
+            next._testMode = _testMode;
+#endif
             next._settings = _settings;
             var tree = GetTree();
             var parent = GetParent();
@@ -238,6 +255,8 @@ public partial class Opening
         _dialogues.RestoreGame(memory);
         _hallState = state.Hall ?? new();
         if (state.Kitchen != null) _kitchenState.Restore(state.Kitchen);
+		if (state.Lounge != null) _loungeState.Restore(state.Lounge);
+		if (state.Prison != null) _prisonState.Restore(state.Prison);
         _entrance.Restore(state.Yard, state.EdWaiting, state.VisitTime);
         _stage = OpeningStage.Briefing;
         EnterFirstRoom(outdoors: false);
@@ -245,13 +264,14 @@ public partial class Opening
         for (int i = 0; i < PartySize; i++)
         {
             var p = state.Players[i];
-            var room = p.Dungeon ? _dungeon : p.Kitchen ? _kitchen : p.Hall ? _hall : p.Yard ? _yard : _fence;
+			var room = p.Lounge ? _lounge : p.Basement ? _basement : p.Dungeon ? _dungeon
+				: p.Kitchen ? _kitchen : p.Hall ? _hall : p.Yard ? _yard : _fence;
             if (room != _fence) _party[i].Reparent(room.GetNode<Node2D>("Party"), false);
             Place(_party[i], room, new(p.X, p.Y), p.Facing);
         }
         _ednaSeconds = state.EdnaSeconds;
         if (_ednaSeconds is > 0) StartEdna(_ednaSeconds.Value);
-        else if (_ednaSeconds == null && state.Players.Any(p => p.Hall || p.Kitchen || p.Dungeon))
+		else if (_ednaSeconds == null && state.Players.Any(p => p.Hall || p.Kitchen || p.Dungeon || p.Lounge || p.Basement))
             _ednaSeconds = 0; // Older saves already inside the mansion.
         Activate(state.Active);
         if (_hallState.Holder is int holder) HoldStatue(holder);

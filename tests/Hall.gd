@@ -109,6 +109,25 @@ func run():
 		push_error("Use an isolated APPDATA directory named hall-test-<id>")
 		quit(1)
 		return
+	if "--lounge" in OS.get_cmdline_user_args():
+		change_scene_to_file("res://scenes/rooms/room_10.tscn")
+		await scene_changed
+		await process_frame
+		await action("Hall", Vector2(1461, 434), "Open")
+		await action("Hall", Vector2(1461, 434), "Enter")
+		assert(current_scene.get_node("Lounge/Party/dave").position.distance_to(Vector2(130, 780)) < 2)
+		click("Lounge", Vector2(1470, 430), true)
+		await process_frame
+		assert(not current_scene.get_node("Modal/Wheel").has_node("Enter"))
+		current_scene.get_node("Modal").hide()
+		await action("Lounge", Vector2(65, 430), "Enter")
+		assert(current_scene.get_node("Hall/Party/dave").position.distance_to(Vector2(1370, 735)) < 2)
+		current_scene.queue_free()
+		await process_frame
+		OS.delay_msec(150)
+		print("OK hall - lounge - hall")
+		quit()
+		return
 	if "--intercept" in OS.get_cmdline_user_args():
 		await intercept(OS.get_cmdline_user_args())
 		return
@@ -133,8 +152,10 @@ func run():
 	click("Yard", DOOR)
 	await process_frame
 	assert(current_scene.has_node("Yard/Party/dave"))
-	await action("Yard", Vector2(755, 621), "Lift")
-	await action("Yard", Vector2(766, 619), "Take")
+	click("Yard", Vector2(755, 621))
+	await create_timer(16).timeout
+	click("Yard", Vector2(766, 619))
+	await create_timer(3).timeout
 	await action("Yard", DOOR, "Unlock")
 	# Reload a version 1 save without the optional hall fields.
 	key(KEY_F5)
@@ -186,6 +207,11 @@ func run():
 	assert(not is_instance_valid(old))
 	assert(current_scene.get_node("Fence/Party").get_child_count() == 1)
 	await action("Hall", CELLAR, "Enter")
+	assert(current_scene.has_node("Basement/Party/" + friend))
+	assert(current_scene.get_node("Basement/Party/" + friend).position.distance_to(Vector2(1410, 650)) < 2)
+	await action("Basement", Vector2(1420, 410), "Climb")
+	assert(current_scene.has_node("Hall/Party/" + friend))
+	assert(current_scene.get_node("Hall/Party/" + friend).position.distance_to(Vector2(1192, 699)) < 2)
 	await action("Hall", Vector2(479, 433), "Close")
 	await action("Hall", Vector2(1461, 434), "Close")
 	key(KEY_1)

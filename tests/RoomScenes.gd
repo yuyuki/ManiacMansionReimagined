@@ -16,8 +16,9 @@ func run():
 		await process_frame
 		var scene := current_scene
 		var valid: bool
-		if file in ["room_04.png", "room_07.png"]:
-			var location = "Dungeon" if file == "room_04.png" else "Kitchen"
+		if file in ["room_03.png", "room_04.png", "room_07.png", "room_08.png"]:
+			var location = {"room_03.png": "Lounge", "room_04.png": "Dungeon",
+				"room_07.png": "Kitchen", "room_08.png": "Basement"}[file]
 			var room = scene.get_node(location)
 			valid = room.visible and room.has_node("Party/dave") and room.texture.resource_path == "res://assets/rooms/" + file
 			if location == "Kitchen":
@@ -46,6 +47,18 @@ func run():
 			for i in 5:
 				await process_frame
 			valid = view.texture.resource_path == "res://assets/rooms/" + file and actor.position.x > start
+		var music := scene.get_node("MansionMusic") as AudioStreamPlayer
+		var outside := file in ["room_01.png", "room_44.png"]
+		valid = valid and music.stream.loop and (music.playing and not music.stream_paused) != outside
+		if file == "room_10.png":
+			for key in [KEY_2, KEY_1]:
+				var event := InputEventKey.new()
+				event.keycode = key
+				event.pressed = true
+				root.push_input(event)
+				await process_frame
+				valid = valid and scene.get_node("Exterior").playing == (key == KEY_2)
+				valid = valid and (music.playing and not music.stream_paused) == (key == KEY_1)
 		if not valid:
 			push_error(path)
 			quit(1)
@@ -55,7 +68,7 @@ func run():
 		quit(1)
 		return
 	await scene_changed
-	if not current_scene.get_node("Selection").visible:
+	if not current_scene.get_node("Selection").visible or current_scene.get_node("MansionMusic").playing:
 		quit(1)
 		return
 	OS.delay_msec(150) # Let the audio thread release the exterior stream under --fixed-fps.

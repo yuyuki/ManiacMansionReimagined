@@ -101,6 +101,8 @@ public partial class DialoguePanel : PanelContainer
         return button;
     }
 
+    internal HBoxContainer OptionTabs { get; private set; } = null!;
+
     internal void Options(DialogueSlots slots, Action start, Func<SaveEntry[]?> listSaves,
         Action<string> load, Action<string> delete, Action save, bool canSave, Action quit)
     {
@@ -117,7 +119,7 @@ public partial class DialoguePanel : PanelContainer
         title.AddThemeFontSizeOverride("font_size", 40);
         title.Modulate = new Color("ffcd59");
         layout.AddChild(title);
-        var tabs = new HBoxContainer { Name = "Tabs" };
+        var tabs = OptionTabs = new HBoxContainer { Name = "Tabs" };
         tabs.AddThemeConstantOverride("separation", 14);
         layout.AddChild(tabs);
         var game = new VBoxContainer { Name = "Game" };

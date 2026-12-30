@@ -11,7 +11,7 @@ Pour les autres orientations et actions, suivre le [contrat commun](../../../doc
 
 ## Préparer
 
-- Lire le [guide de fabrication](../../../docs/specs/2026-12-20-animation-personnages-2d.md) et les [champs du générateur](../../../tools/sprite/README.md). Utiliser un identifiant stable en minuscules. Vérifier le diff et les fichiers existants avant écriture.
+- Lire le [guide de fabrication](../../../docs/specs/archives/2026-12-20-animation-personnages-2d.md) et les [champs du générateur](../../../tools/sprite/README.md). Utiliser un identifiant stable en minuscules. Vérifier le diff et les fichiers existants avant écriture.
 - Rechercher les sources fournies dans le dossier `Sprites/` des ressources originales (vérifier la casse), les indications des scripts et `game/assets/sprites/references/`. Vérifier l’identité sur les images. Pour des fichiers homonymes, privilégier les chemins exacts fournis. Si aucune référence d’identité n’est disponible pour un personnage existant, demander le dessin pertinent. Préserver les originaux.
 - Sur un personnage déjà livré, partir de son profil JSON et de ses images retenues. Pour une correction de main, conserver le reste des pièces et des poses. Modifier la source de la pièce ou sa variante JSON. Les PNG de `parts/` et les scènes générées sont réécrits à la reconstruction. Éviter de régénérer l’atlas entier.
 

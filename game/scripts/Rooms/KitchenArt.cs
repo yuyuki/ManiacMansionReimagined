@@ -19,8 +19,12 @@ internal static class KitchenArt
 
     private static readonly Texture2D Extras = GD.Load<Texture2D>("res://assets/ui/kitchen_extras.svg");
 
+    private static readonly Texture2D Props = GD.Load<Texture2D>("res://assets/ui/room_props.svg");
+
     internal static AtlasTexture Icon(string item)
     {
+        int prop = item switch { "badge" => 0, "cassette" => 1, "rusty_key" => 2, "glowing_key" => 3, _ => -1 };
+        if (prop >= 0) return new() { Atlas = Props, Region = new Rect2(prop * 128, 0, 128, 128) };
         int index = item switch { "hamster" => 0, "remains" => 1, "quarter" => 2, _ => -1 };
         return index < 0 ? new() { Atlas = Sheet, Region = Region(item) }
             : new() { Atlas = Extras, Region = new Rect2(index * 128, 0, 128, 128) };
