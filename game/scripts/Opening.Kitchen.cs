@@ -28,6 +28,13 @@ public partial class Opening
 
     private void SelectItem(string item)
     {
+        if (item == "badge" && !_pendingUse.HasValue)
+        {
+            _modal.Hide();
+            _selectedItem = null;
+            Say(_party[_active], TextFor("dungeon.badgeRead"));
+            return;
+        }
         if (_pendingUse is { } target)
         {
             _modal.Hide();
@@ -91,8 +98,15 @@ public partial class Opening
         SelectForUse(item);
     }
 
-    private string InventoryText(string key) =>
-        TextFor(key == "kitchen.item.envelope" && _kitchenState.EnvelopeTorn ? "kitchen.item.tornEnvelope" : key);
+    private string InventoryText(string key) => TextFor(key switch
+    {
+        "kitchen.item.cassette" => "lounge.item.cassette",
+        "kitchen.item.rusty_key" => "lounge.item.rustyKey",
+        "kitchen.item.badge" => "dungeon.item.badge",
+        "kitchen.item.key" or "kitchen.item.letter" or "kitchen.item.stamps" or "kitchen.item.parcel" => "yard." + key[13..],
+        "kitchen.item.envelope" when _kitchenState.EnvelopeTorn => "kitchen.item.tornEnvelope",
+        _ => key
+    });
 
     private void SelectForUse(string item)
     {

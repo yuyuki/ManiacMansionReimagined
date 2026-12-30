@@ -1,6 +1,6 @@
 # Bernard — sources des pièces / source art
 
-[Guide de production](../../../../../docs/specs/2026-12-20-animation-personnages-2d.md)
+[Guide de production](../../../../../docs/specs/archives/2026-12-20-animation-personnages-2d.md)
 
 ImageGen, modèle et graine non consignés. Ces images sont les entrées conservées de la préparation déterministe des huit pièces. Les versions antérieures mentionnées dans les consignes historiques ont été retirées. Les droits de diffusion des références externes restent à vérifier.
 

@@ -8,7 +8,7 @@ namespace ManiacMansionReimagined.Core.Rooms;
 /// <summary>Shared kitchen fixtures and the three characters' personal items.</summary>
 internal sealed class KitchenState
 {
-    private static readonly string[] WorldItems =
+    internal static readonly string[] WorldItems =
         ["batteries", "flashlight", "envelope", "cheese", "lettuce", "bottles", "pepsi", "chainsaw", "jar", "waterJar", "hamster", "remains", "quarter"];
     private static readonly string[] AvailableItems =
         ["batteries", "flashlight", "cheese", "lettuce", "bottles", "pepsi", "chainsaw"];
@@ -24,6 +24,27 @@ internal sealed class KitchenState
 
     internal void SetFridgeForEdna(bool open) => FridgeOpen = open;
     internal void InterruptCheeseVisit() => CheeseDelay = -1;
+
+#if DEBUG
+    internal void GrantTestItem(int actor, string item)
+    {
+        if (!WorldItems.Contains(item)) return;
+        _available.Remove(item);
+        foreach (var bag in _bags) bag.Remove(item);
+        if (item is "jar" or "waterJar")
+        {
+            foreach (var bag in _bags) { bag.Remove("jar"); bag.Remove("waterJar"); }
+            _available.Remove("jar");
+            WaterJarInMicrowave = false;
+            JarFilled = item == "waterJar";
+            _jarHotRemaining = 0;
+        }
+        if (item == "hamster") HamsterInMicrowave = Exploded = false;
+        if (item == "envelope") EnvelopeInMicrowave = EnvelopeOpened = EnvelopeHeated = false;
+        if (item == "batteries") { FlashlightPowered = FlashlightOn = false; _batterySeconds = 60; }
+        _bags[actor].Add(item);
+    }
+#endif
 
     internal bool TakeCheese()
     {

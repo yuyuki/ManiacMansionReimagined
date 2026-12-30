@@ -11,7 +11,13 @@ internal sealed class InventoryGrid
     private readonly TextureRect[] _icons = new TextureRect[Columns * Rows];
     private readonly string?[] _items = new string?[Columns * Rows];
     private readonly Label _name;
-    private readonly Texture2D _sheet = GD.Load<Texture2D>("res://assets/ui/inventory.svg");
+    private static readonly Texture2D Sheet = GD.Load<Texture2D>("res://assets/ui/inventory.svg");
+
+    internal static Texture2D Icon(string item)
+    {
+        int column = item switch { "key" => 0, "parcel" => 1, "stamps" => 2, "letter" => 3, _ => -1 };
+        return column >= 0 ? new AtlasTexture { Atlas = Sheet, Region = new Rect2(column * 128, 0, 128, 128) } : KitchenArt.Icon(item);
+    }
 
     internal InventoryGrid(Panel bag, Label name)
     {
@@ -74,13 +80,8 @@ internal sealed class InventoryGrid
         foreach (var item in items)
         {
             _items[index] = item;
-            int column = item switch
-            {
-                "key" => 0, "parcel" => 1, "stamps" => 2, "letter" => 3,
-                _ => -1
-            };
             var icon = _icons[index++];
-            icon.Texture = column >= 0 ? new AtlasTexture { Atlas = _sheet, Region = new Rect2(column * 128, 0, 128, 128) } : KitchenArt.Icon(item);
+            icon.Texture = Icon(item);
             var slot = icon.GetParent<Panel>();
             slot.AccessibilityName = translate(item switch
             {

@@ -40,8 +40,22 @@ func run():
 		create_timer(6000 if long_run else 240, true, false, true).timeout.connect(func(): quit(1))
 	var packed = load(ProjectSettings.get_setting("application/run/main_scene"))
 	var scene = packed.instantiate()
+	var prison_run = "--prison" in OS.get_cmdline_user_args()
+	if prison_run:
+		scene.StartAt = 6
 	root.add_child(scene)
 	await process_frame
+	if prison_run:
+		assert(scene.get_node("Lounge").visible and scene.has_node("Lounge/Party/dave"))
+		assert(scene.has_method("CheckPrisonRules"), "Build with tests/Dialogue.targets")
+		var prison_check = scene.CheckPrisonRules()
+		assert(prison_check == "", str(prison_check))
+		scene.queue_free()
+		await process_frame
+		OS.delay_msec(150)
+		print("OK lounge, cassette timing, key ownership, prison door, brick and locks")
+		quit(0)
+		return
 	var menu = scene.get_node("Selection")
 	var intro = scene.get_node("Intro")
 	assert(menu.visible and not intro.visible)
@@ -617,6 +631,7 @@ func choose_action(scene, id, verb):
 	var sector = wheel.get_node(verb)
 	assert(sector != null, id + "/" + verb)
 	var suffix = verb.left(1).to_lower() + verb.substr(1)
+
 	assert(sector.tooltip_text == exterior_text.get_message("opening.yard." + suffix))
 	sector.pressed.emit()
 	# A stale second signal after the wheel closes must have no effect.
@@ -693,7 +708,7 @@ func check_exterior(scene, lead, english):
 	var fence = scene.get_node("Fence")
 	var yard = scene.get_node("Yard")
 	var friend = "bernard" if lead == "michael" else "michael"
-	var third = KEY_3 if lead in ["dave", "michael"] else KEY_1
+	var third = KEY_3 if lead == "dave" else KEY_1
 	exterior_key = KEY_1 if lead == "dave" else (KEY_2 if lead == "michael" else KEY_3)
 	var friend_key = KEY_3 if lead == "michael" else KEY_2
 	press_key(exterior_key)
@@ -717,7 +732,7 @@ func check_exterior(scene, lead, english):
 	# Before the prepared delivery, the painted parcel must have no interaction.
 	check_inventory_only(scene, yard, yard.get_node("YardLayer").transform * OBJECTS.parcel)
 	# C: change rooms during the walk, before the gesture even starts.
-	choose_action(scene, "mat", "Lift")
+	choose_action(scene, "mat", "Turn")
 	await create_timer(0.25).timeout
 	assert(scene.call("ApproachingProp"))
 	press_key(friend_key)
@@ -725,17 +740,17 @@ func check_exterior(scene, lead, english):
 	await create_timer(0.8).timeout
 	press_key(exterior_key)
 	assert(actor.position == stopped and scene.call("ExteriorAtRest"))
-	option(scene, "mat", "Lift")
+	option(scene, "mat", "Turn")
 	await act(scene, lead, "door", "Open", "locked")
 	option(scene, "key", "Take", false)
 	# Temporarily hide a gesture dependency at the approach point, then restore it.
 	var forearm = actor.get_child(0).get_node("Skeleton/Hip/Chest/ArmR/ForearmR")
 	forearm.name = "MissingForearm"
-	await act(scene, lead, "mat", "Lift", "unavailable")
+	await act(scene, lead, "mat", "Turn", "unavailable")
 	forearm.name = "ForearmR"
-	option(scene, "mat", "Lift")
+	option(scene, "mat", "Turn")
 	assert(scene.call("BagItems") == "")
-	await act(scene, lead, "mat", "Lift", "", true)
+	await act(scene, lead, "mat", "Turn", "", true)
 	check_inventory_only(scene, yard, yard.get_node("YardLayer").transform * Vector2(795, 618))
 	await passage(scene, false)
 	press_key(friend_key)
@@ -802,6 +817,7 @@ func check_exterior(scene, lead, english):
 	await check_props(scene, lead, friend_key)
 	scene.queue_free()
 	await process_frame
+	OS.delay_msec(150)
 	print("OK exterior scripted interactions and prepared states ", lead, " EN" if english else " FR")
 	quit()
 
@@ -910,7 +926,7 @@ func check_yard(scene, yard):
 		[Vector2(350, 690), "", Vector2(350, 690)],
 		[Vector2(591, 670), "Part", Vector2(536, 705)],
 		[Vector2(919, 536), "Ring", Vector2(864, 625)],
-		[Vector2(754, 621), "Lift", Vector2(826, 627)],
+		[Vector2(754, 621), "Turn", Vector2(826, 627)],
 		[Vector2(773, 619), "Take", Vector2(821, 627)],
 		[Vector2(749, 533), "Unlock", Vector2(751, 625)],
 		[Vector2(749, 533), "Close", Vector2(801, 625)],
@@ -1320,10 +1336,10 @@ func check_menu(scene, english):
 		click(yard, layer.transform * step[0], MOUSE_BUTTON_RIGHT)
 		wheel.get_node(step[1]).pressed.emit()
 		await create_timer(18 if step[1] == "Open" else 3).timeout
-	for step in [[Vector2(754, 621), "Lift"], [Vector2(773, 619), "Take"]]:
+	for step in [[Vector2(754, 621), "Turn"], [Vector2(773, 619), "Take"]]:
 		click(yard, layer.transform * step[0], MOUSE_BUTTON_RIGHT)
 		wheel.get_node(step[1]).pressed.emit()
-		await create_timer(16 if step[1] == "Lift" else 3).timeout
+		await create_timer(16 if step[1] == "Turn" else 3).timeout
 	click(scene, Vector2(900, 300), MOUSE_BUTTON_RIGHT)
 	wheel.get_node("Switch").pressed.emit()
 	await capture("portraits")

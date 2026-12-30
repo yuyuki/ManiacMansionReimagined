@@ -15,7 +15,8 @@ public partial class Opening
     private RoomView _kitchen = null!;
     private KitchenLayer _kitchenLayer = null!;
     private readonly KitchenState _kitchenState = new();
-    private RoomView CurrentRoom => _dungeon.Visible ? _dungeon : _kitchen.Visible ? _kitchen : _hall.Visible ? _hall : _fence.Visible ? _fence : _yard;
+    private RoomView CurrentRoom => _lounge.Visible ? _lounge : _basement.Visible ? _basement : _dungeon.Visible ? _dungeon
+        : _kitchen.Visible ? _kitchen : _hall.Visible ? _hall : _fence.Visible ? _fence : _yard;
     private static readonly Vector2 HallLanding = new(228, 767);
     private static readonly Vector2 KitchenThreshold = new(127, 661);
     internal static readonly Vector2 KitchenLanding = new(207, KitchenThreshold.Y);
@@ -183,6 +184,9 @@ public partial class Opening
                 case "basement" when !OpenInHall(id):
                     Reply("basement.look");
                     return;
+                case "basement" when verb == "enter":
+                    MoveThrough(_basement, BasementLayer.StairLanding, Orientation.Front);
+                    return;
                 case "kitchen" when verb != "enter":
                     _hallState = _hallState with { Kitchen = open };
                     break;
@@ -192,6 +196,9 @@ public partial class Opening
                 case "lounge" when verb != "enter":
                     _hallState = _hallState with { Lounge = open };
                     break;
+                case "lounge" when verb == "enter":
+                    CrossLoungeDoor(fromHall: true);
+                    return;
                 default:
                     Reply("later");
                     return;

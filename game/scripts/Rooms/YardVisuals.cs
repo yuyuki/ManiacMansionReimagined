@@ -79,7 +79,7 @@ internal sealed class YardVisuals
     public bool TryPlay(CharacterView actor, string target, string verb, Vector2 contact, Action onContact, Action onFinished)
     {
         if (_motion != null || _speaker != null || !actor.IsInsideTree() ||
-            verb is not ("lift" or "take" or "unlock" or "open" or "close" or "depositKey" or
+            verb is not ("take" or "unlock" or "open" or "close" or "depositKey" or
                 "raise" or "lower" or "turn" or "part" or "tap" or "ring" or "send" or "detach"))
             return false;
         Vector2 Grip(float phase)
@@ -88,7 +88,7 @@ internal sealed class YardVisuals
             float pulse = Mathf.Sin(phase * Mathf.Pi);
             return (target, verb) switch
             {
-                ("mat", "lift") => YardLayer.MatPoint(new(761, 622), phase),
+                ("mat", "turn") => YardLayer.MatPoint(new(761, 622), phase),
                 ("mailbox", "open" or "close") => YardLayer.Flap(opening) * new Vector2(9, -23),
                 ("door", _) => YardLayer.Handle(opening),
                 ("vent", "open" or "close") => contact + YardLayer.VentShift(opening),
@@ -129,7 +129,7 @@ internal sealed class YardVisuals
             Follow(0);
             onContact();
         }));
-        double duration = verb switch { "tap" => .24, "lift" or "turn" or "part" => .52, _ => .38 };
+        double duration = verb switch { "tap" => .24, "turn" or "part" => .52, _ => .38 };
         motion.TweenMethod(Callable.From<float>(Follow), 0f, 1f, duration);
         motion.TweenMethod(Callable.From<float>(Reach), 1f, 0f, .36);
         motion.TweenCallback(Callable.From(() =>

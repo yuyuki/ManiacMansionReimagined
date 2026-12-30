@@ -225,6 +225,9 @@ loop_mode = 1
 `;
     directions.forEach(([,other],index)=>{
       rig+=valueTrack(index,other+":visible",[0],[false],true);
+    });
+    // Godot deserializes tracks in order; an index beyond the next slot is discarded.
+    directions.forEach(([,other],index)=>{
       rig+=valueTrack(index+3,"Hop"+other+":visible",[0],[node===other],true);
     });
     const phases=[0,.07,.12,.20,.30,.40,.50,.60,.70,.80,.88,.93,1];

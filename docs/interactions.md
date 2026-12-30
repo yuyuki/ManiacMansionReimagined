@@ -10,6 +10,8 @@
 | Clôture (44) | [Panneau et trajet aller-retour](#exterieurs), inventaire, cohérence du jardin derrière les barreaux, [livraison](#ext-01) |
 | Jardin (1) | [Retour, tapis, clé, porte, boîte, fanion, buissons, sonnette et observations](#exterieurs), [livraison](#ext-01), [colis et timbres](#ext-02), [courrier](#ext-03), [Ed](#ext-04), [grille](#ext-05) |
 | Entrée du manoir (10) | [Porte et serrure partagées](#exterieurs), [HAL-01 à 04](#hall), [passage depuis le seuil](../Resources/Scripts/C/ObjectScripts.c#L455) et [retour](../Resources/Scripts/C/ObjectScripts.c#L2428) |
+| Salon (03) | [Cassette, effets temporisés et clé rouillée](#salon-cachot-et-sous-sol), accès depuis le hall |
+| Cachot (04) et sous-sol (08) | [Capture, libération, porte partagée et sortie vers le hall](#salon-cachot-et-sous-sol) |
 | Cuisine (07) | [Cuisine jouable](#cuisine), porte du hall, inventaires individuels, [audit et scripts C](decors-interactions.md#piece-07) |
 | Escalier (12) → couloir (38) | [Premier passage et départ de l’horloge](#ext-01) |
 | Chambre d’Ed (26) et trajet vers le jardin | [Présence d’Ed et pièce active](#ext-01), [propriétaire du colis](#ext-02), [réaction et déplacement](#ext-04) |
@@ -32,7 +34,7 @@ Accord du 24/12/2026. Implémentation extérieure du 29/12, contrôles A–E à 
 | EXT-07 · Clôture → jardin | Cliquer sur le passage | Marche puis arrivée du seul jeune en (1590,866). `exit` | B |
 | EXT-08 · Jardin → clôture | Cliquer sur la [sortie à droite](../Resources/Scripts/C/ObjectScripts.c#L314) | Retour près du passage. `yard.back` | B |
 | EXT-09 · Deux lieux | Inventaire puis Échap ou clic extérieur | Sac personnel puis repos. `inventory`, `inventory.title` | C |
-| EXT-10 · Jardin | Soulever le tapis à plat | Coin replié, clé révélée. `yard.lift` | B–C |
+| EXT-10 · Jardin | Retourner le tapis à plat (clic gauche ou roue) | Coin replié, clé révélée. `yard.turn` ; clic gauche ou roue sur la clé pour la prendre. | B–C |
 | EXT-11 · Jardin | Prendre la clé visible | Du sol au seul sac actif. `yard.take`, `yard.key` | B–C |
 | EXT-12 · Jardin | Ouvrir la porte verrouillée sans clé | Refus, serrure et sacs intacts. `yard.locked` | B |
 | EXT-13 · Jardin | [Déverrouiller avec sa clé](../Resources/Scripts/C/ObjectScripts.c#L428) | Porte ouverte pour tous, clé conservée, arrêt au seuil. `yard.unlock` | B |
@@ -54,7 +56,7 @@ Le [transfert de la clé](../game/scripts/Core/Rooms/YardEntrance.cs) peut préc
 
 ```mermaid
 flowchart LR
-    A[Soulever le paillasson] --> B[Prendre la clé]
+    A[Retourner le paillasson] --> B[Prendre la clé]
     B --> C[Déposer la clé dans la boîte ouverte]
     C --> D[Un autre jeune reprend la clé]
     B --> E[Déverrouiller la porte]
@@ -115,7 +117,7 @@ Le micro-ondes distingue **Utiliser** avec un objet, **Allumer** et **Éteindre*
 
 Le sac permet de donner la lampe, le hamster et les objets du frigo à un autre jeune présent. Les piles durent 60 secondes d’éclairage cumulé. Ouvrir l’enveloppe dans le sac donne une seule pièce de 25 cents. À froid, l’enveloppe se déchire et reste inutilisable, même après rechargement.
 
-Les [rencontres](../game/scripts/Opening.Encounters.cs) démarrent à la première entrée dans le manoir. Edna attend 300 s. La pièce entière étant visible, la position du jeune (x ≥ 580) remplace le défilement de caméra du script 148. Au contact à moins de 65 pixels, le jeune rejoint le cachot. Les poursuites laissent le déplacement et la sortie disponibles, avec le changement de jeune et la sauvegarde suspendus jusqu’à leur résolution. Le joueur peut reprendre ses amis après la capture. Les portes du cachot restent verrouillées.
+Les [rencontres](../game/scripts/Opening.Encounters.cs) démarrent à la première entrée dans le manoir. Edna attend 300 s. La pièce entière étant visible, la position du jeune (x ≥ 580) remplace le défilement de caméra du script 148. Au contact à moins de 65 pixels, le jeune rejoint le cachot. Les poursuites laissent le déplacement et la sortie disponibles, avec le changement de jeune et la sauvegarde suspendus jusqu’à leur résolution. Le joueur peut reprendre ses amis après la capture. Le passage 04–08 s’ouvre avec la clé rouillée; le laboratoire 31 reste hors périmètre.
 
 Le don du colis à Ed au jardin crée l’alliance du script 87. La récupération autonome du colis ne suffit pas. Le choix **Donner** apparaît sur Ed pendant son attente si le jeune actif porte le colis.
 
@@ -143,6 +145,34 @@ Lancer depuis la racine dans un PowerShell dédié. Le test écrit ses sauvegard
 $env:APPDATA = Join-Path $env:TEMP ("kitchen-test-" + [guid]::NewGuid())
 New-Item -ItemType Directory $env:APPDATA | Out-Null
 ./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --fixed-fps 30 --quit-after 34000 --script ../tests/Kitchen.gd
+```
+
+## Salon, cachot et sous-sol
+
+[Spec approuvée le 30/12/2026](specs/archives/2026-12-30-cachot-liberation.md) · [Scénarios et commandes FR/EN](../tests/Opening.md#salon-cachot-et-sous-sol-03-04-08) · [Audit des décors et scripts C](decors-interactions.md#piece-03).
+
+Les pièces 03, 04 et 08 sont reliées dans `Opening` et peuvent aussi être lancées directement par F6. L’état des sacs, de la cassette et des portes est conservé pendant les changements de pièce et les sauvegardes. La salle de laboratoire 31 reste inaccessible.
+
+| Interaction | Parcours et résultat attendu | État des vérifications |
+|---|---|---|
+| SAL-01 · Cassette 03 | Insérer et lancer la piste 44 : aucun effet. Arrêter, sélectionner 25 puis relancer : fenêtres à 4 et 5 s, lustre et clé à 6 s. Arrêter avant un contact annule les effets futurs. | Tests FR/EN préparés; non exécutés. Parcours réel et rendu à confirmer par l’utilisateur. |
+| SAL-02 · Clé rouillée | La clé apparaît après la séquence de la piste 25 et va une fois dans le sac du jeune actif. Elle n’est pas donnée par la piste 44. | Test préparé; acquisition en parcours réel à confirmer. |
+| CCH-01 · Captures | Ed et Edna peuvent envoyer plusieurs jeunes au cachot. Chaque captif garde sa position d’arrivée; sélection et marche sont disponibles, sans déplacer les autres. | Tests de règles et sauvegarde préparés; parcours réel à confirmer. |
+| CCH-02 · Porte 126 ↔ 122 | La clé rouillée déverrouille le passage 04–08 sans être consommée. La brique 446 ouvre les deux côtés pendant trois secondes. Le trajet depuis la brique est trop long : placer un autre jeune au seuil avant de pousser. | [Test Godot](../tests/DebugRooms.gd) : sortie en solo bloquée, équipier passé de 04 à 08. |
+| CCH-03 · Blindage | Deux cadenas restent indépendants. La porte intérieure demande une combinaison; pas d’entrée dans 31. | Contrôles préparés; retour visuel et en jeu à confirmer. |
+| SS-01 · Escalier 08–10 | Depuis le sous-sol, [monter librement](../Resources/Scripts/C/ObjectScripts.c#L1998) et déboucher devant la porte 36 du hall. Elle se referme sauf si un jeune tient la gargouille. Dans l’autre sens, [la porte doit être ouverte](../Resources/Scripts/C/ObjectScripts.c#L2498). | [Sortie sans gargouille](../tests/DebugRooms.gd) et [aller-retour avec gargouille](../tests/Hall.gd). |
+| SAVE-01 · Sauvegarde | Reprendre après acquisition, capture et transition 04↔08 sans perdre ni dupliquer les objets ou états. | Scénarios préparés; sauvegarde/chargement en jeu à confirmer. |
+
+Le statut automatique et visuel reste **à exécuter par l’utilisateur**. Les commandes et sorties attendues sont dans `tests/Opening.md`; R2D2 ne les a pas lancées.
+
+```mermaid
+flowchart LR
+    H[Hall 10] <-->|Porte 38 ouverte| L[Salon 03]
+    L -->|Piste 25 : fenêtres, lustre, clé| K[Clé rouillée dans le sac actif]
+    E[Ed ou Edna] -->|Capture| C[Cachot 04]
+    C <-->|Porte 126 / 122 déverrouillée| B[Sous-sol 08]
+    B <-->|Gargouille maintenue| H
+    C -->|Blindage toujours fermé| X[Laboratoire 31 inaccessible]
 ```
 
 ## Événements et passages conditionnels

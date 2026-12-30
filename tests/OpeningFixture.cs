@@ -69,6 +69,46 @@ public partial class Opening
         return yard.Mail.Sent && !yard.Mail.LetterInside && yard.Mail.LetterOwner == null;
     }
 
+    private string CheckPrisonRules()
+    {
+        var wrongTrack = new LoungeState();
+        if (!wrongTrack.TakeTape(0) || !wrongTrack.InsertTape(0) || !wrongTrack.SelectTrack(0, 44)
+            || !wrongTrack.TurnOn() || wrongTrack.PlayingCall)
+            return "wrong track setup";
+        wrongTrack.Advance(10);
+        if (wrongTrack.LeftWindowBroken || wrongTrack.RightWindowBroken || wrongTrack.ChandelierBroken || wrongTrack.KeyTaken)
+            return "wrong track effects";
+        if (!wrongTrack.TurnOff() || !wrongTrack.HasItem(0, LoungeState.Cassette)) return "cassette returned";
+
+        var lounge = new LoungeState();
+        if (!lounge.TakeTape(0) || lounge.TakeTape(1) || !lounge.InsertTape(0) || !lounge.TurnOn()) return "tape ownership";
+        if (lounge.Advance(3.9) || lounge.LeftWindowBroken) return "early window";
+        if (!lounge.Advance(.1) || !lounge.LeftWindowBroken || lounge.RightWindowBroken) return "first window";
+        if (!lounge.Advance(1) || !lounge.RightWindowBroken || lounge.ChandelierBroken) return "second window";
+        if (!lounge.Advance(1) || !lounge.ChandelierBroken || !lounge.TakeKey(2) || lounge.TakeKey(1)) return "key reveal";
+        if (!lounge.HasItem(2, LoungeState.RustyKey) || lounge.HasItem(1, LoungeState.RustyKey)) return "key owner";
+        var restoredLounge = new LoungeState();
+        restoredLounge.Restore(lounge.Snapshot());
+        if (!restoredLounge.HasItem(2, LoungeState.RustyKey) || !restoredLounge.PlayingCall) return "lounge restore";
+
+        var prison = new PrisonState();
+        if (prison.UseRustyKey(0, false) || !prison.PushBrick()) return "locked entry";
+        prison.Advance(2.9);
+        if (!prison.EntryOpen || !prison.Advance(.2) || prison.EntryOpen) return "temporary brick";
+        if (!prison.UseRustyKey(2, true) || !prison.EntryOpen || !prison.EntryUnlocked) return "rusty key";
+        var restoredPrison = new PrisonState();
+        restoredPrison.Restore(prison.Snapshot());
+        if (!restoredPrison.EntryOpen || !restoredPrison.EntryUnlocked) return "door state restore";
+        if (!restoredPrison.UseGlowingKey("topLock", "glowing_key") || restoredPrison.OuterOpen
+            || !restoredPrison.UseGlowingKey("bottomLock", "glowing_key") || !restoredPrison.OuterOpen)
+            return "independent padlocks";
+        restoredPrison.ClosePadlock("topLock");
+        if (restoredPrison.OuterOpen || restoredPrison.TopLockOpen || !restoredPrison.BottomLockOpen || restoredPrison.OpenOuter()) return "padlock relock";
+        if (restoredPrison.OpenInner() || !restoredPrison.TakeBadge(1) || restoredPrison.TakeBadge(0)
+            || restoredPrison.ReadBadge(1) != "badgeRead") return "inner door or badge";
+        return "";
+    }
+
     // Simulate the stair trigger and Ed's schedule independently of frame rate.
     private string CheckExteriorClock()
     {

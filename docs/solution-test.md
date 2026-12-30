@@ -4,9 +4,9 @@ Guide de parcours pour vérifier les scènes actuellement jouables. Il décrit l
 
 ## Portée actuelle
 
-Le parcours testable couvre la sélection, l’introduction, la clôture, le jardin, la livraison d’Ed, le hall (pièce 10), la cuisine (07) et la capture au cachot (04). La salle à manger reste inaccessible.
+Le parcours testable couvre la sélection, l’introduction, la clôture, le jardin, la livraison d’Ed, le hall (10), la cuisine (07), le salon (03), le cachot (04) et le sous-sol (08). La salle à manger et le laboratoire restent inaccessibles.
 
-Références détaillées : [interactions extérieures](interactions.md#exterieurs), [scénarios de la sonnette et d’Ed](../tests/Opening.md#sonnette-et-descente-ded), [hall](specs/archives/2026-12-29-hall.md), [cuisine](specs/archives/2026-12-29-cuisine-07.md), [inventaire des décors et interactions](decors-interactions.md).
+Références détaillées : [interactions extérieures](interactions.md#exterieurs), [scénarios de la sonnette et d’Ed](../tests/Opening.md#sonnette-et-descente-ded), [salon, cachot et sous-sol](../tests/Opening.md#salon-cachot-et-sous-sol-03-04-08), [spec approuvée](specs/archives/2026-12-30-cachot-liberation.md), [hall](specs/archives/2026-12-29-hall.md), [cuisine](specs/archives/2026-12-29-cuisine-07.md), [inventaire des décors et interactions](decors-interactions.md).
 
 ## Parcours principal
 
@@ -44,7 +44,7 @@ Références détaillées : [interactions extérieures](interactions.md#exterieu
 1. Entrer depuis le jardin porte ouverte ; refaire porte fermée et confirmer le refus.
 2. Examiner l’horloge, les vases, les plantes, la tache, l’escalier, les portes et les deux gargouilles.
 3. Pousser ou tirer la gargouille mobile. Pendant qu’un personnage la maintient, en sélectionner un autre et franchir la porte sans poignée. Relâcher, puis marcher : la porte doit se refermer.
-4. Ouvrir et fermer les accès cuisine et salon. Tenter le sous-sol : l’accès reste bloqué dans ce périmètre.
+4. Ouvrir et fermer les accès cuisine et salon. Maintenir la gargouille et essayer la sortie vers le sous-sol 08; le cachot et le sous-sol restent des lieux distincts.
 5. Revenir au jardin, changer de personnage, sauvegarder et charger. Refaire le parcours.
 
 **Réussite :** état partagé des portes, maintien de la gargouille malgré le changement de personnage, fermeture au relâchement ou au déplacement, retour au jardin et restauration des lieux, positions, inventaires et états.
@@ -64,7 +64,7 @@ Après le don du colis, [la sonnette](../Resources/Scripts/C/ObjectScripts.c#L48
 
 1. Lancer [room_07.tscn](../game/scenes/rooms/room_07.tscn) avec **F6**. Edna tourne le dos à Dave devant le frigo ouvert. En F5, le délai de cinq minutes commence à la première entrée dans le manoir. L’ouverture par Edna ne déclenche pas la visite d’Ed.
 2. Cliquer au sol vers l’évier. À l’appel d’Edna, cliquer immédiatement sur la porte gauche pour fuir. Revenir en cuisine. Edna est partie, le frigo est fermé.
-3. Recommencer et rester sur place après l’appel. Au contact, seul le jeune poursuivi rejoint le [cachot 04](../game/scenes/rooms/room_04.tscn). Tester la marche, la sauvegarde, le chargement et le changement de jeune avec **1–3**. La libération reste à intégrer.
+3. Recommencer et rester sur place après l’appel. Au contact, seul le jeune poursuivi rejoint le [cachot 04](../game/scenes/rooms/room_04.tscn). Tester la marche, la sauvegarde, le chargement et le changement de jeune avec **1–3**. Les interactions de libération et le passage vers le sous-sol sont décrits ci-dessous.
 4. Autre possibilité pour explorer la cuisine tranquillement, attendre cinq minutes à l’entrée sans avancer. Edna repart. La sauvegarde conserve le temps restant, sauf pendant une poursuite où elle est indisponible.
 
 #### Objets et portes
@@ -114,12 +114,25 @@ Comparaison avec les [scripts C de la pièce 07](../Resources/Scripts/C/RoomScri
 
 La [tronçonneuse](../Resources/Scripts/C/ObjectScripts.c#L1976) manque déjà d’essence dans l’original. Son refus de démarrer est attendu. Dans l’original, Syd ajoute une réplique qui invite à chercher du carburant. Sélectionner Syd au départ pour tester sa réplique.
 
+### 6. Salon (03), cachot (04) et sous-sol (08)
+
+Consulter le [scénario FR/EN et ses commandes](../tests/Opening.md#salon-cachot-et-sous-sol-03-04-08). Les tests sont préparés, mais restent **à exécuter par l’utilisateur**.
+
+1. Rejoindre le salon depuis le hall ou lancer [room_03.tscn](../game/scenes/rooms/room_03.tscn) avec **F6**. Prendre la cassette, la placer dans le lecteur et écouter la piste 44 : elle ne casse rien. Arrêter, sélectionner la piste 25 puis relancer.
+2. À 4, 5 puis 6 secondes, vérifier les deux fenêtres, le lustre et l’apparition de la clé rouillée dans cet ordre. Arrêter avant un effet pour confirmer que le son et les effets encore attendus s’interrompent. Prendre la clé avec le jeune actif.
+3. Faire capturer plusieurs jeunes par Ed ou Edna. Dans [room_04.tscn](../game/scenes/rooms/room_04.tscn), sélectionner puis déplacer chaque captif. Les autres jeunes gardent leur lieu, position et sac.
+4. En 04, essayer la porte 126 sans clé puis l’utiliser avec la clé rouillée. La clé reste dans le sac. Entrer dans le [sous-sol 08](../game/scenes/rooms/room_08.tscn), revenir au cachot, puis tester la brique 446 et la fermeture après trois secondes.
+5. Examiner squelette, fenêtres, chandelier et badge; vérifier ses 714 et les deux cadenas indépendants. La porte intérieure demande une combinaison; le laboratoire 31 reste hors du parcours.
+6. Dans 08, monter vers le hall, maintenir la gargouille pour revenir par la porte du sous-sol, puis sauvegarder et charger après l’acquisition, la capture et le passage 04↔08.
+
+**Réussite :** objets uniques dans les sacs individuels, personnages sélectionnables dans le cachot, porte commune 04/08 et progression conservées après sauvegarde. Les vérifications automatiques et visuelles sont détaillées dans [tests/Opening.md](../tests/Opening.md#salon-cachot-et-sous-sol-03-04-08); aucun test n’a été exécuté par R2D2.
+
 ## Vérifications transversales
 
 - Rejouer les étapes en français et en anglais.
 - Contrôler chaque action avec chacun des trois personnages ; aucun inventaire ni position ne doit être transféré par erreur.
 - Tester clics répétés, cible indisponible, Échap, changement de personnage, sauvegarde puis chargement.
-- Lancer séparément [le hall](../game/scenes/rooms/room_10.tscn) et [la cuisine](../game/scenes/rooms/room_07.tscn) avec F6. Vérifier les interactions dès l’arrivée et le passage dans les deux sens. Avec F5, reprendre le parcours depuis l’introduction.
+- Lancer séparément [le hall](../game/scenes/rooms/room_10.tscn), [la cuisine](../game/scenes/rooms/room_07.tscn), [le salon](../game/scenes/rooms/room_03.tscn), [le cachot](../game/scenes/rooms/room_04.tscn) et [le sous-sol](../game/scenes/rooms/room_08.tscn) avec F6. Vérifier les interactions dès l’arrivée et le passage dans les deux sens. Avec F5, reprendre le parcours depuis l’introduction.
 - Distinguer une réplique ou animation attendue d’un effet d’état : refus, objets pris une fois, porte, progression d’Ed et personnage actif.
 
 ## Repère pour la solution historique complète

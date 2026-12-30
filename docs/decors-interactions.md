@@ -180,6 +180,8 @@ flowchart LR
 
 **Interactions** — Ouvrir la radio donne accès au tube que Bernard peut extraire pour 21. Le canapé résiste. La clé en hauteur est inaccessible. Prévoir lecture de cassette, fenêtres brisées, lustre tombé et clé rouillée récupérable selon le son joué. Arrêter avant de reprendre la cassette.
 
+**Jeu actuel** — Le salon 03 est jouable via F6 ou depuis le hall. Le lecteur accepte les pistes 25 et 44 : seule la piste 25 déclenche les fenêtres, le lustre et la clé rouillée. La clé va une seule fois dans le sac du jeune actif. Parcours FR/EN et contrôles à exécuter dans [tests/Opening.md](../tests/Opening.md#salon-cachot-et-sous-sol-03-04-08).
+
 | Objet C | Verbes locaux | Lecture ou identification en C |
 |---|---|---|
 | [207](../Resources/Scripts/C/ObjectScripts.c#L657) Cassette Player | allumer, éteindre, utiliser | — |
@@ -216,6 +218,8 @@ flowchart LR
 **Image** — Écart critique. Le blindage gauche vers 31 doit avoir deux cadenas indépendants, puis une seconde porte à combinaison. Le dessin ne montre qu’un cadenas évident. La porte droite vers 08 est distincte, comme le confirment les [coordonnées Txt](../Resources/Scripts/Txt/room32.txt#L260). Prévoir la brique mobile et le chandelier vide.
 
 **Interactions** — La clé lumineuse agit sur les deux cadenas. La clé rouillée ouvre vers le sous-sol. Pousser la brique déclenche une ouverture temporaire. Le squelette provoque une remarque, le badge de la police des météores porte le numéro 714 et peut être présenté au Tentacule violet.
+
+**Jeu actuel** — Le cachot 04 est jouable via F6 et reçoit les jeunes capturés. Les captifs restent sélectionnables et peuvent marcher. La porte 126 mène au sous-sol 08; clé rouillée et brique ouvrent le passage selon leurs règles, avec l’état partagé conservé. Le blindage, ses cadenas et la porte à combinaison ne donnent pas accès à la pièce 31. Voir les [contrôles préparés](../tests/Opening.md#salon-cachot-et-sous-sol-03-04-08), à exécuter par l’utilisateur.
 
 | Objet C | Verbes locaux | Lecture ou identification en C |
 |---|---|---|
@@ -356,6 +360,8 @@ flowchart LR
 **Image** — Erreur de ma retouche précédente. Le cadenas dessiné à gauche suggère les cadenas du laboratoire alors que la porte donne sur le côté droit du cachot. Aligner cette face sur 04, sans déplacer les deux cadenas du laboratoire. Deux interrupteurs semblent utilisables, un seul interrupteur mural est nommé.
 
 **Interactions** — Distinguer la lumière locale de l’alimentation générale derrière le coffret. Prévoir la clé argentée comme objet mobile. L’examen du réacteur en indique la provenance, la chaleur empêche de le manipuler. La coupure de courant conditionne les fils en 15.
+
+**Jeu actuel** — Le sous-sol 08 est jouable via F6. L’escalier relie le hall et la porte 122 partage son état avec la porte 126 du cachot. Cette intégration n’ouvre pas le laboratoire 31. Les transitions et la sauvegarde sont décrites dans le [scénario FR/EN](../tests/Opening.md#salon-cachot-et-sous-sol-03-04-08); contrôles en attente d’exécution utilisateur.
 
 | Objet C | Verbes locaux | Lecture ou identification en C |
 |---|---|---|

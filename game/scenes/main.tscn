@@ -1,4 +1,6 @@
-[gd_scene load_steps=6 format=3 uid="uid://main_scene"]
+[gd_scene load_steps=7 format=3 uid="uid://main_scene"]
+
+[ext_resource type="AudioStream" path="res://assets/audio/mansion.ogg" id="music"]
 
 [ext_resource type="Script" path="res://scripts/Main.cs" id="1_main_script"]
 [ext_resource type="Texture2D" path="res://assets/rooms/room_07.png" id="2_room_texture"]
@@ -43,3 +45,8 @@ Rig = NodePath("Rig")
 Stride = 261.12
 
 [node name="Rig" parent="Bernard" instance=ExtResource("5_rig")]
+
+[node name="MansionMusic" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("music")
+volume_db = -6.0
+autoplay = true
