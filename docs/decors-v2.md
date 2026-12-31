@@ -2,7 +2,7 @@
 
 [Contrôle de fidélité des 40 décors](decors-interactions.md) · Interactions, sources et retouches à prévoir avant intégration.
 
-Les 31 fonds fixes complètent les neuf images existantes de [game/assets/rooms](../game/assets/rooms/). Les 40 repères du [plan V2](../Resources/Pictures/V2_Room_Map.png) ont désormais un PNG. Les variantes absentes du plan, les gros plans d’interface et les animations restent séparés. Les pièces 03, 04, 07 et 08 ont maintenant une scène jouable avec F6.
+Les 31 fonds fixes complètent les neuf images existantes de [game/assets/rooms](../game/assets/rooms/). Les 40 repères du [plan V2](../Resources/Pictures/V2_Room_Map.png) ont désormais un PNG. Les variantes absentes du plan, les gros plans d’interface et les animations restent séparés. Les pièces 03, 04, 05, 07 et 08 ont maintenant une scène jouable avec F6.
 
 ## Tester une pièce avec F6
 
@@ -10,7 +10,8 @@ Dans Godot .NET 4.8, compiler le projet, ouvrir [scenes/rooms](../game/scenes/ro
 
 - [01 · Jardin](../game/scenes/rooms/room_01.tscn) et [44 · Clôture](../game/scenes/rooms/room_44.tscn) héritent de `opening.tscn`. Les interactions sont disponibles immédiatement. Les touches 1, 2 et 3 sélectionnent Dave, Razor et Bernard. Au départ du jardin, Dave a franchi le portail et ses amis sont encore à la clôture. La clôture reprend le jardin et la palissade du jeu, le dessin V2 de la pièce 44 reste une référence.
 - [10 · Hall](../game/scenes/rooms/room_10.tscn) lance Dave près de la double porte ouverte. Les autres restent à la clôture. Clic gauche pour franchir une porte ouverte, clic droit ou appui long pour choisir une action. [Parcours et interactions](interactions.md#hall).
-- [03 · Salon](../game/scenes/rooms/room_03.tscn) lance Dave dans le salon. Le lecteur de cassettes, la piste 25, les effets temporisés et la clé rouillée sont disponibles.
+- [03 · Salon](../game/scenes/rooms/room_03.tscn) lance Dave dans le salon. Le lecteur de cassettes, la piste 25 via le coffre de débogage, les effets temporisés et la clé rouillée sont disponibles.
+- [05 · Bibliothèque](../game/scenes/rooms/room_05.tscn) lance Dave près de la porte du salon. Le panneau mobile cache la cassette. Les autres énigmes de la pièce restent à réaliser.
 - [04 · Cachot](../game/scenes/rooms/room_04.tscn) lance Dave dans le cachot. Marche, inventaire, changement de jeune et interactions de porte sont disponibles. La porte 126 mène au [sous-sol 08](../game/scenes/rooms/room_08.tscn) quand elle est ouverte.
 - [07 · Cuisine](../game/scenes/rooms/room_07.tscn) lance Dave devant la porte et Edna au frigo. Les deux autres jeunes restent à la clôture. F6 fonctionne en français et en anglais. La porte du hall relie les deux pièces; la porte vers 37 n’offre pas encore de passage. Voir [cuisine et test](interactions.md#cuisine).
 - [08 · Sous-sol](../game/scenes/rooms/room_08.tscn) lance Dave dans le sous-sol. La porte vers 04 partage son état avec le cachot; l’escalier rejoint le hall.
@@ -18,6 +19,8 @@ Dans Godot .NET 4.8, compiler le projet, ouvrir [scenes/rooms](../game/scenes/ro
 
 ```mermaid
 flowchart TD
+    F05[F6 sur room_05] --> Lib[Bibliothèque 05]
+    Lib <-->|Double porte| L
     F3[F6 sur room_03] --> L[Opening démarre au salon 03]
     F6[F6 sur room_07] --> K[Opening démarre en cuisine 07]
     K <-->|Porte du hall ouverte| H[Hall 10]

@@ -13,10 +13,27 @@ internal sealed class LoungeState
     private readonly HashSet<string>[] _bags = Enumerable.Range(0, PartySize)
         .Select(_ => new HashSet<string>(StringComparer.Ordinal)).ToArray();
 
+    internal bool PanelOpen { get; set; }
+    internal bool DrawerOpen { get; private set; }
+
+    internal bool OpenDrawer()
+    {
+        if (PlayerOn || DrawerOpen) return false;
+        DrawerOpen = true;
+        return true;
+    }
+
+    internal bool CloseDrawer()
+    {
+        if (!DrawerOpen) return false;
+        DrawerOpen = false;
+        return true;
+    }
+
     internal bool TapeAvailable { get; private set; } = true;
     internal bool TapeInserted { get; private set; }
     internal int? TapeOwner { get; private set; }
-    internal int TapeTrack { get; private set; } = 25;
+    internal int TapeTrack { get; private set; } // 0 = blank (original script 104)
     internal bool PlayerOn { get; private set; }
     internal bool PlayingCall { get; private set; }
     internal double PlaybackSeconds { get; private set; }
@@ -28,17 +45,18 @@ internal sealed class LoungeState
 
     internal sealed record State(bool TapeAvailable, bool TapeInserted, int? TapeOwner, int TapeTrack,
         bool PlayerOn, bool PlayingCall, double PlaybackSeconds, bool LeftWindowBroken, bool RightWindowBroken,
-        bool ChandelierBroken, bool KeyTaken, int? KeyOwner, string[][] Bags);
+        bool ChandelierBroken, bool KeyTaken, int? KeyOwner, string[][] Bags, bool DrawerOpen = false, bool PanelOpen = false);
 
     internal IReadOnlyList<string> Bag(int actor) => ValidActor(actor) ? _bags[actor].ToArray() : [];
 
 #if DEBUG
-    internal void GrantTestItem(int actor, string item)
+    internal void GrantTestItem(int actor, string item, bool recorded = false)
     {
         if (item == Cassette) TurnOff();
         foreach (var bag in _bags) bag.Remove(item);
         if (item == Cassette)
         {
+            TapeTrack = recorded ? 25 : 0;
             TapeAvailable = TapeInserted = false;
             TapeOwner = actor;
         }
@@ -49,7 +67,9 @@ internal sealed class LoungeState
 
     internal bool TakeTape(int actor)
     {
-        if (!ValidActor(actor) || !TapeAvailable || TapeInserted || !_bags[actor].Add(Cassette)) return false;
+        if (!ValidActor(actor) || !PanelOpen || !TapeAvailable || TapeInserted || !_bags[actor].Add(Cassette)) return false;
+        // Older saves can still assign the call to the uncollected library tape.
+        TapeTrack = 0;
         TapeAvailable = false;
         TapeOwner = actor;
         return true;
@@ -57,23 +77,17 @@ internal sealed class LoungeState
 
     internal bool InsertTape(int actor)
     {
-        if (!ValidActor(actor) || PlayerOn || TapeInserted || !_bags[actor].Remove(Cassette)) return false;
+        if (!ValidActor(actor) || !DrawerOpen || PlayerOn || TapeInserted || !_bags[actor].Remove(Cassette)) return false;
         TapeAvailable = false;
+        CloseDrawer();
         TapeInserted = true;
         TapeOwner = actor;
         return true;
     }
 
-    internal bool SelectTrack(int actor, int track)
-    {
-        if (!ValidActor(actor) || !TapeInserted || TapeOwner != actor || track is not (25 or 44)) return false;
-        TapeTrack = track;
-        return true;
-    }
-
     internal bool TurnOn()
     {
-        if (!TapeInserted || PlayerOn) return false;
+        if (DrawerOpen || !TapeInserted || PlayerOn) return false;
         PlayerOn = true;
         PlayingCall = TapeTrack == 25;
         PlaybackSeconds = 0;
@@ -82,13 +96,19 @@ internal sealed class LoungeState
 
     internal bool TurnOff()
     {
-        if (!PlayerOn && !TapeInserted) return false;
+        if (!PlayerOn) return false;
         PlayerOn = false;
         PlayingCall = false;
         PlaybackSeconds = 0;
-        if (TapeInserted && TapeOwner is int owner && ValidActor(owner)) _bags[owner].Add(Cassette);
+        return true;
+    }
+
+    internal bool RemoveTape(int actor)
+    {
+        if (!ValidActor(actor) || !TapeInserted || PlayerOn || !_bags[actor].Add(Cassette)) return false;
         TapeInserted = false;
-        TapeOwner = null;
+        DrawerOpen = true;
+        TapeOwner = actor;
         return true;
     }
 
@@ -124,14 +144,14 @@ internal sealed class LoungeState
 
     internal State Snapshot() => new(TapeAvailable, TapeInserted, TapeOwner, TapeTrack, PlayerOn,
         PlayingCall, PlaybackSeconds, LeftWindowBroken, RightWindowBroken, ChandelierBroken,
-        KeyTaken, KeyOwner, _bags.Select(bag => bag.ToArray()).ToArray());
+        KeyTaken, KeyOwner, _bags.Select(bag => bag.ToArray()).ToArray(), DrawerOpen, PanelOpen);
 
     internal void Restore(State state)
     {
         if (state is null || state.Bags is not { Length: PartySize }
-            || state.TapeTrack is not (25 or 44) || state.PlaybackSeconds is < 0 or > 300
+            || state.TapeTrack is not (0 or 25 or 44) || state.PlaybackSeconds is < 0 or > 300
             || (state.TapeInserted && (!state.TapeOwner.HasValue || state.TapeAvailable))
-            || (state.PlayerOn && !state.TapeInserted)
+            || (state.PlayerOn && (state.DrawerOpen || !state.TapeInserted))
             || (state.PlayingCall && (!state.PlayerOn || state.TapeTrack != 25))
             || (state.KeyTaken != state.KeyOwner.HasValue)
             || state.TapeOwner is int tapeOwner && !ValidActor(tapeOwner)
@@ -144,6 +164,8 @@ internal sealed class LoungeState
             foreach (string item in state.Bags[i] ?? [])
                 if (item is Cassette or RustyKey) _bags[i].Add(item);
         }
+        DrawerOpen = state.DrawerOpen;
+        PanelOpen = state.PanelOpen;
         TapeAvailable = state.TapeAvailable;
         TapeInserted = state.TapeInserted;
         TapeOwner = state.TapeOwner;

@@ -81,6 +81,8 @@ internal sealed class InventoryGrid
         {
             _items[index] = item;
             var icon = _icons[index++];
+            icon.StretchMode = item == "cassette"
+                ? TextureRect.StretchModeEnum.KeepAspectCentered : TextureRect.StretchModeEnum.Scale;
             icon.Texture = Icon(item);
             var slot = icon.GetParent<Panel>();
             slot.AccessibilityName = translate(item switch

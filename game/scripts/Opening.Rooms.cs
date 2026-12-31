@@ -11,6 +11,8 @@ namespace ManiacMansionReimagined;
 
 public partial class Opening
 {
+    private RoomView _library = null!;
+    private LibraryLayer _libraryLayer = null!;
     private RoomView _lounge = null!;
     private RoomView _basement = null!;
     private LoungeLayer _loungeLayer = null!;
@@ -21,12 +23,17 @@ public partial class Opening
 
     private string[] RoomChoices(RoomView room, string id)
     {
-        string[] choices = room == _lounge ? id switch
+        string[] choices = room == _library || room == _lounge ? id switch
         {
             "loungeDoor" => _hallState.Lounge ? ["enter", "close", "inspect"] : ["open", "inspect"],
             "cassette" => ["take", "inspect"],
-            "cassettePlayer" => _loungeState.PlayerOn ? ["turnOff", "inspect"]
-                : _loungeState.TapeInserted ? ["changeTrack", "turnOn", "inspect"] : ["inspect"],
+            "libraryDoor" or "returnDoor" => _hallState.Library ? ["enter", "close", "inspect"] : ["open", "inspect"],
+            "panel" => [_loungeState.PanelOpen ? "pull" : "push"],
+            "cassettePlayer" when _loungeState.PlayerOn => ["turnOff", "inspect"],
+            "cassettePlayer" when _loungeState.TapeInserted => ["turnOn", "take", "inspect"],
+            "cassettePlayer" when !_loungeState.DrawerOpen => ["open", "inspect"],
+            "cassettePlayer" => _loungeState.HasItem(_active, LoungeState.Cassette)
+                ? ["insert", "close", "inspect"] : ["close", "inspect"],
             "leftWindow" or "rightWindow" or "chandelier" or "rustyKey" or "couch" or "painting" =>
                 id == "rustyKey" ? ["take", "inspect"] : ["inspect"],
             _ => ["inspect"]
@@ -52,17 +59,33 @@ public partial class Opening
             _ => ["inspect"]
         };
 
-        if (_selectedItem != null && (id is "cassettePlayer" or "entryDoor" or "topLock" or "bottomLock" or "innerDoor"))
-            choices = ["use", .. choices.Where(verb => verb != "use")];
+        if (_selectedItem != null && ((id == "cassettePlayer" && _loungeState.DrawerOpen) || id is "entryDoor" or "topLock" or "bottomLock" or "innerDoor"))
+            choices = ["use", .. choices.Where(verb => verb is not ("use" or "insert"))];
         return choices;
     }
 
-    private void RefreshLounge() => _loungeLayer?.Refresh(_loungeState);
+    private void RefreshLounge()
+    {
+        _loungeLayer?.Refresh(_loungeState);
+        _libraryLayer?.Refresh(_loungeState);
+    }
 
     private void RefreshPrison()
     {
         _prisonLayer?.Refresh(_prisonState);
         _basementLayer?.Refresh(_prisonState);
+    }
+
+    private void SyncPlayer()
+    {
+        var call = GetNode<AudioStreamPlayer>("CassetteCall");
+        var other = GetNode<AudioStreamPlayer>("CassetteOther");
+        call.Stop();
+        other.Stop();
+        if (_lounge.Visible && _loungeState.PlayerOn && _loungeState.TapeTrack != 0)
+            (_loungeState.PlayingCall ? call : other).Play();
+        UpdateMansionMusic();
+        RefreshLounge();
     }
 
     private void AdvanceRoomPuzzle(double delta)
@@ -87,12 +110,19 @@ public partial class Opening
     {
         _hallState = _hallState with { Lounge = true };
         RefreshHall();
+        _doorReady = () => _hallLayer.LoungeReady && _loungeLayer.HallReady;
         if (fromHall)
-        {
-            MoveThrough(_lounge, LoungeLayer.HallLanding, Orientation.Right);
-            return;
-        }
-        MoveThrough(_hall, HallLayer.LoungeLanding, Orientation.Left);
+            _arrival = () => WalkHall(HallLayer.LoungeThreshold, () =>
+            {
+                MoveThrough(_lounge, LoungeLayer.HallThreshold, Orientation.Right);
+                WalkRoom(_lounge, LoungeLayer.HallLanding, null);
+            });
+        else
+            _arrival = () => WalkRoom(_lounge, LoungeLayer.HallThreshold, () =>
+            {
+                MoveThrough(_hall, HallLayer.LoungeThreshold, Orientation.Left);
+                WalkHall(HallLayer.LoungeLanding, null);
+            });
     }
 
     private void EnterBasement()
@@ -117,16 +147,76 @@ public partial class Opening
 
     private Tween? _roomMotion;
     private YardGesture? _roomGesture;
+    private Sprite2D? _heldTape;
+    private Sprite2D? _stairLintel;
 
     private void CancelRoomGesture()
     {
         _roomMotion?.Kill();
         _roomMotion = null;
+        ReleaseHeldTape();
         _roomGesture?.End();
         _roomGesture = null;
+        if (_stairLintel != null)
+        {
+            _stairLintel.QueueFree();
+            _stairLintel = null;
+            _exiting = false;
+            _party[_active].Position = BasementLayer.StairLanding;
+            _party[_active].Scale = Vector2.One * _basement.ActorScale;
+        }
     }
 
-    private void ReachProp(YardDetails target, Func<bool> apply, Action refresh, Action<string> reply, string success)
+    private void ClimbBasement()
+    {
+        var actor = _party[_active];
+        _exiting = true;
+        _hover.Hide();
+        actor.PlayClip("walk", Orientation.Back, AnimationPriority.Cinematic, ClipFallback.SafeIdle);
+        var player = actor.Rig!.GetNode<AnimationPlayer>("AnimationPlayer");
+        player.SpeedScale = 0;
+        // Paint the wall above the stairwell in front of the ascending actor.
+        _stairLintel = new Sprite2D
+        {
+            Texture = _basement.Texture, RegionEnabled = true, Centered = false,
+            RegionRect = new(1270, 0, 266, 169), Position = new(1270, 0), ZIndex = 80
+        };
+        _basement.AddChild(_stairLintel);
+        var motion = _roomMotion = actor.CreateTween();
+        const float footScale = .84f;
+        void ApproachSteps(float t)
+        {
+            actor.Position = BasementLayer.StairLanding.Lerp(new(1418, 540), t);
+            actor.Scale = Vector2.One * _basement.ActorScale * Mathf.Lerp(1, footScale, t);
+            player.Seek(t * player.CurrentAnimationLength, true);
+        }
+        void Ascend(float t)
+        {
+            ReadOnlySpan<int> steps = [540, 518, 491, 464, 437, 413, 389, 366, 345, 326,
+                307, 289, 271, 254, 236, 218, 202, 187, 172, 156];
+            SampleStairs(actor, player, 1418, 1385, steps, t, -3);
+            actor.Scale = Vector2.One * _basement.ActorScale * Mathf.Lerp(footScale, .45f, t);
+        }
+        motion.TweenMethod(Callable.From<float>(ApproachSteps), 0f, 1f, .65);
+        motion.TweenMethod(Callable.From<float>(Ascend), 0f, 1f, 19 * .28);
+        motion.TweenCallback(Callable.From(() =>
+        {
+            _roomMotion = null;
+            _stairLintel.QueueFree();
+            _stairLintel = null;
+            _exiting = false;
+            _hallLayer.SwingFromInside();
+            MoveThrough(_hall, HallLayer.BasementLanding, Orientation.Front);
+        }));
+    }
+
+    private void ReleaseHeldTape()
+    {
+        _heldTape?.QueueFree();
+        _heldTape = null;
+    }
+
+    private void ReachProp(YardDetails target, Func<bool> apply, Action refresh, Action<string> reply, string? success = null, bool holdTape = false)
     {
         var actor = _party[_active];
         WalkRoom(CurrentRoom, target.Feet, () =>
@@ -137,10 +227,25 @@ public partial class Opening
             bool changed = false;
             var motion = _roomMotion = actor.CreateTween();
             motion.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-            void Pose(float weight) => gesture?.Pose(weight, Vector2.Zero);
+            if (holdTape && gesture != null)
+            {
+                _heldTape = new Sprite2D
+                {
+                    Name = "HeldTape", Texture = KitchenArt.Tape,
+                    Scale = Vector2.One * (66f / KitchenArt.Tape.GetWidth()), ZIndex = 100
+                };
+                CurrentRoom.AddChild(_heldTape);
+                _heldTape.GlobalPosition = gesture.GripGlobal;
+            }
+            void Pose(float weight)
+            {
+                gesture?.Pose(weight, Vector2.Zero);
+                if (_heldTape != null && gesture != null) _heldTape.GlobalPosition = gesture.GripGlobal;
+            }
             motion.TweenMethod(Callable.From<float>(Pose), 0f, 1f, .38);
             motion.TweenCallback(Callable.From(() =>
             {
+                ReleaseHeldTape();
                 changed = apply();
                 if (changed) refresh();
             }));
@@ -151,7 +256,8 @@ public partial class Opening
                 _roomMotion = null;
                 CancelRoomGesture();
                 _playing = false;
-                reply(changed ? success : "noEffect");
+                if (!changed) reply("noEffect");
+                else if (success != null) reply(success);
             }));
         });
     }
@@ -160,7 +266,7 @@ public partial class Opening
     {
         var actor = _party[_active];
         var room = CurrentRoom;
-        string prefix = room == _lounge ? "lounge" : room == _basement ? "basement" : "dungeon";
+        string prefix = room == _library || room == _lounge ? "lounge" : room == _basement ? "basement" : "dungeon";
         string id = target.Id;
         void Reply(string key) => Say(actor, TextFor($"{prefix}.{key}"));
 
@@ -173,6 +279,8 @@ public partial class Opening
                 Reply(badgeLine);
             else Reply(id switch
             {
+                "chandelier" when _loungeState.KeyTaken => "chandelierEmpty",
+                "loungeDoor" => _hallState.Lounge ? "doorOpen" : "doorClosed",
                 "entryDoor" when room == _dungeon && _prisonState.EntryOpen => "doorOpen",
                 "entryDoor" when room == _basement && _prisonState.EntryOpen => "doorOpen",
                 "outerDoor" when _prisonState.OuterOpen => "outerOpen",
@@ -181,7 +289,8 @@ public partial class Opening
                 "innerDoor" when _prisonState.InnerOpen => "innerOpen",
                 "cassettePlayer" when _loungeState.PlayerOn => "playerOn",
                 "cassettePlayer" when _loungeState.TapeInserted => "playerLoaded",
-                "cassettePlayer" => "playerOff",
+                "cassettePlayer" => _loungeState.DrawerOpen ? "drawerOpen" : "drawerClosed",
+                "libraryDoor" or "returnDoor" or "cassette" => id,
                 _ => $"{id}Look"
             });
             return;
@@ -191,9 +300,10 @@ public partial class Opening
         {
             WalkRoom(room, target.Feet, () =>
             {
+                FaceTarget(actor, target.Contact.X);
                 if (verb == "open") _hallState = _hallState with { Lounge = true };
                 else if (verb == "close") _hallState = _hallState with { Lounge = false };
-                else if (verb == "enter" && _hallState.Lounge) { CrossLoungeDoor(false); return; }
+                else if (verb == "enter") { CrossLoungeDoor(false); return; }
                 else { Reply("doorClosed"); return; }
                 RefreshHall();
                 Reply(verb == "open" ? "doorOpen" : "doorClosed");
@@ -201,7 +311,46 @@ public partial class Opening
             return;
         }
 
-        if (room == _lounge && id == "cassette")
+        if (id is "libraryDoor" or "returnDoor")
+        {
+            WalkRoom(room, target.Feet, () =>
+            {
+                FaceTarget(actor, target.Contact.X);
+                _hallState = _hallState with { Library = verb != "close" };
+                RefreshHall();
+                if (verb != "enter") return;
+                _doorReady = () => _loungeLayer.LibraryReady && _libraryLayer.LoungeReady;
+                bool fromLibrary = room == _library;
+                var threshold = fromLibrary ? LibraryLayer.Threshold : LoungeLayer.LibraryThreshold;
+                _arrival = () => WalkRoom(room, threshold, () =>
+                {
+                    if (fromLibrary)
+                    {
+                        MoveThrough(_lounge, LoungeLayer.LibraryThreshold, Orientation.Left);
+                        WalkRoom(_lounge, LoungeLayer.LibraryLanding, null);
+                    }
+                    else
+                    {
+                        MoveThrough(_library, LibraryLayer.Threshold, Orientation.Right);
+                        WalkRoom(_library, LibraryLayer.Landing, null);
+                    }
+                });
+            });
+            return;
+        }
+
+        if (room == _library && id == "panel")
+        {
+            if (verb != (_loungeState.PanelOpen ? "pull" : "push")) return;
+            ReachProp(target, () =>
+            {
+                _loungeState.PanelOpen = verb == "push";
+                return true;
+            }, RefreshLounge, Reply);
+            return;
+        }
+
+        if (room == _library && id == "cassette")
         {
             ReachProp(target, () => _loungeState.TakeTape(_active), RefreshLounge, Reply, "tapeTaken");
             return;
@@ -215,44 +364,28 @@ public partial class Opening
 
         if (room == _lounge && id == "cassettePlayer")
         {
-            var item = _selectedItem;
-            if (verb == "use")
+            if (verb == "open")
+                ReachProp(target, _loungeState.OpenDrawer, RefreshLounge, Reply, "drawerOpen");
+            else if (verb == "close")
+                ReachProp(target, _loungeState.CloseDrawer, RefreshLounge, Reply, "drawerClosed");
+            else if (verb == "take")
+                ReachProp(target, () => _loungeState.RemoveTape(_active), RefreshLounge, Reply, "tapeTaken");
+            else if (verb is "use" or "insert")
             {
+                var item = verb == "insert" ? LoungeState.Cassette : _selectedItem;
                 _selectedItem = null;
-                if (item == LoungeState.Cassette && _loungeState.InsertTape(_active))
-                {
-                    RefreshLounge();
-                    Reply("tapeInserted");
-                }
+                if (item == LoungeState.Cassette && _loungeState.HasItem(_active, LoungeState.Cassette))
+                    ReachProp(target, () => _loungeState.InsertTape(_active), RefreshLounge, Reply, "tapeInserted", holdTape: true);
                 else Reply("wrongItem");
             }
-            else if (verb == "turnOn")
+            else if (verb is "turnOn" or "turnOff")
             {
-                if (_loungeState.TurnOn())
-                {
-                    if (_loungeState.PlayingCall) GetNode<AudioStreamPlayer>("CassetteCall").Play();
-                    else GetNode<AudioStreamPlayer>("CassetteOther").Play();
-                    UpdateMansionMusic();
-                    RefreshLounge();
-                    Reply("playerOn");
-                }
-                else Reply("playerNeedsTape");
-            }
-            else if (verb == "turnOff")
-            {
-                _loungeState.TurnOff();
-                GetNode<AudioStreamPlayer>("CassetteCall").Stop();
-                GetNode<AudioStreamPlayer>("CassetteOther").Stop();
-                UpdateMansionMusic();
-                RefreshLounge();
-                Reply("playerOff");
-            }
-            else if (verb == "changeTrack")
-            {
-                int track = _loungeState.TapeTrack == 25 ? 44 : 25;
-                if (_loungeState.SelectTrack(_active, track))
-                    Reply(track == 25 ? "trackCallSelected" : "trackOtherSelected");
-                else Reply("playerNeedsTape");
+                var controls = target with { Contact = new(303, 547) };
+                if (verb == "turnOn")
+                    ReachProp(controls, _loungeState.TurnOn, SyncPlayer, Reply,
+                        _loungeState.TapeTrack == 0 ? "blankTape" : "playerOn");
+                else
+                    ReachProp(controls, _loungeState.TurnOff, SyncPlayer, Reply, "playerOff");
             }
             return;
         }
@@ -340,11 +473,7 @@ public partial class Opening
         {
             // Stairs 121 lead to door 36. Only the descent requires the gargoyle.
             if (verb == "climb")
-                WalkRoom(room, target.Feet, () =>
-                {
-                    _hallLayer.SwingFromInside();
-                    MoveThrough(_hall, HallLayer.BasementLanding, Orientation.Front);
-                });
+                WalkRoom(room, target.Feet, ClimbBasement);
             else Reply("stairsLook");
             return;
         }

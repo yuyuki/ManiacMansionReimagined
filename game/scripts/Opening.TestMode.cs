@@ -42,7 +42,7 @@ public partial class Opening
         layout.AddChild(grid);
         grid.AddThemeConstantOverride("h_separation", 10);
         grid.AddThemeConstantOverride("v_separation", 7);
-        void Add(string id, string label, Action choose, bool preview = false)
+        void Add(string id, string label, Action choose, bool preview = false, string? icon = null)
         {
             var button = new Button { Name = id, Text = label, CustomMinimumSize = new(280, 60) };
             button.AddThemeFontSizeOverride("font_size", 22);
@@ -55,7 +55,7 @@ public partial class Opening
             }
             else
             {
-                button.Icon = InventoryGrid.Icon(id);
+                button.Icon = InventoryGrid.Icon(icon ?? id);
                 button.ExpandIcon = true;
                 button.AddThemeConstantOverride("icon_max_width", 42);
             }
@@ -77,6 +77,7 @@ public partial class Opening
                 {
                     "01" => (_yard, OpeningFence.YardFeet), "44" => (_fence, OpeningFence.FenceFeet),
                     "03" => (_lounge, new Vector2(760, 790)), "04" => (_dungeon, JailPosition(_active)),
+                    "05" => (_library, new Vector2(250, 790)),
                     "07" => (_kitchen, KitchenLanding), "08" => (_basement, new Vector2(250, 790)),
                     "10" => (_hall, HallLanding), _ => (null, Vector2.Zero)
                 };
@@ -93,7 +94,11 @@ public partial class Opening
         {
             string[] items = ["key", "parcel", "stamps", "letter", .. KitchenState.WorldItems, "cassette", "rusty_key", "badge", "glowing_key"];
             foreach (string item in items)
-                Add(item, InventoryText("kitchen.item." + item), () => GrantTestItem(item));
+            {
+                Add(item, item == "cassette" ? TextFor("test.blankTape") : InventoryText("kitchen.item." + item), () => GrantTestItem(item));
+                if (item == "cassette")
+                    Add("recordedTape", TextFor("test.recordedTape"), () => GrantTestItem(item, recorded: true), icon: item);
+            }
         }
         var back = new Button { Text = TextFor("test.back"), CustomMinimumSize = new(0, 48) };
         back.AddThemeFontSizeOverride("font_size", 22);
@@ -120,7 +125,7 @@ public partial class Opening
         };
     }
 
-    private void GrantTestItem(string item)
+    private void GrantTestItem(string item, bool recorded = false)
     {
         switch (item)
         {
@@ -129,7 +134,7 @@ public partial class Opening
                 RefreshYard();
                 break;
             case "cassette": case "rusty_key":
-                _loungeState.GrantTestItem(_active, item);
+                _loungeState.GrantTestItem(_active, item, recorded);
                 if (item == "cassette")
                 {
                     GetNode<AudioStreamPlayer>("CassetteCall").Stop();

@@ -19,6 +19,8 @@
 [ext_resource type="Texture2D" path="res://assets/rooms/room_03.png" id="13"]
 [ext_resource type="Texture2D" path="res://assets/rooms/room_08.png" id="14"]
 
+[ext_resource type="Texture2D" path="res://assets/rooms/room_05.png" id="library"]
+
 [sub_resource type="Shader" id="Shader_door"]
 code = "shader_type canvas_item;
 
@@ -111,6 +113,21 @@ WalkRate = 1.0
 WalkableFrom = 0.58
 
 [node name="Party" type="Node2D" parent="Lounge"]
+
+[node name="Library" type="TextureRect" parent="."]
+visible = false
+offset_left = 182.0
+offset_right = 1718.0
+offset_bottom = 1024.0
+texture = ExtResource("library")
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("3")
+ActorScale = 0.9
+WalkRate = 1.0
+WalkableFrom = 0.58
+
+[node name="Party" type="Node2D" parent="Library"]
 
 [node name="Basement" type="TextureRect" parent="."]
 visible = false

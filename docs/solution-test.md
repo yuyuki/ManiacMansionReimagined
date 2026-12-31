@@ -44,7 +44,7 @@ Références détaillées : [interactions extérieures](interactions.md#exterieu
 1. Entrer depuis le jardin porte ouverte ; refaire porte fermée et confirmer le refus.
 2. Examiner l’horloge, les vases, les plantes, la tache, l’escalier, les portes et les deux gargouilles.
 3. Pousser ou tirer la gargouille mobile. Pendant qu’un personnage la maintient, en sélectionner un autre et franchir la porte sans poignée. Relâcher, puis marcher : la porte doit se refermer.
-4. Ouvrir et fermer les accès cuisine et salon. Maintenir la gargouille et essayer la sortie vers le sous-sol 08; le cachot et le sous-sol restent des lieux distincts.
+4. Pour la cuisine et le salon, un clic ouvre et traverse. Au clic droit, vérifier **Ouvrir** et **Examiner** porte fermée, puis **Entrer**, **Fermer** et **Examiner** porte ouverte. Maintenir la gargouille et essayer la sortie vers le sous-sol 08; le cachot et le sous-sol restent des lieux distincts.
 5. Revenir au jardin, changer de personnage, sauvegarder et charger. Refaire le parcours.
 
 **Réussite :** état partagé des portes, maintien de la gargouille malgré le changement de personnage, fermeture au relâchement ou au déplacement, retour au jardin et restauration des lieux, positions, inventaires et états.
@@ -114,12 +114,16 @@ Comparaison avec les [scripts C de la pièce 07](../Resources/Scripts/C/RoomScri
 
 La [tronçonneuse](../Resources/Scripts/C/ObjectScripts.c#L1976) manque déjà d’essence dans l’original. Son refus de démarrer est attendu. Dans l’original, Syd ajoute une réplique qui invite à chercher du carburant. Sélectionner Syd au départ pour tester sa réplique.
 
-### 6. Salon (03), cachot (04) et sous-sol (08)
+### 6. Salon (03), bibliothèque (05), cachot (04) et sous-sol (08)
 
-Consulter le [scénario FR/EN et ses commandes](../tests/Opening.md#salon-cachot-et-sous-sol-03-04-08). Les tests sont préparés, mais restent **à exécuter par l’utilisateur**.
+Consulter le [scénario FR/EN et ses commandes](../tests/Opening.md#salon-cachot-et-sous-sol-03-04-08).
 
-1. Rejoindre le salon depuis le hall ou lancer [room_03.tscn](../game/scenes/rooms/room_03.tscn) avec **F6**. Prendre la cassette, la placer dans le lecteur et écouter la piste 44 : elle ne casse rien. Arrêter, sélectionner la piste 25 puis relancer.
-2. À 4, 5 puis 6 secondes, vérifier les deux fenêtres, le lustre et l’apparition de la clé rouillée dans cet ordre. Arrêter avant un effet pour confirmer que le son et les effets encore attendus s’interrompent. Prendre la clé avec le jeune actif.
+1. Rejoindre le salon depuis le hall ou lancer [room_03.tscn](../game/scenes/rooms/room_03.tscn) avec **F6**. Au lancement direct, les deux portes sont fermées. Un clic suffit pour ouvrir et traverser la porte de gauche vers le hall ou la double porte de droite vers la [bibliothèque 05](../game/scenes/rooms/room_05.tscn). Sous les livres, pousser le quatrième panneau en partant de la gauche (celui derrière le lampadaire compte). Fermé, il se confond avec les autres. Le survol affiche « Panneau ». Le clic gauche approche le personnage sans déplacer le panneau. Au clic droit, choisir **Pousser** pour révéler la cassette ou **Tirer** sur le haut du panneau pour refermer. Prendre la cassette et revenir par la porte de gauche.
+   - Sous la radio du salon, cliquer sur le lecteur pour ouvrir le tiroir, puis une seconde fois pour insérer la cassette. Dès le premier clic, le personnage rejoint le lecteur et tend la main. Le tiroir s’ouvre au contact. Au second clic, il dépose la cassette et le tiroir se referme.
+   - Allumer. La cassette de la bibliothèque reste silencieuse et rien ne casse. Le lecteur ne change pas son contenu. La clé rouillée est visible sur le bras droit du lustre, hors de portée.
+   - Le salon de musique 17 est encore un aperçu. Pour tester la suite, activer **Options → Mode test** en Debug. Clic droit au sol → **Coffre → Cassette nuptiale**. La cassette unique rejoint le sac du jeune actif. Ouvrir le tiroir, insérer la cassette et allumer.
+   - **Éteindre** laisse la cassette en place. **Prendre** la retire une fois le lecteur arrêté.
+2. À 4, 5 puis 6 secondes, vérifier les deux fenêtres, le lustre et la chute de la clé rouillée dans cet ordre. Arrêter avant un effet pour confirmer que le son et les effets encore attendus s’interrompent. Prendre la clé avec le jeune actif.
 3. Faire capturer plusieurs jeunes par Ed ou Edna. Dans [room_04.tscn](../game/scenes/rooms/room_04.tscn), sélectionner puis déplacer chaque captif. Les autres jeunes gardent leur lieu, position et sac.
 4. En 04, essayer la porte 126 sans clé puis l’utiliser avec la clé rouillée. La clé reste dans le sac. Entrer dans le [sous-sol 08](../game/scenes/rooms/room_08.tscn), revenir au cachot, puis tester la brique 446 et la fermeture après trois secondes.
 5. Examiner squelette, fenêtres, chandelier et badge; vérifier ses 714 et les deux cadenas indépendants. La porte intérieure demande une combinaison; le laboratoire 31 reste hors du parcours.
@@ -132,7 +136,7 @@ Consulter le [scénario FR/EN et ses commandes](../tests/Opening.md#salon-cachot
 - Rejouer les étapes en français et en anglais.
 - Contrôler chaque action avec chacun des trois personnages ; aucun inventaire ni position ne doit être transféré par erreur.
 - Tester clics répétés, cible indisponible, Échap, changement de personnage, sauvegarde puis chargement.
-- Lancer séparément [le hall](../game/scenes/rooms/room_10.tscn), [la cuisine](../game/scenes/rooms/room_07.tscn), [le salon](../game/scenes/rooms/room_03.tscn), [le cachot](../game/scenes/rooms/room_04.tscn) et [le sous-sol](../game/scenes/rooms/room_08.tscn) avec F6. Vérifier les interactions dès l’arrivée et le passage dans les deux sens. Avec F5, reprendre le parcours depuis l’introduction.
+- Lancer séparément [le hall](../game/scenes/rooms/room_10.tscn), [la cuisine](../game/scenes/rooms/room_07.tscn), [le salon](../game/scenes/rooms/room_03.tscn), [la bibliothèque](../game/scenes/rooms/room_05.tscn), [le cachot](../game/scenes/rooms/room_04.tscn) et [le sous-sol](../game/scenes/rooms/room_08.tscn) avec F6. Vérifier les interactions dès l’arrivée et le passage dans les deux sens. Avec F5, reprendre le parcours depuis l’introduction.
 - Distinguer une réplique ou animation attendue d’un effet d’état : refus, objets pris une fois, porte, progression d’Ed et personnage actif.
 
 ## Repère pour la solution historique complète

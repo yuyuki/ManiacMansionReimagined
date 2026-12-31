@@ -16,7 +16,7 @@ namespace ManiacMansionReimagined;
 
 public partial class Opening : Control
 {
-		public enum EntryPoint { Selection, Fence, Yard, Hall, Kitchen, Dungeon, Lounge, Basement }
+		public enum EntryPoint { Selection, Fence, Yard, Hall, Kitchen, Dungeon, Lounge, Basement, Library }
 	[Export] public EntryPoint StartAt { get; set; }
 
 	private enum OpeningStage { Selection, Card, Video, Credits, Remake, IntroTitle, Briefing, Room }
@@ -110,6 +110,8 @@ public partial class Opening : Control
 				MoveThrough(_dungeon, JailPosition(0), Orientation.Front);
 				if (StartAt == EntryPoint.Lounge)
 					MoveThrough(_lounge, new(760, 790), Orientation.Front);
+				if (StartAt == EntryPoint.Library)
+					MoveThrough(_library, new(250, 790), Orientation.Front);
 				if (StartAt == EntryPoint.Basement)
 					MoveThrough(_basement, new(250, 790), Orientation.Front);
 			if (StartAt == EntryPoint.Hall)
@@ -446,6 +448,7 @@ public partial class Opening : Control
 		_hall.AddChild(_hallLayer);
 		_hall.MoveChild(_hallLayer, 0);
 		_dungeon = GetNode<RoomView>("Dungeon");
+			_library = GetNode<RoomView>("Library");
 			_lounge = GetNode<RoomView>("Lounge");
 			_basement = GetNode<RoomView>("Basement");
 		_kitchen = GetNode<RoomView>("Kitchen");
@@ -612,7 +615,7 @@ public partial class Opening : Control
 	private readonly YardEntrance _entrance = new();
 	private YardVisuals _visuals = null!;
 	private Action? _arrival;
-	private bool _waitingForDoor;
+	private Func<bool>? _doorReady;
 	private float _exteriorPosition;
 	private bool _playing;
 
@@ -625,7 +628,7 @@ public partial class Opening : Control
 
 	private void CancelCommand()
 	{
-		_waitingForDoor = false;
+		_doorReady = null;
 		_arrival = null;
 		_approachingEd = false;
 		_playing = false;
@@ -638,8 +641,8 @@ public partial class Opening : Control
 	private void AdvanceCommand()
 	{
 		if (_arrival == null || _party[_active].IsMoving || _modal.Visible) return;
-		if (_waitingForDoor && (!_hallLayer.KitchenReady || !_kitchenLayer.HallReady)) return;
-		_waitingForDoor = false;
+		if (_doorReady?.Invoke() == false) return;
+		_doorReady = null;
 		var arrived = _arrival;
 		_arrival = null;
 		arrived();
@@ -683,7 +686,7 @@ public partial class Opening : Control
 			ChooseHall(target, verb);
 			return;
 		}
-			if (_lounge.Visible || _dungeon.Visible || _basement.Visible)
+			if (_library.Visible || _lounge.Visible || _dungeon.Visible || _basement.Visible)
 			{
 				ChooseRoom(target, verb);
 				return;
@@ -788,6 +791,11 @@ public partial class Opening : Control
 		_hall.GuiInput += input => RoomInput(_hall, input);
 		_hall.MouseExited += _hover.Hide;
 		_dungeon.GuiInput += input => RoomInput(_dungeon, input);
+			_library.GuiInput += input => RoomInput(_library, input);
+			_library.MouseExited += _hover.Hide;
+			_libraryLayer = new LibraryLayer { Name = "LibraryLayer" };
+			_library.AddChild(_libraryLayer);
+			_library.MoveChild(_libraryLayer, 0);
 			_lounge.GuiInput += input => RoomInput(_lounge, input);
 			_lounge.MouseExited += _hover.Hide;
 			_basement.GuiInput += input => RoomInput(_basement, input);
@@ -923,7 +931,7 @@ public partial class Opening : Control
 			? _entrance.Mail.ParcelOwner == _active ? ["talk", "give"] : ["talk"]
 				: room == _hall ? HallChoices(target.Id)
 				: room == _kitchen ? KitchenChoices(target.Id)
-				: room == _lounge || room == _dungeon || room == _basement ? RoomChoices(room, target.Id)
+				: room == _library || room == _lounge || room == _dungeon || room == _basement ? RoomChoices(room, target.Id)
 			: target.Id == "sign" ? ["read"]
 			: target.Id == "door" && _entrance.DoorOpen ? ["enter", "close", "inspect"]
 			: _entrance.Choices(target.Id, _active).ToArray();
@@ -1005,6 +1013,7 @@ public partial class Opening : Control
 		if (!room.Projection().TryMapClick(point.X, point.Y, out var x, out var y)) return null;
 		yardPoint = new Vector2(x, y);
 			if (room == _dungeon) return PrisonLayer.Hit(yardPoint.Value, _prisonState);
+			if (room == _library) return LibraryLayer.Hit(yardPoint.Value, _loungeState);
 			if (room == _lounge) return LoungeLayer.Hit(yardPoint.Value, _loungeState);
 			if (room == _basement) return BasementLayer.Hit(yardPoint.Value, _prisonState);
 		if (room == _hall) return HallLayer.Hit(yardPoint.Value);
@@ -1087,7 +1096,7 @@ public partial class Opening : Control
 			{
 					_hover.Text = room == _fence ? TextFor(hovered.Id)
 						: room == _kitchen ? TextFor($"kitchen.{hovered.Id}")
-						: room == _lounge ? TextFor($"lounge.{hovered.Id}")
+						: room == _library || room == _lounge ? TextFor($"lounge.{hovered.Id}")
 						: room == _dungeon ? TextFor($"dungeon.{hovered.Id}")
 						: room == _basement ? TextFor($"basement.{hovered.Id}") : TextFor($"yard.{hovered.Id}");
 				_hover.Position = (room.Position + point - new Vector2(160, 68)).Clamp(Vector2.Zero, Size - _hover.Size);
@@ -1103,9 +1112,14 @@ public partial class Opening : Control
 		}
 		if (click.ButtonIndex == MouseButton.Left && room == _yard && hit is { Id: "mat" or "key" } prop)
 			Choose(prop, prop.Id == "key" ? "take" : _entrance.Lifted ? "inspect" : "turn");
-		else if (click.ButtonIndex == MouseButton.Left && (room == _dungeon || room == _lounge || room == _basement))
+		else if (click.ButtonIndex == MouseButton.Left && (room == _dungeon || room == _library || room == _lounge || room == _basement))
 		{
-			if (hit is { } item) Choose(item, RoomChoices(room, item.Id)[0]);
+			if (room == _library && hit is { Id: "panel" } panel)
+			{
+				CancelCommand();
+				WalkRoom(room, panel.Feet, null);
+			}
+			else if (hit is { } item) Choose(item, item.Id is "loungeDoor" or "libraryDoor" or "returnDoor" ? "enter" : RoomChoices(room, item.Id)[0]);
 			else if (yardPoint is { } ground && room.IsGround(point))
 			{
 				CancelCommand();
@@ -1114,7 +1128,7 @@ public partial class Opening : Control
 		}
 		else if (click.ButtonIndex == MouseButton.Left && room == _hall)
 		{
-			if (hit is { } item) Choose(item, item.Id == "kitchen" ? "enter" : HallDefault(item.Id));
+			if (hit is { } item) Choose(item, item.Id is "kitchen" or "lounge" ? "enter" : HallDefault(item.Id));
 			else if (yardPoint is { } floor && room.IsGround(point))
 			{
 				CancelCommand();
@@ -1195,6 +1209,7 @@ public partial class Opening : Control
 		_hall.Visible = _hall.IsAncestorOf(_party[slot]);
 		_kitchen.Visible = _kitchen.IsAncestorOf(_party[slot]);
 		_dungeon.Visible = _dungeon.IsAncestorOf(_party[slot]);
+		_library.Visible = _library.IsAncestorOf(_party[slot]);
 		_lounge.Visible = _lounge.IsAncestorOf(_party[slot]);
 		_basement.Visible = _basement.IsAncestorOf(_party[slot]);
 		if (updateAmbience)
@@ -1212,7 +1227,7 @@ public partial class Opening : Control
 		if (_lounge.Visible && _loungeState.PlayerOn)
 		{
 			if (_loungeState.PlayingCall && !call.Playing) call.Play();
-			else if (!_loungeState.PlayingCall && !otherTrack.Playing) otherTrack.Play();
+			else if (_loungeState.TapeTrack == 44 && !otherTrack.Playing) otherTrack.Play();
 		}
 		else { call.Stop(); otherTrack.Stop(); }
 		UpdateMansionMusic();
@@ -1222,10 +1237,10 @@ public partial class Opening : Control
 			RefreshYard();
 		}
 		_yard.Visible = !_fence.Visible && !_hall.Visible && !_kitchen.Visible && !_dungeon.Visible
-			&& !_lounge.Visible && !_basement.Visible;
+			&& !_library.Visible && !_lounge.Visible && !_basement.Visible;
 	}
 
-	private bool Indoors => _hall.Visible || _kitchen.Visible || _dungeon.Visible || _lounge.Visible || _basement.Visible;
+	private bool Indoors => _hall.Visible || _kitchen.Visible || _dungeon.Visible || _library.Visible || _lounge.Visible || _basement.Visible;
 
 	private void UpdateMansionMusic()
 	{

@@ -6,16 +6,29 @@ namespace ManiacMansionReimagined.Rooms;
 internal partial class LoungeLayer : Node2D
 {
     private LoungeState _state = null!;
-    internal static readonly Vector2 HallLanding = new(130, 780);
+    internal static readonly Vector2 HallLanding = new(165, 645);
+    internal static readonly Vector2 LibraryLanding = new(1370, 645);
+    internal static readonly Vector2 HallThreshold = new(80, 628);
+    internal static readonly Vector2 LibraryThreshold = new(1458, 628);
+    private float _hallSwing, _librarySwing, _hallTarget, _libraryTarget;
+    internal bool HallReady => _hallSwing >= 1;
+    internal bool LibraryReady => _librarySwing >= 1;
+
+    internal void SetDoors(bool hall, bool library)
+    {
+        _hallTarget = hall ? 1 : 0;
+        _libraryTarget = library ? 1 : 0;
+        SetProcess(true);
+    }
 
     internal static YardDetails? Hit(Vector2 point, LoungeState state)
     {
         if (new Rect2(0, 170, 125, 480).HasPoint(point))
             return new("loungeDoor", new(65, 430), HallLanding);
-        if (state.TapeAvailable && new Rect2(235, 610, 90, 60).HasPoint(point))
-            return new("cassette", new(280, 640), new(355, 670));
-        if (new Rect2(185, 450, 160, 160).HasPoint(point))
-            return new("cassettePlayer", new(260, 530), new(335, 780));
+        if (new Rect2(1390, 170, 146, 480).HasPoint(point))
+            return new("libraryDoor", new(1460, 430), LibraryLanding);
+        if (new Rect2(180, 499, 160, 112).HasPoint(point))
+            return new("cassettePlayer", new(244, 562), new(355, 730));
         if (!state.LeftWindowBroken && new Rect2(340, 190, 225, 330).HasPoint(point))
             return new("leftWindow", new(450, 370), new(460, 780));
         if (!state.RightWindowBroken && new Rect2(920, 190, 230, 330).HasPoint(point))
@@ -37,11 +50,14 @@ internal partial class LoungeLayer : Node2D
     {
         if (_state == null) return;
         float dt = (float)delta;
+        _hallSwing = Mathf.MoveToward(_hallSwing, _hallTarget, dt * 3);
+        _librarySwing = Mathf.MoveToward(_librarySwing, _libraryTarget, dt * 3);
         if (_state.LeftWindowBroken) _left = Mathf.Min(1, _left + dt * 2);
         if (_state.RightWindowBroken) _right = Mathf.Min(1, _right + dt * 2);
         if (_state.ChandelierBroken) _fall = Mathf.Min(1, _fall + dt * 1.65f);
         QueueRedraw();
-        SetProcess(_state.PlayingCall || (_state.LeftWindowBroken && _left < 1) || (_state.RightWindowBroken && _right < 1)
+        SetProcess(_hallSwing != _hallTarget || _librarySwing != _libraryTarget
+            || _state.PlayingCall || (_state.LeftWindowBroken && _left < 1) || (_state.RightWindowBroken && _right < 1)
             || (_state.ChandelierBroken && _fall < 1));
     }
 
@@ -55,20 +71,15 @@ internal partial class LoungeLayer : Node2D
     public override void _Draw()
     {
         if (_state == null) return;
-        if (_state.TapeAvailable) DrawCassette(new(280, 641));
-        if (_state.TapeInserted)
+        var background = GetParent<RoomView>().Texture;
+        if (_hallSwing > 0)
+            HallLayer.DrawLeaf(this, background, new(48, 204), new(105, 223), new(105, 610), new(48, 638), _hallSwing);
+        if (_librarySwing > 0)
         {
-            DrawRect(new Rect2(208, 529, 104, 35), new Color("261833"));
-            DrawRect(new Rect2(214, 535, 92, 23), new Color("655070"));
-            DrawCircle(new(293, 546), 5, new Color(_state.PlayerOn ? "32f8aa" : "e1a34b"));
-            for (int i = 0; i < 2; i++)
-            {
-                var reel = new Vector2(231 + i * 36, 546);
-                DrawCircle(reel, 10, new Color("171b2b"));
-                var radial = Vector2.Right.Rotated((float)_state.PlaybackSeconds * 6) * 7;
-                DrawLine(reel - radial, reel + radial, Colors.White, 2, true);
-            }
+            HallLayer.DrawLeaf(this, background, new(1424, 223), new(1459, 212), new(1459, 626), new(1424, 611), _librarySwing);
+            HallLayer.DrawLeaf(this, background, new(1493, 201), new(1459, 212), new(1459, 626), new(1493, 640), _librarySwing);
         }
+        DrawPlayer();
         if (_state.LeftWindowBroken) DrawBrokenWindow(new(454, 335), _left);
         if (_state.RightWindowBroken) DrawBrokenWindow(new(1036, 335), _right);
         if (_state.ChandelierBroken)
@@ -88,7 +99,14 @@ internal partial class LoungeLayer : Node2D
                 DrawLine(new(0, -9), new(-4, -2), Colors.White, 2);
             }
             DrawSetTransform(Vector2.Zero);
-            if (!_state.KeyTaken) DrawKey(new(755, Mathf.Lerp(221, 625, _fall * _fall)));
+        }
+        if (!_state.KeyTaken)
+        {
+            float fall = _state.ChandelierBroken ? _fall : 0;
+            DrawSetTransform(new Vector2(828, 254).Lerp(new(755, 625), fall * fall),
+                Mathf.Lerp(-Mathf.Pi / 4, 0, fall));
+            DrawTextureRect(_key, new(-18, -18, 36, 36), false);
+            DrawSetTransform(Vector2.Zero);
         }
     }
 
@@ -109,9 +127,31 @@ internal partial class LoungeLayer : Node2D
         DrawSetTransform(Vector2.Zero);
     }
 
-    private readonly Texture2D _cassette = KitchenArt.Icon("cassette");
+    private readonly Texture2D _deck = GD.Load<Texture2D>("res://assets/ui/cassette_deck.png");
     private readonly Texture2D _key = KitchenArt.Icon("rusty_key");
 
-    private void DrawCassette(Vector2 p) => DrawTextureRect(_cassette, new(p - new Vector2(40, 40), new(80, 80)), false);
-    private void DrawKey(Vector2 p) => DrawTextureRect(_key, new(p - new Vector2(36, 36), new(72, 72)), false);
+    private void DrawPlayer()
+    {
+        // The deck window is transparent. Mask the cabinet handle behind it.
+        DrawRect(new Rect2(198, 518, 82, 52), new Color("100d19"));
+        DrawTextureRect(_deck, new Rect2(193, 503, 134, 83), false);
+        if (_state.DrawerOpen)
+        {
+            DrawColoredPolygon([new(201, 553), new(279, 553), new(286, 576), new(194, 576)], new Color("10192c"));
+            DrawPolyline([new(201, 553), new(194, 576), new(286, 576), new(279, 553)], new Color("ffbf64"), 2, true);
+            DrawRect(new Rect2(193, 576, 94, 8), new Color("472426"));
+            DrawLine(new(224, 579), new(256, 579), new Color("f6ae45"), 3);
+        }
+        else if (!_state.TapeInserted)
+        {
+            DrawRect(new Rect2(202, 522, 75, 43), new Color("253048"));
+            DrawColoredPolygon([new(204, 523), new(232, 523), new(215, 564), new(204, 564)], new Color("38455c"));
+            DrawLine(new(224, 558), new(256, 558), new Color("e4a449"), 3);
+        }
+        if (_state.TapeInserted)
+        {
+            DrawTextureRect(KitchenArt.Tape, new Rect2(201, 521, 77, 47), false);
+            DrawCircle(new(285, 519), 3, new Color(_state.PlayerOn ? "44ff99" : "f29238"), true, -1, true);
+        }
+    }
 }
