@@ -106,7 +106,7 @@ internal partial class OpeningSector : BaseButton
             if (_verb == "turnOff") DrawLine(new(-14, 15), new(14, -13), Gold, 3, true);
             return;
         }
-        if (_verb == "use")
+        if (_verb is "use" or "insert")
         {
             DrawLine(new(-12, 12), new(7, -7), Ivory, 7, true);
             DrawCircle(new(-11, 11), 5, Ivory);
@@ -152,7 +152,7 @@ internal partial class OpeningSector : BaseButton
             "part" or "release" => (3, 2),
             "send" => (0, 3),
             "detach" => (1, 3),
-            "turn" or "changeTrack" => (2, 3),
+            "turn" => (2, 3),
             "ring" => (3, 3),
             _ => throw new System.ArgumentException($"Unknown wheel action '{_verb}'.")
         };

@@ -69,6 +69,8 @@ internal sealed class YardGesture
         _restFarArm = _farArm.Rotation;
     }
 
+    internal Vector2 GripGlobal => _forearm.ToGlobal(Vector2.Down * _forearm.GetLength());
+
     public void FollowPoint(float weight, Vector2 globalPoint)
     {
         PoseAt(weight, _hip.GetParent<Skeleton2D>().ToLocal(globalPoint));

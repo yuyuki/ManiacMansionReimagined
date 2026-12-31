@@ -10,6 +10,7 @@
 | Clôture (44) | [Panneau et trajet aller-retour](#exterieurs), inventaire, cohérence du jardin derrière les barreaux, [livraison](#ext-01) |
 | Jardin (1) | [Retour, tapis, clé, porte, boîte, fanion, buissons, sonnette et observations](#exterieurs), [livraison](#ext-01), [colis et timbres](#ext-02), [courrier](#ext-03), [Ed](#ext-04), [grille](#ext-05) |
 | Entrée du manoir (10) | [Porte et serrure partagées](#exterieurs), [HAL-01 à 04](#hall), [passage depuis le seuil](../Resources/Scripts/C/ObjectScripts.c#L455) et [retour](../Resources/Scripts/C/ObjectScripts.c#L2428) |
+| Bibliothèque (05) | Panneau mobile et cassette derrière la double porte du salon |
 | Salon (03) | [Cassette, effets temporisés et clé rouillée](#salon-cachot-et-sous-sol), accès depuis le hall |
 | Cachot (04) et sous-sol (08) | [Capture, libération, porte partagée et sortie vers le hall](#salon-cachot-et-sous-sol) |
 | Cuisine (07) | [Cuisine jouable](#cuisine), porte du hall, inventaires individuels, [audit et scripts C](decors-interactions.md#piece-07) |
@@ -151,12 +152,12 @@ New-Item -ItemType Directory $env:APPDATA | Out-Null
 
 [Spec approuvée le 30/12/2026](specs/archives/2026-12-30-cachot-liberation.md) · [Scénarios et commandes FR/EN](../tests/Opening.md#salon-cachot-et-sous-sol-03-04-08) · [Audit des décors et scripts C](decors-interactions.md#piece-03).
 
-Les pièces 03, 04 et 08 sont reliées dans `Opening` et peuvent aussi être lancées directement par F6. L’état des sacs, de la cassette et des portes est conservé pendant les changements de pièce et les sauvegardes. La salle de laboratoire 31 reste inaccessible.
+Les pièces 03, 04, 05 et 08 sont reliées dans `Opening` et peuvent aussi être lancées directement par F6. L’état des sacs, de la cassette et des portes est conservé pendant les changements de pièce et les sauvegardes. La salle de laboratoire 31 reste inaccessible.
 
 | Interaction | Parcours et résultat attendu | État des vérifications |
 |---|---|---|
-| SAL-01 · Cassette 03 | Insérer et lancer la piste 44 : aucun effet. Arrêter, sélectionner 25 puis relancer : fenêtres à 4 et 5 s, lustre et clé à 6 s. Arrêter avant un contact annule les effets futurs. | Tests FR/EN préparés; non exécutés. Parcours réel et rendu à confirmer par l’utilisateur. |
-| SAL-02 · Clé rouillée | La clé apparaît après la séquence de la piste 25 et va une fois dans le sac du jeune actif. Elle n’est pas donnée par la piste 44. | Test préparé; acquisition en parcours réel à confirmer. |
+| SAL-01 · Cassette 05 → 03 | Cassette vierge et silencieuse. Le lecteur lit uniquement le contenu enregistré. En mode test, Coffre → Cassette nuptiale. Vitres à 4 et 5 s, lustre et chute de la clé à 6 s. Éteindre annule les effets en attente. | Règles FR/EN et parcours Godot vérifiés. |
+| SAL-02 · Clé rouillée | La clé du lustre devient accessible après la séquence de la piste 25 et va une fois dans le sac du jeune actif. Elle n’est pas donnée par la piste 44. | Test préparé; acquisition en parcours réel à confirmer. |
 | CCH-01 · Captures | Ed et Edna peuvent envoyer plusieurs jeunes au cachot. Chaque captif garde sa position d’arrivée; sélection et marche sont disponibles, sans déplacer les autres. | Tests de règles et sauvegarde préparés; parcours réel à confirmer. |
 | CCH-02 · Porte 126 ↔ 122 | La clé rouillée déverrouille le passage 04–08 sans être consommée. La brique 446 ouvre les deux côtés pendant trois secondes. Le trajet depuis la brique est trop long : placer un autre jeune au seuil avant de pousser. | [Test Godot](../tests/DebugRooms.gd) : sortie en solo bloquée, équipier passé de 04 à 08. |
 | CCH-03 · Blindage | Deux cadenas restent indépendants. La porte intérieure demande une combinaison; pas d’entrée dans 31. | Contrôles préparés; retour visuel et en jeu à confirmer. |
@@ -168,6 +169,7 @@ Le statut automatique et visuel reste **à exécuter par l’utilisateur**. Les 
 ```mermaid
 flowchart LR
     H[Hall 10] <-->|Porte 38 ouverte| L[Salon 03]
+    L <-->|Double porte| Lib[Bibliothèque 05 et cassette]
     L -->|Piste 25 : fenêtres, lustre, clé| K[Clé rouillée dans le sac actif]
     E[Ed ou Edna] -->|Capture| C[Cachot 04]
     C <-->|Porte 126 / 122 déverrouillée| B[Sous-sol 08]

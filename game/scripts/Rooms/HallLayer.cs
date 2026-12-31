@@ -29,7 +29,9 @@ internal partial class HallLayer : Node2D
         ("stairs", new(710, 153, 276, 504), new(803, 705))
     ];
 
-    private float _swing;
+    internal static readonly Vector2 LoungeThreshold = new(1460, 688);
+    private float _swing, _loungeSwing;
+    internal bool LoungeReady => _loungeSwing >= 1;
     private float _basementSwing;
 
     internal void SwingFromInside()
@@ -44,7 +46,9 @@ internal partial class HallLayer : Node2D
     {
         float next = Mathf.MoveToward(_swing, _kitchen ? 1 : 0, (float)delta * 3);
         float basement = Mathf.MoveToward(_basementSwing, _basement ? 1 : 0, (float)delta * 1.8f);
-        if (next == _swing && basement == _basementSwing) return;
+        float lounge = Mathf.MoveToward(_loungeSwing, _lounge ? 1 : 0, (float)delta * 3);
+        if (next == _swing && basement == _basementSwing && lounge == _loungeSwing) return;
+        _loungeSwing = lounge;
         _basementSwing = basement;
         _swing = next;
         QueueRedraw();
@@ -71,7 +75,7 @@ internal partial class HallLayer : Node2D
             Leaf(new(180, 318), new(110, 309), new(110, 665), new(180, 636));
         }
         if (_swing > 0) Leaf(new(535, 305), new(431, 305), new(431, 633), new(535, 633), _swing);
-        if (_lounge) Leaf(new(1499, 273), new(1439, 298), new(1439, 668), new(1499, 702));
+        if (_loungeSwing > 0) Leaf(new(1499, 273), new(1439, 298), new(1439, 668), new(1499, 702), _loungeSwing);
         if (_basementSwing > 0)
             Leaf(new(1138, 305), new(1246, 305), new(1246, 633), new(1138, 633), _basementSwing);
         if (_basement)
@@ -80,13 +84,17 @@ internal partial class HallLayer : Node2D
 
     // Keep the hinge fixed and project the original panel into the recess.
     private void Leaf(Vector2 top, Vector2 edge, Vector2 foot, Vector2 bottom, float progress = 1)
+        => DrawLeaf(this, Background, top, edge, foot, bottom, progress);
+
+    internal static void DrawLeaf(CanvasItem layer, Texture2D texture, Vector2 top, Vector2 edge,
+        Vector2 foot, Vector2 bottom, float progress = 1)
     {
         Vector2[] panel = [top, edge, foot, bottom];
-        DrawColoredPolygon(panel, new Color("100f26"));
-        for (int i = 0; i < panel.Length; i++) panel[i] /= Background.GetSize();
+        layer.DrawColoredPolygon(panel, new Color("100f26"));
+        for (int i = 0; i < panel.Length; i++) panel[i] /= texture.GetSize();
         float t = Mathf.SmoothStep(0, 1, progress);
-        DrawPolygon(new Vector2[] { top, top.Lerp(edge, 1 - .71f * t) + new Vector2(0, 22 * t),
+        layer.DrawPolygon(new Vector2[] { top, top.Lerp(edge, 1 - .71f * t) + new Vector2(0, 22 * t),
             bottom.Lerp(foot, 1 - .71f * t) - new Vector2(0, 22 * t), bottom },
-            new Color[] { new(.72f, .68f, .75f) }, panel, Background);
+            new Color[] { new(.72f, .68f, .75f) }, panel, texture);
     }
 }

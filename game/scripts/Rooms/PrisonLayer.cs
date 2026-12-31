@@ -77,7 +77,7 @@ internal partial class PrisonLayer : Node2D
             DrawTextureRect(_badge, new(-32, -32, 64, 64), false);
             DrawSetTransform(Vector2.Zero);
         }
-        DrawStone(wall);
+        if (_brick > 0) DrawStone(wall);
         Door(wall, new(1241, 182, 143, 397), _entry, false);
         Door(wall, new(173, 183, 250, 393), _outer, true);
         if (_outer == 0)
@@ -95,11 +95,10 @@ internal partial class PrisonLayer : Node2D
         var uv = new Vector2[edge.Length];
         for (int i = 0; i < edge.Length; i++) uv[i] = edge[i] / wall.GetSize();
         DrawColoredPolygon(edge, new Color("2a1019"));
-        float depth = 1 - _brick;
-        DrawSetTransform(new(-5 * depth, -10 * depth));
-        DrawPolyline([.. edge, edge[0]], new Color("401423"), 6, true);
+        DrawSetTransform(new(5 * _brick, 10 * _brick));
+        DrawPolyline([.. edge, edge[0]], new Color("401423", _brick), 6, true);
         DrawColoredPolygon(edge, Colors.White.Lerp(new Color("ffce91"), _brick), uv, wall);
-        DrawPolyline([edge[0], edge[1], edge[2], edge[3]], new Color("ffc477"), 3, true);
+        DrawPolyline([edge[0], edge[1], edge[2], edge[3]], new Color("ffc477", _brick), 3, true);
         DrawSetTransform(Vector2.Zero);
     }
 

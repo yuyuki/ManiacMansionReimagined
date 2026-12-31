@@ -15,16 +15,18 @@ public partial class Opening
     private RoomView _kitchen = null!;
     private KitchenLayer _kitchenLayer = null!;
     private readonly KitchenState _kitchenState = new();
-    private RoomView CurrentRoom => _lounge.Visible ? _lounge : _basement.Visible ? _basement : _dungeon.Visible ? _dungeon
+    private RoomView CurrentRoom => _library.Visible ? _library : _lounge.Visible ? _lounge : _basement.Visible ? _basement : _dungeon.Visible ? _dungeon
         : _kitchen.Visible ? _kitchen : _hall.Visible ? _hall : _fence.Visible ? _fence : _yard;
     private static readonly Vector2 HallLanding = new(228, 767);
     private static readonly Vector2 KitchenThreshold = new(127, 661);
     internal static readonly Vector2 KitchenLanding = new(207, KitchenThreshold.Y);
-    private sealed record HallState(bool Kitchen = false, bool Lounge = false, int? Holder = null);
+    private sealed record HallState(bool Kitchen = false, bool Lounge = false, int? Holder = null, bool Library = false);
     private HallState _hallState = new();
 
     private void RefreshHall()
     {
+        _libraryLayer?.SetDoor(_hallState.Library);
+        _loungeLayer?.SetDoors(_hallState.Lounge, _hallState.Library);
         _hallLayer.Refresh(_entrance.DoorOpen, _hallState.Kitchen, _hallState.Lounge, _hallState.Holder.HasValue);
         _kitchenLayer?.Refresh(_kitchenState, _hallState.Kitchen);
     }
@@ -109,7 +111,7 @@ public partial class Opening
     {
         _hallState = _hallState with { Kitchen = true };
         RefreshHall();
-        _waitingForDoor = true;
+        _doorReady = () => _hallLayer.KitchenReady && _kitchenLayer.HallReady;
         _arrival = () =>
         {
             if (fromHall)

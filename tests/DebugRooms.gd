@@ -25,8 +25,21 @@ func capture(id):
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://debug_" + id + ".png")
 
+func check_insertion():
+	var deadline = create_timer(12)
+	var nearest = INF
+	while deadline.time_left > 0:
+		await process_frame
+		var tape = room.get_node_or_null("HeldTape")
+		if tape:
+			nearest = min(nearest, tape.position.distance_to(Vector2(244, 562)))
+		elif nearest < INF:
+			break
+	assert(nearest < 12, "Cassette missed tray: " + str(nearest))
+	await create_timer(0.6).timeout
+
 func run():
-	create_timer(60).timeout.connect(func(): quit(1))
+	create_timer(125).timeout.connect(func(): quit(1))
 	scene = load("res://scenes/rooms/room_04.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
@@ -34,6 +47,14 @@ func run():
 	wheel = scene.get_node("Modal/Wheel")
 	print(OS.get_user_data_dir())
 	await capture("idle")
+	var hover = scene.get_node("Target")
+	var motion = InputEventMouseMotion.new()
+	motion.position = Vector2(700, 548)
+	room.gui_input.emit(motion)
+	assert(hover.visible and hover.text in ["Brique descellée", "Loose brick"])
+	motion.position = Vector2(780, 548)
+	room.gui_input.emit(motion)
+	assert(not hover.visible)
 	click(Vector2(700, 548), true)
 	assert(wheel.has_node("Push") and not wheel.has_node("Chest"))
 	wheel.get_node("Options").pressed.emit()
@@ -71,7 +92,7 @@ func run():
 	var list = scene.get_node("Modal/TestList")
 	await capture("chest")
 	var items = list.find_children("*", "Button", true, false).filter(func(b): return b.icon != null)
-	assert(items.size() == 21)
+	assert(items.size() == 22)
 	var item_ids = items.map(func(b): return str(b.name))
 	for button in items:
 		assert(not button.text.is_empty(), button.name)
@@ -97,8 +118,40 @@ func run():
 	await process_frame
 	assert(scene.has_node("Lounge/Party/dave"))
 	room = scene.get_node("Lounge")
-	click(Vector2(280, 640))
+	click(Vector2(1470, 430))
+	await create_timer(5).timeout
+	room = scene.get_node("Library")
+	assert(room.visible)
+	click(Vector2(495, 480), true)
+	await process_frame
+	wheel.get_node("Push").pressed.emit()
 	await create_timer(4).timeout
+	await capture("library")
+	click(Vector2(495, 520))
+	await create_timer(3).timeout
+	click(Vector2(105, 425))
+	await create_timer(5).timeout
+	room = scene.get_node("Lounge")
+	assert(room.visible)
+	await capture("closed")
+	var actor = room.get_node("Party/dave")
+	var feet = Vector2(355, 730)
+	assert(actor.position.distance_to(feet) > 800)
+	click(Vector2(260, 530))
+	var approach = create_timer(10)
+	while actor.position.distance_to(feet) > 2 and approach.time_left > 0:
+		await process_frame
+	assert(actor.position.distance_to(feet) < 2)
+	var arm = actor.get_child(0).get_node("Skeleton/Hip/Chest/ArmR/ForearmR")
+	var start = arm.global_position
+	await create_timer(0.4).timeout
+	assert(arm.global_position.distance_to(start) > 5)
+	await capture("reach")
+	await create_timer(0.6).timeout
+	await capture("tray")
+	click(Vector2(260, 530), true)
+	assert(wheel.has_node("Insert"))
+	scene.get_node("Modal").hide()
 	click(Vector2(800, 850), true)
 	wheel.get_node("Inventory").pressed.emit()
 	var slot = scene.get_node("Modal/Bag/Slots/Slot0")
@@ -108,11 +161,44 @@ func run():
 	event.pressed = true
 	slot.gui_input.emit(event)
 	click(Vector2(260, 530))
+	await check_insertion()
 	click(Vector2(260, 530), true)
-	assert(wheel.has_node("ChangeTrack"))
+	assert(not wheel.has_node("ChangeTrack") and wheel.has_node("Take"))
 	wheel.get_node("TurnOn").pressed.emit()
+	await create_timer(1).timeout
+	await create_timer(7).timeout
+	for point in [Vector2(450, 335), Vector2(1035, 335), Vector2(765, 270)]:
+		motion.position = point
+		room.gui_input.emit(motion)
+		assert(hover.visible, "Missing intact lounge prop at " + str(point))
+	assert(not scene.get_node("CassetteOther").playing and not scene.get_node("CassetteCall").playing)
+	click(Vector2(260, 530), true)
+	assert(not wheel.has_node("ChangeTrack") and not wheel.has_node("Take"))
+	scene.get_node("Modal").hide()
+	click(Vector2(800, 850), true)
+	wheel.get_node("Chest").pressed.emit()
+	scene.get_node("Modal/TestList").find_child("recordedTape", true, false).pressed.emit()
+	await process_frame
+	scene.get_node("Modal").hide()
+	click(Vector2(260, 530))
+	await create_timer(1).timeout
+	click(Vector2(260, 530))
+	await check_insertion()
+	click(Vector2(260, 530), true)
+	wheel.get_node("TurnOn").pressed.emit()
+	await create_timer(1).timeout
+	assert(scene.get_node("CassetteCall").playing and not scene.get_node("CassetteOther").playing)
 	await create_timer(7).timeout
 	await capture("lounge")
+	click(Vector2(260, 530))
+	await create_timer(1).timeout
+	click(Vector2(260, 530), true)
+	wheel.get_node("Take").pressed.emit()
+	await create_timer(1).timeout
+	click(Vector2(260, 530), true)
+	assert(wheel.has_node("Insert"))
+	wheel.get_node("Insert").pressed.emit()
+	await check_insertion()
 	click(Vector2(755, 625), true)
 	assert(wheel.has_node("Take"))
 	scene.get_node("Modal").hide()
@@ -168,7 +254,19 @@ func check_cooperation():
 	click(Vector2(1420, 410))
 	await create_timer(0.5).timeout
 	assert(room.visible and room.get_node("Party/dave").position.x > 150)
-	await create_timer(8).timeout
+	var climber = room.get_node("Party/dave")
+	while climber.position.y >= 535:
+		await process_frame
+	var start_scale = climber.scale.x
+	await capture("stairs_bottom")
+	await create_timer(2.4).timeout
+	assert(room.visible and climber.position.y > 270 and climber.position.y < 380)
+	assert(climber.scale.x < start_scale)
+	await capture("stairs_middle")
+	await create_timer(1.7).timeout
+	assert(room.visible and climber.position.y < 250)
+	await capture("stairs_top")
+	await create_timer(1.5).timeout
 	room = scene.get_node("Hall")
 	assert(room.visible and room.get_node("Party/dave").position.distance_to(Vector2(1192, 699)) < 2)
 	await capture("stairs")

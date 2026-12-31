@@ -180,7 +180,9 @@ flowchart LR
 
 **Interactions** — Ouvrir la radio donne accès au tube que Bernard peut extraire pour 21. Le canapé résiste. La clé en hauteur est inaccessible. Prévoir lecture de cassette, fenêtres brisées, lustre tombé et clé rouillée récupérable selon le son joué. Arrêter avant de reprendre la cassette.
 
-**Jeu actuel** — Le salon 03 est jouable via F6 ou depuis le hall. Le lecteur accepte les pistes 25 et 44 : seule la piste 25 déclenche les fenêtres, le lustre et la clé rouillée. La clé va une seule fois dans le sac du jeune actif. Parcours FR/EN et contrôles à exécuter dans [tests/Opening.md](../tests/Opening.md#salon-cachot-et-sous-sol-03-04-08).
+**Adaptation du 31 décembre 2026** — Le tiroir à ouvrir est un ajout. Dans les scripts d’origine, le lecteur 207 accepte directement la cassette 156 et le script 104 lit son unique enregistrement. Les illustrations originales `game/assets/ui/cassette.png` et `cassette_deck.png` ont été générées avec ImageGen sous GPT-6, puis importées à 256 px maximum. La même cassette apparaît derrière le panneau de la bibliothèque, dans le sac et sous la radio.
+
+**Jeu actuel** — La cassette de la bibliothèque est vierge. Le coffre de débogage propose aussi le chant nuptial. Lui seul brise les vitres puis le lustre. La clé suspendue à son bras droit tombe au sol et devient accessible.
 
 | Objet C | Verbes locaux | Lecture ou identification en C |
 |---|---|---|
@@ -252,9 +254,9 @@ flowchart LR
 
 [Image](../game/assets/rooms/room_05.png) · [Entrée C](../Resources/Scripts/C/RoomScripts.c#L108) · [Variante Txt 5](../Resources/Scripts/Txt/room5.txt) · [Index](#index-des-40-fonds)
 
-**Image** — L’escalier semble praticable alors qu’il est condamné. Ajouter l’avis hors service. Conserver un léger décalage sur un panneau bas, sans montrer la cassette. La plante a un nom, Chuck.
+**Image** — L’escalier semble praticable alors qu’il est condamné. Ajouter l’avis hors service. Fermé, le panneau coulissant se confond avec les autres boiseries. La plante a un nom, Chuck.
 
-**Interactions** — Ouvrir, pousser ou tirer le panneau révèle la cassette. Les deux lampes ont des commandes distinctes. Le téléphone cassé demande outils et compétence en électronique. La conversation s’interrompt si le personnage s’éloigne. L’escalier reste inutilisable.
+**Interactions** — Dans cette adaptation, seule l’action Pousser est disponible quand le panneau est fermé. Elle révèle la cassette. Panneau ouvert, seule l’action Tirer permet de le refermer. Les deux lampes ont des commandes distinctes. Le téléphone cassé demande outils et compétence en électronique. La conversation s’interrompt si le personnage s’éloigne. L’escalier reste inutilisable.
 
 | Objet C | Verbes locaux | Lecture ou identification en C |
 |---|---|---|

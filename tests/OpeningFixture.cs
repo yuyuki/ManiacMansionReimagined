@@ -71,17 +71,25 @@ public partial class Opening
 
     private string CheckPrisonRules()
     {
-        var wrongTrack = new LoungeState();
-        if (!wrongTrack.TakeTape(0) || !wrongTrack.InsertTape(0) || !wrongTrack.SelectTrack(0, 44)
-            || !wrongTrack.TurnOn() || wrongTrack.PlayingCall)
-            return "wrong track setup";
-        wrongTrack.Advance(10);
-        if (wrongTrack.LeftWindowBroken || wrongTrack.RightWindowBroken || wrongTrack.ChandelierBroken || wrongTrack.KeyTaken)
-            return "wrong track effects";
-        if (!wrongTrack.TurnOff() || !wrongTrack.HasItem(0, LoungeState.Cassette)) return "cassette returned";
+        var wrongTrack = new LoungeState { PanelOpen = true };
+        wrongTrack.Restore(wrongTrack.Snapshot() with { TapeTrack = 25 });
+        if (!wrongTrack.TakeTape(0) || wrongTrack.InsertTape(0) || !wrongTrack.OpenDrawer()
+            || !wrongTrack.InsertTape(0) || wrongTrack.TapeTrack != 0 || !wrongTrack.TurnOn()
+            || wrongTrack.Advance(10) || wrongTrack.PlayingCall || !wrongTrack.TurnOff()) return "blank cassette";
+        wrongTrack.Restore(wrongTrack.Snapshot() with { TapeTrack = 44 });
+        if (!wrongTrack.TurnOn() || wrongTrack.PlayingCall || wrongTrack.Advance(10)
+            || wrongTrack.LeftWindowBroken || wrongTrack.RightWindowBroken || wrongTrack.ChandelierBroken
+            || wrongTrack.RemoveTape(1)) return "wrong recording";
+        if (!wrongTrack.TurnOff() || !wrongTrack.TapeInserted || wrongTrack.HasItem(0, LoungeState.Cassette)
+            || !wrongTrack.RemoveTape(1) || !wrongTrack.HasItem(1, LoungeState.Cassette)) return "manual eject";
 
         var lounge = new LoungeState();
-        if (!lounge.TakeTape(0) || lounge.TakeTape(1) || !lounge.InsertTape(0) || !lounge.TurnOn()) return "tape ownership";
+        if (lounge.TakeTape(0)) return "hidden cassette";
+        lounge.PanelOpen = true;
+        if (!lounge.TakeTape(0) || lounge.TakeTape(1) || !lounge.OpenDrawer() || !lounge.InsertTape(0)) return "tape ownership";
+        lounge.Restore(lounge.Snapshot() with { TapeTrack = 25 });
+        if (!lounge.TurnOn() || lounge.Advance(3.9) || !lounge.TurnOff() || lounge.Advance(10)
+            || lounge.LeftWindowBroken || lounge.TakeKey(0) || !lounge.TurnOn()) return "interrupted playback";
         if (lounge.Advance(3.9) || lounge.LeftWindowBroken) return "early window";
         if (!lounge.Advance(.1) || !lounge.LeftWindowBroken || lounge.RightWindowBroken) return "first window";
         if (!lounge.Advance(1) || !lounge.RightWindowBroken || lounge.ChandelierBroken) return "second window";

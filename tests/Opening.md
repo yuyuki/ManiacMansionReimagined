@@ -1,12 +1,12 @@
 # Ouverture jouable
 
-F5 lance `game/scenes/opening.tscn`. F6 : 01, 03, 04, 07, 08, 10 et 44 jouables ; les 33 autres pièces sont des aperçus avec déplacement.
+F5 lance `game/scenes/opening.tscn`. F6 lance les pièces jouables 01, 03, 04, 05, 07, 08, 10 et 44. Les 32 autres pièces sont des aperçus avec déplacement.
 
 ### Mode test (Debug uniquement)
 
 Options → Mode test, désactivé au démarrage. Clic droit en jeu :
 
-- **Coffre** : attribuer un des 21 objets au personnage actif. L’objet quitte son emplacement ou son ancien porteur. Les modifications de partie sont sauvegardables, contrairement à l’option.
+- **Coffre** : 22 choix pour 21 objets, dont la cassette vierge ou nuptiale. L’objet quitte son emplacement ou son ancien porteur. Les modifications de partie sont sauvegardables, contrairement à l’option.
 - **Téléportation** : destinations jouables en turquoise. En gris, aperçu F6 avec Bernard ; **Retour** retrouve la liste et la partie.
 
 Après compilation Debug, depuis la racine :
@@ -89,9 +89,9 @@ Attendus du scénario : `OK lounge, cassette timing, key ownership, prison door,
 
 | État | Action | Résultat attendu |
 |---|---|---|
-| 03 · Cassette | Prendre la cassette, l’insérer, lancer la piste 44, attendre 6 s | Aucune fenêtre cassée, aucun lustre tombé, aucune clé. Arrêter, sélectionner la piste 25, relancer. |
+| 05 → 03 · Cassette | Prendre la cassette derrière le panneau, ouvrir le tiroir, insérer et allumer. Puis tester Coffre → Cassette nuptiale et réinsérer. | Silence avec la cassette vierge. Aucun changement de piste possible. Clé visible sur le lustre, inaccessible avant la chute. |
 | 03 · Script 15 | Attendre 4, puis 1, puis 1 s | Fenêtre gauche, fenêtre droite, puis lustre cassé et clé visibles dans cet ordre. Prendre la clé deux fois ne crée qu’un exemplaire dans le sac actif. |
-| 03 · Arrêt | Relancer la piste 25 puis l’arrêter avant le premier effet | Son coupé, cassette rendue au propriétaire, aucun effet futur; les effets déjà produits restent acquis. |
+| 03 · Arrêt | Relancer la piste 25 puis l’arrêter avant le premier effet | Son coupé, cassette dans le lecteur, aucun effet futur. Les effets déjà produits restent acquis. |
 | 04 · Capture | Faire capturer plusieurs jeunes par Ed et Edna, changer de personnage | Chaque captif reste dans un emplacement de cachot distinct; les autres personnages gardent pièce et position. |
 | 04 · Porte 126 | Ouvrir verrouillé; utiliser la clé rouillée; entrer, revenir, fermer | L’ouverture sans clé échoue sans mutation; la clé n’est pas consommée; la porte 04/08 garde un seul état. |
 | 04 · Brique 446 | Pousser quand la porte est fermée, puis attendre 3 s | Passage temporaire, puis fermeture. La brique ne duplique pas la clé et ne verrouille pas le blindage. |

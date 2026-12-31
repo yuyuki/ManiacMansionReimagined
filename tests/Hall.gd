@@ -39,6 +39,51 @@ func action(room, point, verb):
 	sector.pressed.emit()
 	await create_timer(16).timeout
 
+func check_door(room, door, opened):
+	click(room, door, true)
+	await process_frame
+	var wheel = current_scene.get_node("Modal/Wheel")
+	assert(wheel.has_node("Open") != opened)
+	assert(wheel.has_node("Enter") == opened and wheel.has_node("Close") == opened)
+	assert(wheel.has_node("Inspect"))
+	wheel.get_node("Inspect").pressed.emit()
+	await process_frame
+	var speech = current_scene.get_node("Speech")
+	assert(speech.visible and not speech.text.is_empty() and not speech.text.contains("opening."))
+	await create_timer(5).timeout
+
+func enter_lounge(room, door, threshold):
+	await check_door(room, door, true)
+	await action(room, door, "Close")
+	await check_door(room, door, false)
+	await action(room, door, "Open")
+	await check_door(room, door, true)
+	await action(room, door, "Close")
+	var actor = current_scene.get_node(room + "/Party/dave")
+	click(room, door)
+	var crossed = false
+	var deadline = create_timer(5)
+	while current_scene.get_node(room).visible and deadline.time_left > 0:
+		crossed = crossed or actor.position.distance_to(threshold) < 18
+		await process_frame
+	assert(crossed and current_scene.get_node("Lounge").visible)
+	await create_timer(2).timeout
+
+func exit_lounge(door, threshold, destination):
+	var actor = current_scene.get_node("Lounge/Party/dave")
+	click("Lounge", door, true)
+	await process_frame
+	var wheel = current_scene.get_node("Modal/Wheel")
+	assert(wheel.has_node("Open") and not wheel.has_node("Enter"))
+	current_scene.get_node("Modal").hide()
+	click("Lounge", door)
+	var deadline = create_timer(20)
+	var crossed = false
+	while current_scene.get_node("Lounge").visible and deadline.time_left > 0:
+		crossed = crossed or actor.position.distance_to(threshold) < 18
+		await process_frame
+	assert(crossed and current_scene.get_node(destination).visible, destination)
+
 func intercept(args):
 	change_scene_to_file("res://scenes/rooms/room_10.tscn")
 	await scene_changed
@@ -109,23 +154,73 @@ func run():
 		push_error("Use an isolated APPDATA directory named hall-test-<id>")
 		quit(1)
 		return
-	if "--lounge" in OS.get_cmdline_user_args():
-		change_scene_to_file("res://scenes/rooms/room_10.tscn")
+	if "--panel" in OS.get_cmdline_user_args():
+		change_scene_to_file("res://scenes/rooms/room_05.tscn")
 		await scene_changed
 		await process_frame
-		await action("Hall", Vector2(1461, 434), "Open")
-		await action("Hall", Vector2(1461, 434), "Enter")
-		assert(current_scene.get_node("Lounge/Party/dave").position.distance_to(Vector2(130, 780)) < 2)
-		click("Lounge", Vector2(1470, 430), true)
+		var opened := false
+		var motion := InputEventMouseMotion.new()
+		motion.position = current_scene.get_node("Library").get_global_transform_with_canvas() * Vector2(495, 480)
+		root.push_input(motion, true)
 		await process_frame
-		assert(not current_scene.get_node("Modal/Wheel").has_node("Enter"))
+		var hover = current_scene.get_node("Target")
+		assert(hover.visible and hover.text in ["Panneau", "Panel"])
+		click("Library", Vector2(495, 480))
+		await create_timer(5).timeout
+		assert(current_scene.get_node("Library/Party/dave").position.distance_to(Vector2(570, 690)) < 2)
+		for verb in ["Push", "Pull", "Push"]:
+			click("Library", Vector2(495, 520), true)
+			await process_frame
+			var wheel = current_scene.get_node("Modal/Wheel")
+			assert(wheel.has_node("Take") == opened)
+			current_scene.get_node("Modal").hide()
+			click("Library", Vector2(495, 480), true)
+			await process_frame
+			assert(wheel.has_node("Push") != opened and wheel.has_node("Pull") == opened)
+			assert(not wheel.has_node("Open") and not wheel.has_node("Close") and not wheel.has_node("Inspect"))
+			wheel.get_node(verb).pressed.emit()
+			await create_timer(5).timeout
+			opened = not opened
+		await action("Library", Vector2(495, 520), "Take")
+		click("Library", Vector2(495, 520), true)
+		await process_frame
+		assert(current_scene.get_node("Modal/Wheel").has_node("Pull"))
 		current_scene.get_node("Modal").hide()
-		await action("Lounge", Vector2(65, 430), "Enter")
-		assert(current_scene.get_node("Hall/Party/dave").position.distance_to(Vector2(1370, 735)) < 2)
+		click("Library", Vector2(495, 480))
+		await create_timer(2).timeout
+		click("Library", Vector2(495, 480), true)
+		await process_frame
+		assert(current_scene.get_node("Modal/Wheel").has_node("Pull"))
 		current_scene.queue_free()
 		await process_frame
 		OS.delay_msec(150)
-		print("OK hall - lounge - hall")
+		print("OK library panel and cassette")
+		quit()
+		return
+	if "--lounge" in OS.get_cmdline_user_args():
+		change_scene_to_file("res://scenes/rooms/room_03.tscn")
+		await scene_changed
+		await process_frame
+		await exit_lounge(Vector2(1470, 430), Vector2(1458, 628), "Library")
+		await enter_lounge("Library", Vector2(105, 425), Vector2(105, 605))
+		await exit_lounge(Vector2(65, 430), Vector2(80, 628), "Hall")
+		await create_timer(2).timeout
+		assert(current_scene.get_node("Hall/Party/dave").position.distance_to(Vector2(1370, 735)) < 2)
+		await enter_lounge("Hall", Vector2(1461, 434), Vector2(1460, 688))
+		await check_door("Lounge", Vector2(65, 430), true)
+		await action("Lounge", Vector2(65, 430), "Close")
+		await check_door("Lounge", Vector2(65, 430), false)
+		assert(current_scene.get_node("Lounge/Party/dave").position.distance_to(Vector2(165, 645)) < 2)
+		await action("Lounge", Vector2(65, 430), "Open")
+		await action("Lounge", Vector2(65, 430), "Enter")
+		await action("Hall", Vector2(1461, 434), "Enter")
+		await action("Lounge", Vector2(1470, 430), "Enter")
+		await action("Library", Vector2(105, 425), "Enter")
+		assert(current_scene.has_node("Lounge/Party/dave"))
+		current_scene.queue_free()
+		await process_frame
+		OS.delay_msec(150)
+		print("OK lounge - library - lounge - hall - lounge")
 		quit()
 		return
 	if "--intercept" in OS.get_cmdline_user_args():
