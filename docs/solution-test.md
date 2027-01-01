@@ -23,7 +23,7 @@ Références détaillées : [interactions extérieures](interactions.md#exterieu
 
 1. Avec chaque jeune, lire le panneau ; le menu ne propose que Lire et Inventaire.
 2. Ouvrir puis fermer l’inventaire individuel. Changer de jeune : les sacs restent séparés.
-3. Franchir la sortie vers le jardin, puis revenir à la clôture.
+3. Cliquer au bord gauche de la route sous le panneau. Le jeune arrive à droite du jardin. Marcher vers la gauche pour découvrir le perron. Revenir par la clôture à droite.
 4. Lire le panneau à nouveau et examiner les cibles visibles.
 
 **Réussite :** déplacement du seul personnage actif, avertissement localisé, retour au bon lieu et aucune mutation de l’inventaire lors d’une lecture.
@@ -52,7 +52,7 @@ Références détaillées : [interactions extérieures](interactions.md#exterieu
 #### Ed croise un jeune dans le hall
 
 1. Lancer [room_10.tscn](../game/scenes/rooms/room_10.tscn) avec **F6**. Laisser Dave dans le hall, éventuellement en train de maintenir la gargouille.
-2. Sélectionner Razor (**2**), franchir le portail et sonner. Rester au jardin. Quand Ed atteint le hall, la caméra revient sur Dave. Ed le capture et interrompt son trajet. Dave se retrouve au cachot, la gargouille est relâchée et Razor reste au jardin.
+2. Sélectionner Razor (**2**), quitter la route par la gauche et sonner. Rester au jardin. Quand Ed atteint le hall, la caméra revient sur Dave. Ed le capture et interrompt son trajet. Dave se retrouve au cachot, la gargouille est relâchée et Razor reste au jardin.
 3. Reprendre Razor et sonner à nouveau. Si le hall est vide, Ed atteint la porte.
 4. Recommencer en sélectionnant Dave (**1**) après la scène de la chambre et avant qu’Ed arrive dans le hall. Cliquer sur la porte d’entrée ouverte pendant la descente pour fuir. La capture hors écran, elle, est automatique.
 

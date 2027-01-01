@@ -21,6 +21,12 @@ public partial class RoomView : TextureRect
 	public RoomCoordinateMapper Projection()
 	{
 		var room = Texture.GetSize();
+		if (StretchMode == StretchModeEnum.KeepAspectCovered)
+		{
+			float scale = Mathf.Max(Size.X / room.X, Size.Y / room.Y);
+			var offset = (Size - room * scale) / 2;
+			return new(offset.X, offset.Y, scale, room.X, room.Y);
+		}
 		return RoomCoordinateMapper.Fit(Size.X, Size.Y, room.X, room.Y);
 	}
 

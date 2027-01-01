@@ -4,6 +4,8 @@
 
 [ext_resource type="Script" path="res://scripts/Opening.cs" id="1"]
 [ext_resource type="Texture2D" path="res://assets/rooms/room_01.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/rooms/details/yard_panorama.png" id="panorama"]
+[ext_resource type="Texture2D" path="res://assets/rooms/room_44.png" id="road"]
 [ext_resource type="Script" path="res://scripts/Rooms/RoomView.cs" id="3"]
 [ext_resource type="AudioStream" path="res://assets/Intro/exterior.ogg" id="4"]
 [ext_resource type="AudioStream" path="res://assets/Intro/selection.wav" id="5"]
@@ -20,6 +22,62 @@
 [ext_resource type="Texture2D" path="res://assets/rooms/room_08.png" id="14"]
 
 [ext_resource type="Texture2D" path="res://assets/rooms/room_05.png" id="library"]
+
+[sub_resource type="Shader" id="Shader_iron"]
+code = "shader_type canvas_item;
+uniform vec4 bounds;
+uniform float exposure = 1.0;
+uniform sampler2D panorama : source_color, filter_linear, repeat_disable;
+uniform bool use_panorama = false;
+varying vec4 tint;
+
+void vertex() {
+    tint = COLOR;
+}
+
+// Align the painted lintel, threshold, vent and foot of the stairs with
+// the original 1672 x 941 artwork used for all hit tests and moving parts.
+vec2 panorama_uv(vec2 uv) {
+    vec2 p = uv * vec2(1672.0, 941.0);
+    float y = p.y;
+    float row = y < 441.0 ? (y - 383.0) * 85.0 / 58.0
+              : y < 608.0 ? 85.0 + (y - 441.0) * 216.0 / 167.0
+              : y < 710.0 ? 301.0 + (y - 608.0) * 139.0 / 102.0
+              : 440.0 + (y - 710.0) * 284.0 / 231.0;
+    // The mailbox and parcel sit slightly higher than the porch in this drawing.
+    float mail = y < 647.0 ? 304.0 + (y - 614.0) * 46.0 / 33.0
+                           : 350.0 + (y - 647.0) * 105.0 / 78.0;
+    float weight = (1.0 - smoothstep(150.0, 255.0, p.x))
+                 * smoothstep(540.0, 600.0, y) * (1.0 - smoothstep(730.0, 810.0, y));
+    return vec2(uv.x, mix(row, mail, weight) / 724.0);
+}
+
+void fragment() {
+    if (use_panorama && textureSize(TEXTURE, 0) == ivec2(1672, 941)) {
+        COLOR = tint * texture(panorama, panorama_uv(UV));
+    }
+    vec3 c = COLOR.rgb;
+    if (all(greaterThan(UV, bounds.xy)) && all(lessThan(UV, bounds.zw))) {
+        float luma = dot(c, vec3(0.299, 0.587, 0.114));
+        float chroma = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+        float iron = (1.0 - smoothstep(0.17, 0.31, chroma)) * smoothstep(0.065, 0.15, luma);
+        vec3 metal = mix(vec3(0.075, 0.053, 0.095), vec3(0.98, 0.87, 0.77), pow(min(luma * exposure, 1.0), 1.35));
+        COLOR.rgb = mix(c, metal, iron);
+    }
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_road"]
+shader = SubResource("Shader_iron")
+shader_parameter/exposure = 0.78
+shader_parameter/bounds = Vector4(0, 0.27, 0.365, 0.75)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_yard"]
+resource_local_to_scene = true
+shader = SubResource("Shader_iron")
+shader_parameter/panorama = ExtResource("panorama")
+shader_parameter/use_panorama = true
+shader_parameter/bounds = Vector4(0.88, 0.575, 1, 0.77)
 
 [sub_resource type="Shader" id="Shader_door"]
 code = "shader_type canvas_item;
@@ -50,6 +108,7 @@ resource_local_to_scene = true
 shader = SubResource("Shader_door")
 
 [node name="Opening" type="Control"]
+clip_contents = true
 offset_right = 1900.0
 offset_bottom = 1024.0
 script = ExtResource("1")
@@ -145,6 +204,7 @@ WalkableFrom = 0.58
 [node name="Party" type="Node2D" parent="Basement"]
 
 [node name="Yard" type="TextureRect" parent="."]
+material = SubResource("ShaderMaterial_yard")
 offset_left = 40.0
 offset_right = 1860.0
 offset_bottom = 1024.0
@@ -163,12 +223,12 @@ visible = false
 offset_left = 40.0
 offset_right = 1860.0
 offset_bottom = 1024.0
-texture = ExtResource("2")
+material = SubResource("ShaderMaterial_road")
+texture = ExtResource("road")
 expand_mode = 1
-stretch_mode = 5
-self_modulate = Color(0.58, 0.63, 0.83, 1)
+stretch_mode = 6
 script = ExtResource("3")
-ActorScale = 0.64
+ActorScale = 0.72
 WalkRate = 1.1
 WalkableFrom = 0.771484375
 
