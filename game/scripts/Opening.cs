@@ -605,12 +605,12 @@ public partial class Opening : Control
 			_yard.Position = (Size - _yard.Size) / 2;
 			return;
 		}
-		_yard.Scale = Vector2.One * 2.35f;
-		var feet = _party[_active].Position * _yard.Scale;
-		// Keep a strip of lawn clickable even from the top of the steps.
-		float top = Mathf.Min(Size.Y * .88f - feet.Y, Size.Y - 855 * _yard.Scale.Y);
-		var offset = new Vector2(Size.X * .5f - feet.X, top);
-		_yard.Position = offset.Clamp(Size - _yard.Size * _yard.Scale, Vector2.Zero);
+		// Match the vertical bounds of panorama_uv in opening.tscn.
+		const float panoramaZoom = 941f / (941f - 383f);
+		_yard.Scale = Vector2.One * panoramaZoom;
+		float left = Size.X * .5f - _party[_active].Position.X * panoramaZoom;
+		float minLeft = Size.X - _yard.Size.X * panoramaZoom;
+		_yard.Position = new Vector2(Mathf.Clamp(left, minLeft, 0), Size.Y - _yard.Size.Y * panoramaZoom);
 	}
 
 	private void UpdateDepth()

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const PANORAMA_ZOOM = 941.0 / 558.0
+
 func _initialize():
 	run.call_deferred()
 
@@ -220,13 +222,13 @@ func run():
 	assert(yard.visible and not fence.visible and party.get_child_count() == 2)
 	assert(yard.get_node("Party/wendy") == last)
 	assert(last.position.is_equal_approx(Vector2(1590, 866)))
-	assert(is_equal_approx(yard.scale.x, 2.35))
+	assert(is_equal_approx(yard.scale.x, PANORAMA_ZOOM))
 	assert(is_equal_approx(yard.position.x + yard.size.x * yard.scale.x, scene.size.x))
 	assert(not fence.has_node("YardLayer"))
 	assert(yard.material.get_shader_parameter("panorama").get_size() == Vector2(2172, 724))
 	assert(yard.get_node("YardLayer").use_parent_material)
 	assert(yard.material.get_shader_parameter("use_panorama"))
-	for zoom in [1.0, 2.35]:
+	for zoom in [1.0, PANORAMA_ZOOM]:
 		var tap = InputEventScreenTouch.new()
 		tap.position = yard.get_global_transform_with_canvas() * last.position
 		tap.double_tap = true
@@ -240,7 +242,7 @@ func run():
 	click(yard, Vector2(1350, 866), MOUSE_BUTTON_WHEEL_DOWN)
 	assert(yard.scale == Vector2.ONE and yard.position == Vector2(40, 0))
 	click(yard, Vector2(1350, 866), MOUSE_BUTTON_WHEEL_UP)
-	assert(is_equal_approx(yard.scale.x, 2.35))
+	assert(is_equal_approx(yard.scale.x, PANORAMA_ZOOM))
 	if "--menu" in OS.get_cmdline_user_args():
 		await check_menu(scene, skip)
 		return
@@ -941,6 +943,8 @@ func check_yard(scene, yard):
 	var actor = yard.get_node("Party/wendy")
 	var layer = yard.get_node("YardLayer")
 	var wheel = scene.get_node("Modal/Wheel")
+	var fixed_y = yard.position.y
+	assert(is_equal_approx(fixed_y + yard.size.y * yard.scale.y, scene.size.y))
 	# Click the exposed left door leaf. Ed stands in front of the centre during his visit.
 	for step in [
 		[Vector2(1280, 690), "", Vector2(1280, 690)],
@@ -977,6 +981,7 @@ func check_yard(scene, yard):
 		var deadline = create_timer(20)
 		while deadline.time_left > 0:
 			await process_frame
+			assert(is_equal_approx(yard.position.y, fixed_y))
 			var feet = layer.transform.affine_inverse() * actor.position
 			if step[1] in ["Take", "Unlock", "Close"]:
 				assert(feet.y < 631)
