@@ -39,6 +39,103 @@ func action(room, point, verb):
 	sector.pressed.emit()
 	await create_timer(16).timeout
 
+func check_hidden_library_prop(point, action_name):
+	var library = current_scene.get_node("Library")
+	var hover = current_scene.get_node("Target")
+	var motion := InputEventMouseMotion.new()
+	motion.position = library.get_global_transform_with_canvas() * point
+	root.push_input(motion, true)
+	await process_frame
+	assert(not hover.visible, "Hidden hover at " + str(point))
+	click("Library", point, true)
+	await process_frame
+	var wheel = current_scene.get_node("Modal/Wheel")
+	assert(wheel.has_node("Inventory") and not wheel.has_node(action_name), str(point))
+	assert(not wheel.has_node("Inspect") and not wheel.has_node("Repair"))
+	current_scene.get_node("Modal").hide()
+
+func check_library():
+	change_scene_to_file("res://scenes/rooms/room_05.tscn")
+	await scene_changed
+	await process_frame
+	var library = current_scene.get_node("Library")
+	var wheel = current_scene.get_node("Modal/Wheel")
+	var notice := Vector2(822, 544)
+	var left := Vector2(255, 456)
+	var right := Vector2(1387, 450)
+	var phone := Vector2(1264, 515)
+	var lights = library.get_node("LibraryLayer/Lighting").material
+	var shade = library.get_node("LibraryLayer/Lighting")
+	assert(shade.z_index > 4 * 16 + 9)
+	for hud in ["Speech", "Target", "Modal"]:
+		assert(current_scene.get_node(hud).z_index > shade.z_index, hud)
+	assert(lights.get_shader_parameter("lamps") == Vector2.ZERO)
+	assert(not lights.get_shader_parameter("torch_on"))
+	for spot in [left, right]:
+		await check_hidden_library_prop(spot, "TurnOn")
+		click("Library", spot)
+		await create_timer(3).timeout
+		assert(lights.get_shader_parameter("lamps") == Vector2.ZERO)
+	await check_hidden_library_prop(notice, "Read")
+	await check_hidden_library_prop(phone, "Take")
+	click("Library", Vector2(105, 425), true)
+	await process_frame
+	assert(wheel.has_node("Open") or wheel.has_node("Enter"))
+	current_scene.get_node("Modal").hide()
+	assert(current_scene.has_method("LightLibraryTorch"), "Build with tests/Dialogue.targets")
+	assert(current_scene.call("LightLibraryTorch"))
+	await process_frame
+	await process_frame
+	assert(lights.get_shader_parameter("torch_on"))
+	assert(ResourceLoader.exists("res://assets/ui/repair.svg"))
+	click("Library", notice, true)
+	await process_frame
+	assert(wheel.has_node("Read") and wheel.has_node("Repair"))
+	assert(not wheel.has_node("Inspect") and not wheel.has_node("Use"))
+	assert(wheel.get_node("Read").tooltip_text in ["Lire", "Read"])
+	assert(wheel.get_node("Repair").tooltip_text in ["Réparer", "Repair"])
+	current_scene.get_node("Modal").hide()
+	for point in [Vector2(643, 478), phone]:
+		click("Library", point, true)
+		await process_frame
+		assert(wheel.has_node("Repair"))
+		if point == phone:
+			assert(wheel.has_node("Take") and wheel.has_node("Inspect") and not wheel.has_node("Use"))
+		current_scene.get_node("Modal").hide()
+	for step in [[left, "TurnOn", Vector2.RIGHT], [right, "TurnOn", Vector2.ONE],
+			[left, "TurnOff", Vector2.DOWN], [right, "TurnOff", Vector2.ZERO]]:
+		await action("Library", step[0], step[1])
+		assert(lights.get_shader_parameter("lamps") == step[2], str(step))
+		if step[2] == Vector2.RIGHT:
+			# The beam must update even though a lamp already provides light.
+			assert(lights.get_shader_parameter("torch_on"))
+			click("Library", right, true)
+			await process_frame
+			assert(wheel.has_node("TurnOn"))
+			current_scene.call("SwitchLibraryTorch", false)
+			await process_frame
+			await process_frame
+			assert(not lights.get_shader_parameter("torch_on"))
+			assert(not wheel.is_visible_in_tree())
+			await check_hidden_library_prop(right, "TurnOn")
+			await check_hidden_library_prop(phone, "Take")
+			current_scene.call("SwitchLibraryTorch", true)
+			await process_frame
+			await process_frame
+			assert(lights.get_shader_parameter("torch_on"))
+		elif step[2] == Vector2.ONE:
+			current_scene.call("DrainLibraryTorch")
+			await process_frame
+			await process_frame
+		elif step[2] == Vector2.DOWN:
+			await check_hidden_library_prop(left, "TurnOn")
+		assert(lights.get_shader_parameter("torch_on") == (step[2] == Vector2.RIGHT))
+	current_scene.queue_free()
+	await process_frame
+	OS.delay_msec(150)
+	print("OK library notice, repair and four lamp states")
+	quit()
+
 func check_door(room, door, opened):
 	click(room, door, true)
 	await process_frame
@@ -162,10 +259,16 @@ func run():
 		push_error("Use an isolated APPDATA directory named hall-test-<id>")
 		quit(1)
 		return
+	if "--library" in OS.get_cmdline_user_args():
+		await check_library()
+		return
 	if "--panel" in OS.get_cmdline_user_args():
 		change_scene_to_file("res://scenes/rooms/room_05.tscn")
 		await scene_changed
 		await process_frame
+		assert(current_scene.call("LightLibraryTorch"))
+		await process_frame
+		await action("Library", Vector2(255, 456), "TurnOn")
 		var opened := false
 		var motion := InputEventMouseMotion.new()
 		motion.position = current_scene.get_node("Library").get_global_transform_with_canvas() * Vector2(495, 480)

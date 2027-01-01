@@ -12,8 +12,8 @@ Dans Godot .NET 4.8, compiler le projet, ouvrir [scenes/rooms](../game/scenes/ro
   - **01 · Vue rapprochée** — [Panorama](../game/assets/rooms/details/yard_panorama.png) de 2 172 × 724 px, généré avec ImageGen le 1er janvier 2027 à partir de [la vue entière](../game/assets/rooms/room_01.png). Consigne résumée — redessiner en 3:1 les lignes 383 à 940, de la corniche du porche à la pelouse, en conservant la composition, le double battant, les accessoires et la clôture. Génération non déterministe, graine indisponible. Le zoom ×1,69 cadre toute la hauteur du panorama. La vue entière reste disponible pour la tour et la lune.
   - **Raccord** — Dans [opening.tscn](../game/scenes/opening.tscn), `panorama_uv` recale les hauteurs du linteau, du seuil, des marches et de la boîte sur les coordonnées historiques. Le calque interactif partage ce matériau pour réutiliser les détails du nouveau dessin. Après remplacement, contrôler les deux vues avec F6, le paillasson, le battant, le colis, la grille d’aération et le fanion.
 - [10 · Hall](../game/scenes/rooms/room_10.tscn) lance Dave près de la double porte ouverte. Les autres restent à la clôture. Clic gauche pour franchir une porte ouverte, clic droit ou appui long pour choisir une action. [Parcours et interactions](interactions.md#hall).
-- [03 · Salon](../game/scenes/rooms/room_03.tscn) lance Dave dans le salon. Le lecteur de cassettes, la piste 25 via le coffre de débogage, les effets temporisés et la clé rouillée sont disponibles.
-- [05 · Bibliothèque](../game/scenes/rooms/room_05.tscn) lance Dave près de la porte du salon. Le panneau mobile cache la cassette. Les autres énigmes de la pièce restent à réaliser.
+- [03 · Salon](../game/scenes/rooms/room_03.tscn) lance Dave dans le salon. Ouvrir le poste pour voir le tube, puis comparer Dave et Bernard au retrait. Sous la radio, contrôler le tiroir du lecteur et les effets de la piste 25 via le coffre de débogage.
+- [05 · Bibliothèque](../game/scenes/rooms/room_05.tscn) lance Dave dans le noir près de la porte du salon. Repérer le reflet de la poignée de sortie, puis [équiper la torche et chercher les deux interrupteurs](solution-test.md#6-salon-03-bibliothèque-05-cachot-04-et-sous-sol-08). Contrôler les halos séparés puis cumulés, la lecture de l’avis au centre, le panneau à gauche et le téléphone à droite.
 - [04 · Cachot](../game/scenes/rooms/room_04.tscn) lance Dave dans le cachot. Marche, inventaire, changement de jeune et interactions de porte sont disponibles. La porte 126 mène au [sous-sol 08](../game/scenes/rooms/room_08.tscn) quand elle est ouverte.
 - [07 · Cuisine](../game/scenes/rooms/room_07.tscn) lance Dave devant la porte et Edna au frigo. Les deux autres jeunes restent à la clôture. F6 fonctionne en français et en anglais. La porte du hall relie les deux pièces; la porte vers 37 n’offre pas encore de passage. Voir [cuisine et test](interactions.md#cuisine).
 - [08 · Sous-sol](../game/scenes/rooms/room_08.tscn) lance Dave dans le sous-sol. La porte vers 04 partage son état avec le cachot; l’escalier rejoint le hall.
@@ -21,7 +21,9 @@ Dans Godot .NET 4.8, compiler le projet, ouvrir [scenes/rooms](../game/scenes/ro
 
 ```mermaid
 flowchart TD
-    F05[F6 sur room_05] --> Lib[Bibliothèque 05]
+    F05[F6 sur room_05] --> Lib[Bibliothèque 05 dans le noir]
+    Lib -->|Torche au pointeur| S05[Deux interrupteurs indépendants]
+    S05 -->|Éclairage local| P05[Panneau, avis et téléphone]
     Lib <-->|Double porte| L
     F3[F6 sur room_03] --> L[Opening démarre au salon 03]
     F6[F6 sur room_07] --> K[Opening démarre en cuisine 07]
@@ -44,6 +46,12 @@ Après ajout d’un décor, créer la scène du même numéro et vérifier depui
 
 Le contrôle ouvre chaque scène, vérifie le lieu et le groupe à l’extérieur ou le décor et la marche ailleurs, puis revient à la sélection. Résultat attendu pour le plan actuel — `OK rooms: 40 + F5`.
 
+## Calques du salon et de la bibliothèque
+
+Les fonds 03 et 05 conservent leur cadrage de 1 536 × 1 024 px. [LoungeArt](../game/scripts/Rooms/LoungeArt.cs) dessine la grille ouverte, le tube et le témoin du poste. [LibraryArt](../game/scripts/Rooms/LibraryArt.cs) masque les ampoules éteintes et dessine les interrupteurs et le témoin de réparation. [LibraryLighting](../game/scripts/Rooms/LibraryLighting.cs) applique le noir et les halos sur le décor et les personnages, sous les paroles et la roue. Comparer les deux côtés avec une seule lampe fixe, puis les deux ensemble. Le salon doit retrouver sa luminosité dès le retour.
+
+Indy, GPT-6.3 Astra · [tube et outils](../game/assets/ui/lounge_items.svg) en deux cases de 128 px, [clé plate de Réparer](../game/assets/ui/repair.svg) en 64 × 64 px. Les SVG sont les sources vectorielles importées par Godot. Contrôler les contours et la lisibilité à taille réelle en FR/EN.
+
 ## Inventaire et raccords
 
 Les numéros suivent [RoomScripts.c](../Resources/Scripts/C/RoomScripts.c). Les lectures, actions et destinations proviennent de [ObjectScripts.c](../Resources/Scripts/C/ObjectScripts.c) et des [scripts globaux](../Resources/Scripts/C/Scripts.c). La colonne Txt indique la scène analogue dans les [variantes textuelles](../Resources/Scripts/Txt/), avec une numérotation propre. Les coordonnées sont données en pixels depuis le coin supérieur gauche du plan. Hauteur commune de 128 px.
@@ -53,8 +61,8 @@ Les objets visibles sont peints dans les fonds. Les changements indiqués consti
 | Décor | X, Y, largeur | Txt | Raccords, indices et changements d’état |
 |---|---|---|---|
 | [02 · Fond de piscine](../game/assets/rooms/room_02.png) | 2140, 828, 320 | 29 | Échelle vers 06. Clé lumineuse, radio et piles à détacher. Plaque d’avertissement du bouton rouge, fuite et barres de refroidissement. |
-| [03 · Salon](../game/assets/rooms/room_03.png) | 1002, 961, 640 | 4 | 10 à gauche, doubles portes vers 05. Prévoir meuble ouvert, lampe de radio, cassette, vitres et lustre brisés. Clés masquées. |
-| [05 · Bibliothèque](../game/assets/rooms/room_05.png) | 1648, 961, 640 | 5 | Retour 03. Escalier hors service, avis à superposer. Téléphone à réparer, lampes, plante et panneau mobile. Cassette cachée. |
+| [03 · Salon](../game/assets/rooms/room_03.png) | 1002, 961, 640 | 4 | 10 à gauche, doubles portes vers 05. Radio et tube, tiroir du lecteur, vitres, lustre et clé au sol après la chute. |
+| [05 · Bibliothèque](../game/assets/rooms/room_05.png) | 1648, 961, 640 | 5 | Retour 03. Avis sur l’escalier condamné, téléphone réparable, deux lampadaires, plante et panneau mobile cachant la cassette. |
 | [06 · Piscine](../game/assets/rooms/room_06.png) | 1933, 692, 560 | 28 | Porte grillagée vers 36, portillon vers 16, échelle vers 02. Eau, fauteuil et radio liés à la vidange. Garage détruit 52 hors carte. |
 | [08 · Sous-sol](../game/assets/rooms/room_08.png) | 1634, 1244, 656 | 31 | Escalier vers 10, porte vers 04. Coffret fermé, interrupteur, alimentation générale, clé, four et réacteur à gérer par état. |
 | [09 · Grenier du coffre](../game/assets/rooms/room_09.png) | 1418, 9, 320 | 18 | Trappe vers 19. Portrait mobile, coffre, monnaie et enveloppe masqués. Chiffres trop petits pour une lecture directe. |

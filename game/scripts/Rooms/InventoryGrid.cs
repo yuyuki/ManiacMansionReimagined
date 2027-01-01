@@ -15,6 +15,7 @@ internal sealed class InventoryGrid
 
     internal static Texture2D Icon(string item)
     {
+        if (item is "tube" or "tools") return LoungeArt.Icon(item);
         int column = item switch { "key" => 0, "parcel" => 1, "stamps" => 2, "letter" => 3, _ => -1 };
         return column >= 0 ? new AtlasTexture { Atlas = Sheet, Region = new Rect2(column * 128, 0, 128, 128) } : KitchenArt.Icon(item);
     }

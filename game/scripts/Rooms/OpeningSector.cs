@@ -8,6 +8,7 @@ internal partial class OpeningSector : BaseButton
 {
     internal static readonly Vector2 WheelSize = new(216, 216);
     private static readonly Texture2D Icons = GD.Load<Texture2D>("res://assets/ui/actions.svg");
+    private static readonly Texture2D Repair = GD.Load<Texture2D>("res://assets/ui/repair.svg");
     private static readonly Color Ivory = new("fff1d2");
     private static readonly Color Gold = new("ffb849");
     private readonly Vector2[] _outline = new Vector2[66];
@@ -104,6 +105,11 @@ internal partial class OpeningSector : BaseButton
             DrawArc(Vector2.Zero, 13, -.28f * Mathf.Pi, 1.28f * Mathf.Pi, 36, Ivory, 3, true);
             DrawLine(new(0, -17), new(0, 1), Gold, 4, true);
             if (_verb == "turnOff") DrawLine(new(-14, 15), new(14, -13), Gold, 3, true);
+            return;
+        }
+        if (_verb == "repair")
+        {
+            DrawTextureRect(Repair, new Rect2(-16, -16, 32, 32), false);
             return;
         }
         if (_verb is "use" or "insert")

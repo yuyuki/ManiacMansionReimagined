@@ -29,12 +29,22 @@ public partial class Opening
             "cassette" => ["take", "inspect"],
             "libraryDoor" or "returnDoor" => _hallState.Library ? ["enter", "close", "inspect"] : ["open", "inspect"],
             "panel" => [_loungeState.PanelOpen ? "pull" : "push"],
+            "radio" when _loungeState.RadioOpen => ["close", "turnOn", "use", "inspect"],
+            "radio" => ["open", _loungeState.RadioOn ? "turnOff" : "turnOn", "use", "inspect"],
+            "tube" => ["take", "inspect"],
+            "hangingKey" => ["take", "pull", "inspect"],
+            "couch" => ["inspect", "push", "pull"],
+            "lampLeft" => [_loungeState.LeftLampOn ? "turnOff" : "turnOn", "inspect"],
+            "lampRight" => [_loungeState.RightLampOn ? "turnOff" : "turnOn", "inspect"],
+            "notice" => _selectedItem == null ? ["read", "repair"] : ["repair", "read"],
+            "libraryStairs" => ["climb", "repair", "inspect"],
+            "phone" => ["take", "repair", "inspect"],
             "cassettePlayer" when _loungeState.PlayerOn => ["turnOff", "inspect"],
             "cassettePlayer" when _loungeState.TapeInserted => ["turnOn", "take", "inspect"],
-            "cassettePlayer" when !_loungeState.DrawerOpen => ["open", "inspect"],
+            "cassettePlayer" when !_loungeState.DrawerOpen => ["open", "turnOn", "inspect"],
             "cassettePlayer" => _loungeState.HasItem(_active, LoungeState.Cassette)
-                ? ["insert", "close", "inspect"] : ["close", "inspect"],
-            "leftWindow" or "rightWindow" or "chandelier" or "rustyKey" or "couch" or "painting" =>
+                ? ["insert", "close", "turnOn", "inspect"] : ["close", "turnOn", "inspect"],
+            "leftWindow" or "rightWindow" or "chandelier" or "rustyKey" or "painting" =>
                 id == "rustyKey" ? ["take", "inspect"] : ["inspect"],
             _ => ["inspect"]
         } : room == _dungeon ? id switch
@@ -59,15 +69,23 @@ public partial class Opening
             _ => ["inspect"]
         };
 
-        if (_selectedItem != null && ((id == "cassettePlayer" && _loungeState.DrawerOpen) || id is "entryDoor" or "topLock" or "bottomLock" or "innerDoor"))
-            choices = ["use", .. choices.Where(verb => verb is not ("use" or "insert"))];
+        if (_selectedItem != null && ((id == "cassettePlayer" && _loungeState.DrawerOpen)
+            || id is "radio" or "phone" or "libraryStairs" or "entryDoor" or "topLock" or "bottomLock" or "innerDoor"))
+            choices = ["use", .. choices.Where(verb => verb is not ("use" or "insert" or "repair"))];
         return choices;
     }
 
     private void RefreshLounge()
     {
         _loungeLayer?.Refresh(_loungeState);
-        _libraryLayer?.Refresh(_loungeState);
+        bool hadTorch = _libraryTorchOn;
+        _libraryTorchOn = LibraryTorchOn;
+        _libraryLayer?.Refresh(_loungeState, _libraryTorchOn);
+        if (_library?.Visible != true) return;
+        _hover?.Hide();
+        // A wheel opened before the batteries ran out must not act on a hidden prop.
+        if (hadTorch && !_libraryTorchOn && _wheel?.IsVisibleInTree() == true
+            && HitTest(_library, _wheelPoint, out _) == null) _modal.Hide();
     }
 
     private void RefreshPrison()
@@ -90,14 +108,23 @@ public partial class Opening
 
     private void AdvanceRoomPuzzle(double delta)
     {
+        double before = _loungeState.PlaybackSeconds;
+        bool left = _loungeState.LeftWindowBroken;
+        bool right = _loungeState.RightWindowBroken;
+        bool chandelier = _loungeState.ChandelierBroken;
         if (_loungeState.Advance(delta))
         {
+            if (_lounge.Visible)
+            {
+                if (!left && _loungeState.LeftWindowBroken) _glass.Play();
+                if (!right && _loungeState.RightWindowBroken) _glass.Play();
+                if (!chandelier && _loungeState.ChandelierBroken) _crash.Play();
+            }
+            if (before < 7 && _loungeState.PlaybackSeconds >= 7) ReactToChandelier();
             RefreshLounge();
             UpdateMansionMusic();
         }
         if (_prisonState.Advance(delta)) RefreshPrison();
-        if (!_loungeState.PlayingCall)
-            GetNode<AudioStreamPlayer>("CassetteCall").Stop();
     }
 
     private void WalkRoom(RoomView room, Vector2 feet, Action? arrived)
@@ -224,7 +251,7 @@ public partial class Opening
         _heldTape = null;
     }
 
-    private void ReachProp(YardDetails target, Func<bool> apply, Action refresh, Action<string> reply, string? success = null, bool holdTape = false)
+    private void ReachProp(YardDetails target, Func<bool> apply, Action refresh, Action<string> reply, string? success = null, bool holdTape = false, Func<string>? result = null)
     {
         var actor = _party[_active];
         WalkRoom(CurrentRoom, target.Feet, () =>
@@ -265,6 +292,7 @@ public partial class Opening
                 CancelRoomGesture();
                 _playing = false;
                 if (!changed) reply("noEffect");
+                else if (result != null) reply(result());
                 else if (success != null) reply(success);
             }));
         });
@@ -278,6 +306,8 @@ public partial class Opening
         string id = target.Id;
         void Reply(string key) => Say(actor, TextFor($"{prefix}.{key}"));
 
+        if ((room == _library || room == _lounge) && ChooseLocalProp(target, verb, Reply)) return;
+
         if (verb is "inspect" or "read")
         {
             FaceTarget(actor, target.Contact.X);
@@ -288,6 +318,11 @@ public partial class Opening
             else Reply(id switch
             {
                 "chandelier" when _loungeState.KeyTaken => "chandelierEmpty",
+                "radio" when _loungeState.RadioOpen => _loungeState.TubeInstalled ? "tubeVisible" : "radioEmpty",
+                "radio" => _loungeState.RadioOn ? "radioPlaying" : "radioLook",
+                "phone" => _loungeState.PhoneRepaired ? "phoneAlreadyFixed" : "phoneBroken",
+                "lampLeft" => _loungeState.LeftLampOn ? "lampOn" : "lampOff",
+                "lampRight" => _loungeState.RightLampOn ? "lampOn" : "lampOff",
                 "loungeDoor" => _hallState.Lounge ? "doorOpen" : "doorClosed",
                 "entryDoor" when room == _dungeon && _prisonState.EntryOpen => "doorOpen",
                 "entryDoor" when room == _basement && _prisonState.EntryOpen => "doorOpen",
@@ -390,8 +425,11 @@ public partial class Opening
             {
                 var controls = target with { Contact = new(303, 547) };
                 if (verb == "turnOn")
-                    ReachProp(controls, _loungeState.TurnOn, SyncPlayer, Reply,
+                {
+                    if (!_loungeState.TapeInserted) ReachProp(controls, () => true, RefreshLounge, Reply, "playerNeedsTape");
+                    else ReachProp(controls, _loungeState.TurnOn, SyncPlayer, Reply,
                         _loungeState.TapeTrack == 0 ? "blankTape" : "playerOn");
+                }
                 else
                     ReachProp(controls, _loungeState.TurnOff, SyncPlayer, Reply, "playerOff");
             }
