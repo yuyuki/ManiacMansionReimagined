@@ -31,6 +31,14 @@ aria2c.exe `
 
 ## Changelog
 
+### 0.6.0
+
+- Merge pull request \#53 from yuyuki\:salon_fix (895ced8)
+- Merge pull request \#52 from yuyuki\:salon (8c66700)
+- Merge pull request \#51 from yuyuki\:fix_kitchen_2 (932a357)
+- Merge pull request \#50 from yuyuki\:kitchen (311aff4)
+- Merge pull request \#49 from yuyuki\/ManiacMansionReimagined\:automation\/changelog\-0\.5\.0 (73e22eb)
+
 ### 0.5.0
 
 - Merge pull request \#48 from yuyuki\:jardin_inMansion (13f63bb)
