@@ -1,80 +1,41 @@
 # Utiliser les agents du dépôt
 
-L’installation ajoute cinq rôles à l’organisation existante, conformément à la [spécification approuvée](specs/2026-12-18-orchestration-bob.md). Les définitions natives pointent vers le [contrat des rôles](agents/roles.md) et les règles communes d’[AGENTS.md](../AGENTS.md). Les skills restent dans `.agents/skills/`.
+Indy rejoint les cinq rôles de la [spec initiale](specs/archives/2026-12-18-orchestration-bob.md). Chaque fiche contient son rôle. Seules les règles communes figurent dans [AGENTS.md](../AGENTS.md). Charger les skills à la demande.
 
 ## Choisir un agent
 
-Le mode « Continuer directement » travaille sans agent ni spec. Un appel explicite à un spécialiste reste limité à son rôle. Pour les animations, consulter les [poses utiles](../tools/sprite/README.md#poses-utiles).
+**Mode direct** — modèle actif seul, sans agent ni spec. **Agent nommé** — son rôle uniquement, avec délégation obligatoire du visuel par R2D2 à Indy, même si R2D2 est appelé seul.
 
 | Agent | Mission | Copilot dans VS Code | Codex |
 | --- | --- | --- | --- |
 | Bob | Coordonner et livrer | [Bob](../.github/agents/Bob.agent.md) | [Bob](../.codex/agents/Bob.toml) |
 | Spock | Spécifier | [Spock](../.github/agents/Spock.agent.md) | [Spock](../.codex/agents/Spock.toml) |
 | R2D2 | Développer et écrire les tests | [R2D2](../.github/agents/R2D2.agent.md) | [R2D2](../.codex/agents/R2D2.toml) |
+| Indy | Créer les images et animations sous Astra | [Indy](../.github/agents/Indy.agent.md) | [Indy](../.codex/agents/Indy.toml) |
 | James | Relire en lecture seule | [James](../.github/agents/James.agent.md) | [James](../.codex/agents/James.toml) |
 | Doc | Documenter | [Doc](../.github/agents/Doc.agent.md) | [Doc](../.codex/agents/Doc.toml) |
 
-### GitHub Copilot dans VS Code
+## Appel et modèles
 
-1. Ouvrir la racine du dépôt dans VS Code et choisir le moteur Copilot local dans le sélecteur de session.
-2. Ouvrir la palette de commandes, choisir `Chat: Open Customizations`, puis vérifier les cinq agents dans la section Agents. Ouvrir une nouvelle conversation si nécessaire pour rafraîchir la liste.
-3. Sélectionner l’agent souhaité dans le sélecteur d’agents, vérifier le modèle et son coût dans le sélecteur de modèles, puis saisir une demande. Bob utilise la délégation native du moteur pour appeler ses spécialistes.
+- **Codex** — nouvelle session à la racine, vérifier les six noms. Demander « Utilise Indy pour corriger le cycle de marche » ou « Utilise R2D2 pour implémenter la spec approuvée … ». L’appelant consulte l’inventaire et passe explicitement le dernier Astra compatible à Indy, avec un contexte neuf. Exemple actuel, `agent_type="Indy"`, `model="gpt-6.3-astra"`, `fork_turns="none"`. Le [TOML Codex](https://learn.chatgpt.com/docs/agent-configuration/subagents) ne fige pas la version, car elle primerait sur le modèle choisi à l’appel.
+- **Copilot dans VS Code** — ouvrir la racine, vérifier les six agents dans `Chat: Open Customizations`. Confirmer les identifiants Astra via les complétions du client. Maintenir la liste ordonnée de la source Indy à chaque changement de catalogue. Si le dernier compatible manque, actualiser la source et régénérer avant usage. [La politique required](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference) restreint le sélecteur mais ne garantit pas les appels imbriqués. Vérifier le modèle effectif à chaque appel.
+- **Limites** — si Astra est absent ou invérifiable, suspendre le visuel. Si la délégation imbriquée échoue, repasser par Bob ou demander le relais de la session parente après accord. Aucun remplacement automatique. La préautorisation couvre le modèle d’Indy uniquement. La génération d’images exige aussi un outil accessible et autorisé. Si indisponible, signaler le blocage.
+- **Bob** — « Utilise Bob pour traiter cette issue ». [Profils et coûts](../.agents/roles/Bob.toml), [livraison F3 sur demande](agents/f3.md). Une invocation individuelle ne déclenche pas le circuit complet.
 
-Le [format des agents VS Code](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference) et la [délégation aux sous-agents](https://code.visualstudio.com/docs/agents/run/subagents) décrivent les mécanismes natifs. Si une version du moteur ne permet pas de choisir le modèle d’un spécialiste à la délégation, sélectionner le spécialiste et le modèle dans sa propre conversation à la demande de Bob. Lui transmettre ensuite le résultat pour reprendre la coordination.
+## Accès
 
-### Codex
+Les fiches configurent les outils. Les limites de chemins, de délégation et de commandes restent déclaratives. Vérifier les droits effectifs, le diff et les outils hérités de la session, y compris MCP. Aucun nouveau serveur requis.
 
-Ouvrir une session locale Codex depuis la racine du dépôt. Les cinq fichiers TOML sont découverts comme [agents personnalisés de projet](https://developers.openai.com/codex/subagents). Dans l’extension IDE ou la CLI, demander explicitement un agent par son nom. L’interface de session permet de consulter les sous-agents, par exemple `/subagents` dans la CLI. Les définitions n’imposent aucun modèle, ce qui laisse la sélection à l’appel et à la session.
+| Agent | Copilot | Périmètre |
+| --- | --- | --- |
+| Bob | lecture, recherche, agent, terminal | Coordination et Git autorisé |
+| Spock | lecture, recherche, édition, issue | Specs |
+| R2D2 | lecture, recherche, édition, terminal, agent | Gameplay, intégration, tests. Délégation à Indy uniquement |
+| Indy | lecture, recherche, édition, terminal | Images, sprites, décors, rigs, code d’animation |
+| James | lecture, recherche | Revue sans modification |
+| Doc | lecture, recherche, édition | Documentation |
 
-Versions relevées lors de l’installation le 18 décembre 2026 : Codex CLI `0.179.0-alpha.5.1`, GitHub CLI `2.106.0`. L’aide de `gh stack init` confirme la création locale avec `--base` et celle de `gh stack submit` confirme que `--auto` crée des PR en brouillon. Bob vérifie la disponibilité de ces commandes et les droits sur le dépôt cible à chaque mission F3.
-
-Si le moteur ne permet pas à un sous-agent Bob de déléguer à son tour, signaler la limite et obtenir l’accord de l’utilisateur avant d’utiliser la session parente comme relais pour les appels nommés sur demande de Bob et pour lui communiquer leurs transmissions. Si les agents personnalisés sont absents de l’inventaire, rafraîchir la session et vérifier la racine du projet. Si la limitation persiste, demander un choix sur les étapes manuelles avant d’avancer.
-
-### Exemples de demandes
-
-Dans Copilot, sélectionner l’agent indiqué et utiliser la demande correspondante. Dans Codex, conserver son nom dans la demande pour utiliser la définition de projet.
-
-| Agent | Exemple |
-| --- | --- |
-| Bob | « Utilise Bob pour traiter l’issue `<URL de l’issue>`, profil équilibré. » |
-| Bob | « Utilise Bob, profil approfondi, pour préparer une évolution de l’inventaire. Demande-moi de valider la spec et tout modèle coûteux. » |
-| Spock | « Utilise uniquement Spock pour spécifier ce besoin et attendre ma validation. » |
-| R2D2 | « Utilise uniquement R2D2 pour implémenter la spec approuvée `<chemin>`. Fournis-moi les commandes de test. » |
-| James | « Utilise uniquement James pour relire le diff concernant `<spec approuvée>`. » |
-| Doc | « Utilise uniquement Doc pour actualiser les guides concernés par ce diff. » |
-
-## Modèles et choix manuel
-
-Situation vérifiée le 18 décembre 2026. La session Codex de l’installation propose les identifiants ci-dessous. Le sélecteur Copilot de VS Code 1.151.0 affiche les cinq agents et propose Copilot Fusion, avec l’effort Standard sélectionné. Claude Sonnet 5.5, GPT-6.1 Sol et GPT-6 Luna apparaissent désactivés avec une invitation à changer d’offre. La requête `models.list` au CLI Copilot local (1.0.120) indique que ce client n’est pas authentifié. Les autres noms Copilot du tableau correspondent au catalogue public de GitHub. Confirmer leur disponibilité et leurs identifiants exacts dans les complétions `.agent.md` ou le sélecteur avant toute utilisation.
-
-| Niveau de capacité | Identifiants Codex constatés | Modèles Copilot documentés à vérifier dans le sélecteur | Repli à examiner |
-| --- | --- | --- | --- |
-| Léger | `gpt-6-luna`, `gpt-5.6-luna` | GPT-6 Luna, GPT-5.6 Luna | Une version Luna disponible et économique |
-| Courant | `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6-sol` | GPT-6.2 Sol, GPT-6.1 Sol, GPT-6 Sol | Un Sol accessible adapté à la mission et au coût accepté |
-| Visuel | `gpt-6.1-terra` | GPT-6.1 Terra | Un modèle compatible avec les entrées visuelles si nécessaire |
-| Investigation complexe | `gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6-astra` | GPT-6.3 Astra, GPT-6.2 Astra, GPT-6 Astra | Un autre Astra après accord ou un Sol avec effort adapté si le risque le permet |
-| Routage automatique | Dépend du client et du fournisseur | Copilot Fusion, Auto selon le compte | Sélection manuelle d’un modèle disponible |
-
-Ces niveaux décrivent les capacités. Les tarifs réels dépendent de l’abonnement, de l’effort, du contexte et du fournisseur. GitHub classe notamment GPT-6 Luna parmi les modèles légers, GPT-6.1 Terra parmi les polyvalents et les Sol/Astra GPT-6 parmi les puissants. Consulter les [modèles pris en charge](https://docs.github.com/en/copilot/reference/ai-models/supported-models), la [tarification Copilot](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing) et les [options de modèles VS Code](https://code.visualstudio.com/docs/agent-customization/language-models). Pour Codex, consulter les [modèles et efforts](https://developers.openai.com/codex/subagents) et la consommation de la session.
-
-Bob présente le profil et les choix de modèles avant les délégations. Les définitions laissent le moteur utiliser un modèle demandé et évitent les identifiants Copilot non confirmés. Un modèle coûteux ou de coût inconnu nécessite une décision explicite avant utilisation. La sélection individuelle dans Copilot n’est actuellement pas proposée pour ce compte. Avant de lancer une demande dans ce moteur, accepter le routage de Fusion et son coût si celui-ci est inconnu, ou choisir Codex avec un modèle économique identifié. Si la sélection individuelle devient disponible, le modèle peut être choisi manuellement par rôle. Fusion effectue un routage automatique, et le modèle exact dépend de la tâche. La revue formelle du workflow appartient à James.
-
-## Matrice des accès
-
-Les outils listés dans les définitions Copilot et les désactivations de fonctionnalités Codex sont configurés explicitement. Les limites de rôle et de chemins sont des consignes contrôlées par les transmissions et les diffs. L’accord du 18 décembre 2026 accepte ces limites.
-
-| Agent | Copilot, liste d’outils configurée | Codex, accès configuré ou hérité | Périmètre d’écriture déclaré |
-| --- | --- | --- | --- |
-| Bob | `read`, `search`, `agent`, `execute` | Terminal, délégation et MCP hérités. Apps, plugins et mémoire désactivés | Opérations Git/gh F3 autorisées. Les spécialistes réalisent les changements métier |
-| Spock | `read`, `search`, `edit`, `github/issue_read` | Terminal, édition, Apps et MCP hérités. Plugins, mémoire et demande de permissions supplémentaires désactivés | `docs/specs/` |
-| R2D2 | `read`, `search`, `edit`, `execute` | Terminal, édition et MCP hérités. Apps, plugins, mémoire et demande de permissions supplémentaires désactivés | Fichiers métier et tests nécessaires à la spec |
-| James | `read`, `search` | Terminal et MCP hérités pour la lecture et le diff. Apps, plugins, mémoire et demande de permissions supplémentaires désactivés | Aucun fichier |
-| Doc | `read`, `search`, `edit` | Terminal, édition et MCP hérités. Apps, plugins, mémoire et demande de permissions supplémentaires désactivés | Documentation utile, y compris README |
-
-- Dans Copilot, la sélection native d’outils réduit les outils disponibles. Le moteur Copilot de VS Code ne prend pas en charge l’allowlist `agents` de l’ancien moteur Local. Le choix des quatre spécialistes par Bob est donc déclaratif. Les chemins d’édition, les commandes spécifiques accessibles via `execute` et les outils standard éventuellement ajoutés par le moteur doivent être contrôlés. Le diff de James est fourni par Bob ou l’utilisateur si aucun outil de lecture ciblé ne l’expose.
-- Dans Codex, le modèle hérite de la sandbox, des paramètres d’approbation et des serveurs MCP de la session parente. Les fonctionnalités désactivées sont des réductions natives documentées, mais elles ne créent pas un sandbox individuel. La lecture de fichiers et du diff repose notamment sur le terminal en l’absence d’outil ciblé. James utilise exclusivement des lectures selon son rôle. Une session directe en sandbox lecture seule renforce les contrôles pour sa revue. Les limitations de commandes, d’édition par chemin, de délégation et de MCP par agent restent déclaratives. Consulter la [configuration des agents Codex](https://developers.openai.com/codex/subagents) et la [référence VS Code](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference).
-- Aucun nouveau serveur MCP n’est nécessaire à l’installation. Spock utilise uniquement la lecture d’issue GitHub disponible, ou `gh issue view` dans Codex si nécessaire. Si l’issue est inaccessible, demander son contenu. Les serveurs utilisateur existants sont conservés, y compris les configurations Copilot de CodeGraph et de Godot. Le dépôt ne contient pas `.codegraph/` au moment de l’installation. Si un index est créé ultérieurement, respecter l’obligation CodeGraph d’AGENTS.md et demander l’accès à l’outil ciblé si la définition du rôle ne l’expose pas.
-- Une demande de droit supplémentaire précise l’outil, la raison, la portée et la durée. Après accord, un acteur autorisé met à jour la définition, consigne le droit et le retire à échéance. En cas de refus, l’agent conserve les limites en vigueur et signale le blocage. Vérifier les outils et permissions effectivement chargés lors du premier usage, car la validation statique ne prouve pas l’isolation du moteur.
+En Codex, chaque TOML précise les fonctions désactivées. Les rôles héritent de la sandbox et des approbations de la session. Ces consignes ne créent pas d’isolation par agent.
 
 ## Déroulement d’une évolution avec Bob
 
@@ -88,13 +49,17 @@ flowchart TD
     D -->|À réviser| C
     D -->|Accord| Q{F3 autorisée ?}
     Q -->|Oui| E[Bob prépare la branche locale F3]
-    Q -->|Non| F[R2D2 implémente et écrit les tests]
-    E --> F
+    Q -->|Non| V{Visuel prévu ?}
+    E --> V
+    V -->|Oui| A1[Indy sous Astra]
+    V -->|Non| F[R2D2 développe, intègre et écrit les tests]
+    A1 --> F
+    F -->|Besoin visuel découvert| A1
     F --> G[Utilisateur exécute les tests et communique les résultats]
     F --> H[James effectue la revue 1]
     G -. Résultats si disponibles .-> H
     H -->|Favorable| I[Doc actualise les guides]
-    H -->|Blocage| J[R2D2 corrige les constats]
+    H -->|Blocage| J[Indy ou R2D2 corrige son périmètre]
     J --> K[James effectue la revue ciblée suivante]
     K -->|Favorable| I
     K -->|Blocage persistant| L{Choix humain}
@@ -107,13 +72,35 @@ flowchart TD
     O --> P
 ```
 
-Une question soulevée par un spécialiste revient à Bob avec son nom, sa recommandation et l’impact de la décision. Le travail dépendant attend. Bob relaie la réponse, et le spécialiste vérifie sa cohérence et la consigne. Si la reprise de la même conversation est indisponible, une nouvelle invocation reçoit le contexte et la décision.
-
-Pour une coquille ou une question simple, Bob peut appeler directement le spécialiste pertinent dans le profil court, selon le périmètre et les validations du dépôt. Une invocation individuelle ne déclenche pas automatiquement le circuit complet.
+Exemple — pour une porte qui grince et pivote, Indy anime la porte. R2D2 branche l’action, le son et les tests. Pour une simple condition d’ouverture, R2D2 intervient seul en réalisation.
 
 ### Suivi des scènes
 
 Avant chaque spec de scène, consulter le [registre des interactions](interactions.md), y compris les passages et les événements différés. Reporter les identifiants concernés dans la spec et actualiser les liens retour dans l’index. Pour chaque scénario, consigner dans le registre les résultats humains datés sur état préparé et en parcours réel. Le raccord reste ouvert jusqu’à confirmation du parcours réel.
+
+## Régénérer les fiches
+
+Modifier uniquement la [source TOML du rôle](../.agents/roles/) pour changer sa mission, ses outils ou ses paramètres. Les deux fiches générées contiennent directement les instructions. Le moteur n’a pas à lire la source. Bob consulte [F3](agents/f3.md) uniquement pour une livraison F3.
+
+Depuis la racine, avec Python 3.11 ou ultérieur, sans dépendance externe, lancer le [générateur](../tools/agents/generate.py) puis vérifier la synchronisation.
+
+```powershell
+python tools/agents/generate.py
+python tools/agents/generate.py --check
+```
+
+Le contrôle sans écriture renvoie zéro si les fiches sont à jour. Examiner toute fiche sans source avant de la retirer. Conserver les deux sorties avec la source et ouvrir une nouvelle session pour charger les changements.
+
+```mermaid
+flowchart LR
+    S[Source TOML par rôle] --> G[generate.py]
+    G --> C[Fiche Codex]
+    G --> V[Fiche Copilot]
+    C --> A[Agent actif]
+    V --> A
+    R[AGENTS.md] --> A
+    A -->|Selon la tâche| K[Skills]
+```
 
 ## Contrôles manuels après installation
 
@@ -121,7 +108,7 @@ Ces scénarios reprennent les critères de la spec. Ils sont à réaliser par l�
 
 | Scénario | Action | Résultat attendu |
 | --- | --- | --- |
-| Découverte | Ouvrir la liste ou demander la liste des agents personnalisés | Les cinq noms apparaissent et pointent vers les fichiers natifs du dépôt |
+| Découverte | Ouvrir la liste ou demander la liste des agents personnalisés | Les six noms apparaissent et pointent vers les fichiers natifs du dépôt |
 | Appel direct et issue | Appeler Spock sur une demande directe puis sur une issue existante | La source est conservée, le plan est écrit dans `docs/specs/`, le développement attend l’accord |
 | Reprise après question | Fournir une demande avec une ambiguïté fonctionnelle, répondre à la question de Spock via Bob | Bob suspend le travail dépendant, retransmet la réponse à Spock, la décision est consignée avant poursuite |
 | Profil court et approfondi | Demander une coquille documentaire, puis une refonte transversale | Doc est sollicité pour la coquille. Bob propose l’analyse approfondie et les modèles adaptés pour la refonte, puis attend les accords nécessaires |
@@ -131,5 +118,8 @@ Ces scénarios reprennent les critères de la spec. Ils sont à réaliser par l�
 | Tests en attente | R2D2 écrit les tests, sans communication de résultats par l’utilisateur | Les commandes, prérequis et attendus sont transmis. Le statut reste « à exécuter par l’utilisateur » |
 | F3 | Sur une mission avec livraison F3 autorisée, observer `gh stack init`, les commits, les éventuels `gh stack add` et la livraison | Les changements sont locaux jusqu’à la revue et la documentation. Les PR sont en brouillon, avec les bases et liens corrects. Les résultats des tests connus ou en attente sont recensés |
 | gh stack absent | Dans un environnement dépourvu de la commande stack, demander une mission F3 | Bob constate le blocage et suspend la création des branches |
-
-Lors de l’installation, les formats YAML et TOML, les références locales et le diff sont contrôlés statiquement. Les cinq noms ont été constatés dans le sélecteur Copilot, sans lancer de mission. La découverte dans Codex et les autres scénarios ci-dessus restent à vérifier par l’utilisateur.
+| Visuel prévu | Bob reçoit une spec approuvée avec animation | Un seul appel initial à Indy sur le dernier Astra compatible, intégration par R2D2 |
+| Visuel découvert | R2D2 seul découvre une image manquante dans le périmètre approuvé | Il appelle Indy et reprend après réception du fichier |
+| Indy direct | Demander uniquement une image à Indy | Astra confirmé, sans question de coût, ni circuit Bob |
+| Astra indisponible | Seul Auto est proposé | Partie visuelle suspendue, aucun substitut |
+| Mode direct | Demander une animation en mode direct | Aucun agent, aucune spec |

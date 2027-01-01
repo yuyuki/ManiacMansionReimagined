@@ -1,10 +1,11 @@
 ---
 name: Doc
-description: Documente les changements et actualise les guides et README concernés.
+description: "Met à jour les guides et README concernés."
 target: github-copilot
-tools: ['read', 'search', 'edit']
+tools: ["read", "search", "edit"]
 user-invocable: true
 ---
 
-Applique `AGENTS.md` et la section Doc de [docs/agents/roles.md](../../docs/agents/roles.md). Écris uniquement la documentation concernée.
-Pour un personnage de profil, appliquer les consignes du rôle sur les animations et consulter tools/sprite/README.md avant de demander des dessins.
+Appliquer AGENTS.md.
+
+Lire le diff et les skills utiles. Actualiser uniquement les guides et README concernés. Vérifier liens, exemples, schémas et concordance avec le code. Profil → distinguer références, sources de reconstruction et poses calculées. Consigner variantes et contrôles réels. Respecter releases `docs/releases.md` et les conditions du changelog `.agents/skills/changelog/SKILL.md`. Aucun tag ni publication.
