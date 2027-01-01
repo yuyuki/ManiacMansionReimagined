@@ -20,12 +20,11 @@ internal partial class YardLayer : Node2D
         DrawDoor(image, Mathf.Max(VisitDoor, Opening("door", Before.DoorOpen, State.DoorOpen)));
         if (State.Lifted) DrawMat(image);
         DrawVent(image);
-        DrawRect(new Rect2(911, 522, 16, 29), new Color("3b2334"));
-        DrawRect(new Rect2(912, 523, 14, 27), new Color("99522d"), false, 2);
-        bool pressed = Verb == "ring" && Phase is >= 0 and < 1;
-        DrawCircle(new(919, 536), pressed ? 4 : 5, new Color(pressed ? "bc782d" : "ffcb58"));
-        if (pressed)
+        if (Verb == "ring" && Phase is >= 0 and < 1)
         {
+            // Both paintings include the brass plate and the raised button.
+            DrawCircle(new(919, 536), 3.3f, new Color("460e09"), antialiased: true);
+            DrawCircle(new(919, 536.5f), 2.4f, new Color("ae160e"), antialiased: true);
             float flash = Mathf.Sin(Phase * Mathf.Pi);
             for (int i = 1; i <= 5; i++)
                 DrawCircle(new(932, 435), 11 * i, new Color(1, .71f, .22f, .15f * flash));

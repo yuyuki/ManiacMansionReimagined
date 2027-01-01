@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Du chemin au perron · Étude de cadrage</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b101b;color:#eff4ff;font:16px/1.5 system-ui}main{max-width:1220px;margin:auto;padding:3vw}header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1{font: bold clamp(27px,4vw,48px) Georgia;margin:6px 0 16px}small,b{color:#86e9db;letter-spacing:1.6px;font-size:12px}button{background:#192437;color:#dfebff;font:inherit;border:1px solid #35435c;padding:8px 15px;border-radius:20px;cursor:pointer}button:hover,button[aria-pressed=true]{background:#86e9db;color:#0c1b27}section{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 8px}article{min-width:0}figure{position:relative;overflow:hidden;aspect-ratio:16/9;margin:8px 0;border-radius:10px;background:#000}img{width:100%;display:block}figure img{position:absolute;bottom:-6%}#world{position:absolute;height:100%;bottom:0}#world img{bottom:0}i{position:absolute;height:38%;width:7%;background:var(--c,#ffd084);clip-path:polygon(25% 0,75% 0,87% 14%,70% 25%,94% 31%,100% 62%,81% 62%,77% 42%,76% 65%,91% 100%,62% 100%,47% 70%,33% 100%,4% 100%,20% 65%,22% 42%,16% 62%,0 62%,6% 31%,30% 25%,14% 14%);bottom:10%;filter:drop-shadow(0 1px 2px black)}#kid{bottom:11%}p{color:#bfcee5;margin:8px 0 17px}input{flex:1;min-width:80px;accent-color:#86e9db}.map{position:relative;margin:10px 0 18px}.map img{image-rendering:pixelated}.map div{position:absolute;top:0;bottom:0;border:2px solid #86e9db;box-shadow:0 0 0 100vw #060c1c99}.map{overflow:hidden}aside{border-top:1px solid #35435c;margin-top:24px;padding-top:14px;color:#90a4bf;font-size:14px}@media(max-width:740px){section{grid-template-columns:1fr}button{font-size:14px}}
+</style>
+<main>
+<header><small>ÉTUDE DE CADRAGE　 /　 EXTÉRIEURS</small><small>33　·　PROLOGUE　 →　 44　 ⇄　 01</small></header>
+<h1>Du chemin au perron</h1>
+<nav><button data-z="1">A　Plan fixe</button><button data-z="2.35">B　Défilement moyen</button><button data-z="3">C　Trois écrans</button></nav>
+<section>
+<article><b>44　 /　 FIN DU DIALOGUE</b><figure><img src="../game/assets/rooms/room_44.png"><i style="left:52%"></i><i style="left:66%;bottom:13%;--c:#ef8d99"></i><i style="left:80%;--c:#97c3fc"></i></figure>← Vers la gauche, côté panneau</article>
+<article><b>01　 /　 JARDIN</b><figure><div id="world"><img src="../game/assets/rooms/room_01.png"></div><i id="kid"></i></figure>Entrée par la droite · retour vers la route →</article>
+</section>
+<p id="note"></p>
+<footer><button id="box">Boîte</button><button id="door">Perron</button><input id="pos" aria-label="Position dans le jardin" type="range" min="0" max="100" value="100"><button id="start">Arrivée</button></footer>
+<p>Déplace le curseur vers la gauche pour simuler la marche. Le cadre turquoise indique la largeur de champ relative sur la vue d’origine.</p>
+<div class="map"><img src="../Resources/Pictures/room_1.jpg"><div id="frame"></div></div>
+<aside>Maquettes de composition · silhouettes de placement · images du projet recadrées sans déformation. En B et C, le zoom simule la largeur. Pour la version finale, prolonger la pelouse vers la droite et conserver la hauteur de la façade. Harmoniser la lune et le ciel des deux vues. Le panneau recevra son texte en jeu.</aside>
+</main>
+<script>
+const $=id=>document.getElementById(id),bar=$('pos'),w=$('world'),buttons=[...document.querySelectorAll('[data-z]')];
+let z=1;
+function render(){
+ const t=bar.value/100,x=.055+.86*t,pan=Math.min(z-1,Math.max(0,z*x-.5));
+ w.style.width=z*100+'%';w.style.left=-100*pan+'%';
+ w.querySelector('img').style.bottom=-(z-1)*23+'%';
+ $('kid').style.left=((z*x-pan)*100-3.5)+'%';
+ $('frame').style.width=100/z+'%';$('frame').style.left=100*pan/z+'%';
+}
+buttons.forEach((b,j)=>b.onclick=()=>{
+ z=+b.dataset.z;buttons.forEach(a=>a.setAttribute('aria-pressed',a===b));
+ $('note').textContent=['A　Toute la façade apparaît dès le passage. Trajet court, mais le changement de distance est brutal.','B　2,35 écrans. La grille tordue reste en vue à l’arrivée. Quelques pas révèlent la porte, puis la boîte. Compromis recommandé.','C　Le jardin retrouve les proportions de la carte originale. Davantage de suspense, mais plus de marche pour chaque jeune.'][j];
+ bar.value=100;render()
+});
+bar.oninput=render;for(const [id,p] of Object.entries({box:0,door:51,start:100}))$(id).onclick=()=>{bar.value=p;render()};
+buttons[({A:0,B:1,C:2})[location.hash.slice(1)]??1].click()
+</script></html>

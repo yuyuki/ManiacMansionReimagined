@@ -15,7 +15,9 @@ Après compilation Debug, depuis la racine :
 ./Godot/Godot_v4.8-stable_mono_win64_console.exe --headless --path game --fixed-fps 30 --script ../tests/DebugRooms.gd
 ```
 
-Attendu : `OK grants: 21`, puis `OK debug`. Pour les captures, remplacer `--headless` par `--windowed --resolution 1140x614` et ajouter `-- --capture`. Contrôler le badge au sol puis dans le sac, la pierre en bas du mur, la porte ouverte trois secondes et les vitres du salon.
+Attendre `OK grants: 22`, puis `OK debug`. Pour les captures, remplacer `--headless` par `--windowed --resolution 1140x614` et ajouter `-- --capture`. Contrôler le badge au sol puis dans le sac, la pierre en bas du mur, la porte ouverte trois secondes et les vitres du salon.
+
+Pour isoler le passage 08 → 04 → 08, ajouter `-- --prison-key` à la commande initiale. Avec `-- --prison-key --capture` en mode fenêtré, vérifier la main à la serrure, l’arrivée au seuil droit de la prison puis la marche vers l’avant. Attendre `OK rusty key` après le retour au sous-sol.
 
 ```mermaid
 flowchart LR
@@ -36,7 +38,7 @@ flowchart LR
     B -->|Fin ou Échap| C[Clôture]
     C -->|Clic droit sur le panneau| M[Lire ou Inventaire]
     M -->|Lecture ou fermeture| C
-    C -->|Portail| J[Jardin]
+    C -->|Sortie à gauche| J[Jardin panoramique]
     J -->|Clic gauche sur la clôture à droite| C
     J -->|Sélectionner un jeune resté derrière| C
 ```
@@ -57,9 +59,9 @@ flowchart LR
 | Menu | Relire deux fois avec chaque jeune | Avertissement de ce jeune, sans déplacement ni gain | opening.sign.warning |
 | Inventaire | Fermer par Échap puis, à la réouverture, par clic au sol | Nom du jeune et 3 rangées de 8 cases vides, aucun mouvement au clic de fermeture | opening.inventory.title |
 | Hors objet | Clic droit sur le ciel, la pelouse, une marge ou un portrait | Seul l’inventaire du personnage actif apparaît. Échap ou clic extérieur pour fermer. | opening.inventory.title |
-| Portail éclairé à droite | Double clic gauche puis sélection d’un autre jeune | Un seul passage après la marche. Les autres restent à la clôture. Le premier retrouve sa position dans le jardin | opening.exit |
-| Clôture à droite du jardin | Survol puis double clic gauche depuis la pelouse | « Clôture » ou « Fence ». Seul le jeune actif revient en (1530,815), au repos près du passage | opening.yard.back |
-| Aller-retour immédiat | Au point d’approche, double cliquer en (1650,700) dans la pièce, en laissant le second clic atteindre la pièce suivante. Répéter en sens inverse | Une traversée par double clic. Jardin (1590,866), clôture (1530,815). Jeune au repos, même sélection, compagnons à leur place | opening.exit / opening.yard.back |
+| Bord gauche sous le panneau | Double clic gauche puis sélection d’un autre jeune | Un seul passage après la marche. Les autres restent à la clôture. Le premier retrouve sa position dans le jardin | opening.exit |
+| Clôture à droite du jardin | Survol puis double clic gauche depuis la pelouse | « Clôture » ou « Fence ». Seul le jeune actif revient en (125,915), au repos près du passage | opening.yard.back |
+| Aller-retour immédiat | Au point d’approche, double cliquer sur la sortie de chaque pièce, en laissant le second clic atteindre la pièce suivante. Répéter en sens inverse | Une traversée par double clic. Jardin (1590,866), clôture (125,915). Jeune au repos, même sélection, compagnons à leur place | opening.exit / opening.yard.back |
 
 Depuis la racine, sous Godot .NET 4.8 et .NET 10. Arrêter à la première erreur. Premier parcours naturel en FR, second avec Échap en EN et revue des répliques des 15 paires en FR. Les deux vérifient la sélection dans les deux langues.
 
@@ -174,14 +176,14 @@ Attendre le code de sortie 0 et les messages OK. Les cinq visites de `--rooms` p
 
 ## Inventaire des ressources pour la clôture et le jardin
 
-Inspection du 23 décembre 2026, état des ressources avant la mise en scène de la clôture.
+Vérifier le raccord des barreaux et la hauteur des pieds. Marcher vers la gauche pour découvrir la porte puis la boîte. Vérifier la vue entière à la molette et le retour au suivi.
 
 | Élément | Source et observation | Intégration |
 |---|---|---|
 | Jardin (1) | `game/assets/rooms/room_01.png` (1672 × 941), façade éclairée, pelouse, boîte aux lettres à gauche et clôture à droite. `Resources/Pictures/room_1.jpg` représente aussi la façade. | Conserver le décor du jardin. |
-| Clôture (44) | La clôture est visible vers x=1480–1672, y=555–730 dans `room_01.png`. Aucun décor de clôture autonome trouvé. | Même fond assombri, grille et portail au premier plan dans `OpeningFence.cs`. |
-| Panneau (265) | Aucun panneau lisible sur les décors inspectés. `Resources/Scripts/C/ObjectScripts.c`, `roomobj-44-265.dmp`, définit une action de lecture et un avertissement. | Plaque jaune à gauche, centre (250,566) en coordonnées locales de `Fence`. |
-| Sortie (241) / entrée (240) | `roomobj-44-241.dmp` charge la pièce 1 à l’objet 240. Aucune sortie de clôture exploitable directement sur l’image. `Resources/Scripts/Txt/room1.txt` mène à la pièce 2 dans l’autre remake. | Ouverture à droite en (1530,815), arrivée sur la pelouse en (1590,866) dans `Yard`. |
+| Clôture (44) | `room_44.png`, route et lune, plaque vierge | Grille à gauche. Palette de métal commune avec la grille à droite du jardin. |
+| Panneau (265) | Aucun panneau lisible sur les décors inspectés. `Resources/Scripts/C/ObjectScripts.c`, `roomobj-44-265.dmp`, définit une action de lecture et un avertissement. | Plaque jaune à gauche, centre (166,550.5) en coordonnées locales de `Fence`. |
+| Sortie (241) / entrée (240) | `roomobj-44-241.dmp` charge la pièce 1 à l’objet 240. Aucune sortie de clôture exploitable directement sur l’image. `Resources/Scripts/Txt/room1.txt` mène à la pièce 2 dans l’autre remake. | Sortie à gauche en (125,915), arrivée sur la pelouse en (1590,866) dans `Yard`. |
 | Biographies | `ObjectScripts.c`, objets de sélection 243–248 et 387 (Wy correspond à Wendy). | Résumés FR/EN dans les clés `opening.bio.*`. |
 | Son de sélection | `Scripts.c`, script 109 et `ObjectScripts.c` référencent le son 54. Fichier absent de `Resources/Sounds/`. | Signal bref généré avec Sound, `game/assets/Intro/selection.wav`, PCM 48 kHz stéréo, 0,3 s. |
 | Introduction | Vidéo `game/assets/Intro/opening.ogv` avec sa propre bande son. Le script 115 mentionne le son 58. | Thème instrumental généré avec Sound, `tools/audio/intro_theme.wav` et `.dat`. Le jeu utilise `game/assets/Intro/intro_theme.ogg`, 45 s, pendant environ 32 s. |

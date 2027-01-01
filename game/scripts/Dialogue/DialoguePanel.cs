@@ -65,20 +65,26 @@ public partial class DialoguePanel : PanelContainer
         return style;
     }
 
-    private Button MenuButton(Control parent, string id, Action action, string? shortcut = null)
+    private static void StyleMenuInteraction(Button button)
     {
-        var button = new Button
-        {
-            Name = id, Text = _text("menu." + id), CustomMinimumSize = new(0, 68),
-            SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseDefaultCursorShape = CursorShape.PointingHand
-        };
-        button.AddThemeFontSizeOverride("font_size", 27);
-        button.AddThemeStyleboxOverride("normal", MenuStyle("192c50", "465d87"));
+        button.MouseDefaultCursorShape = CursorShape.PointingHand;
         button.AddThemeStyleboxOverride("hover", MenuStyle("25466c", "95ddfb"));
         button.AddThemeStyleboxOverride("pressed", MenuStyle("15444e", "63efde"));
         button.AddThemeStyleboxOverride("hover_pressed", MenuStyle("15444e", "63efde"));
         button.AddThemeColorOverride("font_pressed_color", new Color("79f4df"));
         button.AddThemeColorOverride("font_hover_pressed_color", new Color("79f4df"));
+    }
+
+    private Button MenuButton(Control parent, string id, Action action, string? shortcut = null)
+    {
+        var button = new Button
+        {
+            Name = id, Text = _text("menu." + id), CustomMinimumSize = new(0, 68),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        button.AddThemeFontSizeOverride("font_size", 27);
+        button.AddThemeStyleboxOverride("normal", MenuStyle("192c50", "465d87"));
+        StyleMenuInteraction(button);
         button.Pressed += action;
         parent.AddChild(button);
         if (shortcut != null)
@@ -169,14 +175,9 @@ public partial class DialoguePanel : PanelContainer
         layout.AddChild(new HSeparator());
         var footer = new HBoxContainer();
         layout.AddChild(footer);
-        var confirmation = new ConfirmationDialog
-        {
-            Name = "QuitConfirmation", Title = _text("menu.quit"),
-            DialogText = _text("menu.quitConfirm"), OkButtonText = _text("menu.quit")
-        };
-        confirmation.GetCancelButton().Text = _text("dialogue.cancel");
+        var confirmation = MenuConfirmation("QuitConfirmation", "menu.quit");
+        confirmation.DialogText = _text("menu.quitConfirm");
         confirmation.Confirmed += quit;
-        AddChild(confirmation);
         var quitButton = AddButton("menu.quit", () => confirmation.PopupCentered(), footer);
         footer.AddSpacer(false);
         var close = AddButton("dialogue.close", ClosePanel, footer);
@@ -185,9 +186,63 @@ public partial class DialoguePanel : PanelContainer
             button.CustomMinimumSize = new(160, 60);
             button.AddThemeFontSizeOverride("font_size", 26);
             button.AddThemeStyleboxOverride("normal", MenuStyle("263b60", "263b60"));
+            StyleMenuInteraction(button);
         }
         ResetSize();
         first.GrabFocus();
+    }
+
+    private ConfirmationDialog MenuConfirmation(string name, string action)
+    {
+        var caption = _text(action);
+        var dialog = new ConfirmationDialog
+        {
+            Name = name, Title = caption, OkButtonText = caption, MinSize = new(680, 180),
+            Transparent = true, TransparentBg = true
+        };
+        var frame = MenuStyle("101b39", "db6878", 24);
+        frame.ExpandMarginTop = 64;
+        dialog.AddThemeStyleboxOverride("embedded_border", frame);
+        dialog.AddThemeConstantOverride("title_height", 64);
+        dialog.AddThemeConstantOverride("close_h_offset", 40);
+        dialog.AddThemeConstantOverride("close_v_offset", 42);
+        dialog.AddThemeFontOverride("title_font", GD.Load<Font>("res://assets/fonts/Bungee-Regular.ttf"));
+        dialog.AddThemeFontSizeOverride("title_font_size", 32);
+        dialog.AddThemeColorOverride("title_color", new Color("ffcd59"));
+        var panel = new StyleBoxEmpty();
+        panel.SetContentMarginAll(24);
+        dialog.AddThemeStyleboxOverride("panel", panel);
+        dialog.AddThemeConstantOverride("buttons_separation", 20);
+        var message = dialog.GetLabel();
+        message.HorizontalAlignment = HorizontalAlignment.Center;
+        message.AddThemeFontSizeOverride("font_size", 25);
+
+        static StyleBoxFlat ButtonStyle(string fill, string border)
+        {
+            var style = MenuStyle(fill, border);
+            style.ContentMarginTop = style.ContentMarginBottom = 12;
+            style.ContentMarginLeft = style.ContentMarginRight = 34;
+            return style;
+        }
+
+        var ok = dialog.GetOkButton();
+        var cancel = dialog.GetCancelButton();
+        cancel.Text = _text("dialogue.cancel");
+        foreach (var button in new[] { ok, cancel })
+        {
+            button.MouseDefaultCursorShape = CursorShape.PointingHand;
+            button.AddThemeFontSizeOverride("font_size", 26);
+            button.AddThemeStyleboxOverride("focus", ButtonStyle("00000000", "ffcd59"));
+        }
+        ok.AddThemeColorOverride("font_color", Colors.White);
+        ok.AddThemeStyleboxOverride("normal", ButtonStyle("922f45", "ff8490"));
+        ok.AddThemeStyleboxOverride("hover", ButtonStyle("b63a50", "ffb3bb"));
+        ok.AddThemeStyleboxOverride("pressed", ButtonStyle("701e35", "ff8490"));
+        cancel.AddThemeStyleboxOverride("normal", ButtonStyle("192c50", "465d87"));
+        cancel.AddThemeStyleboxOverride("hover", ButtonStyle("25466c", "95ddfb"));
+        cancel.AddThemeStyleboxOverride("pressed", ButtonStyle("15444e", "63efde"));
+        AddChild(dialog);
+        return dialog;
     }
 
     private Action SaveList(VBoxContainer saves, Func<SaveEntry[]?> listSaves, Action<string> load, Action<string> delete)
@@ -202,12 +257,7 @@ public partial class DialoguePanel : PanelContainer
         var rows = new VBoxContainer { Name = "Rows", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         rows.AddThemeConstantOverride("separation", 10);
         scroll.AddChild(rows);
-        var remove = new ConfirmationDialog
-        {
-            Name = "DeleteConfirmation", Title = _text("menu.delete"), OkButtonText = _text("menu.delete")
-        };
-        remove.GetCancelButton().Text = _text("dialogue.cancel");
-        AddChild(remove);
+        var remove = MenuConfirmation("DeleteConfirmation", "menu.delete");
         SaveEntry? selected = null;
         void Refresh()
         {

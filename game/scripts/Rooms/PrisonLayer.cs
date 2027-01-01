@@ -6,6 +6,8 @@ namespace ManiacMansionReimagined.Rooms;
 internal partial class PrisonLayer : Node2D
 {
     private PrisonState _state = null!;
+    internal static readonly Vector2 EntryThreshold = new(1310, 580);
+    internal static readonly Vector2 EntryLanding = new(1310, 720);
 
     internal static YardDetails? Hit(Vector2 point, PrisonState state)
     {

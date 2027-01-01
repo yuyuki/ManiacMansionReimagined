@@ -132,7 +132,11 @@ public partial class Opening
             Say(_party[_active], TextFor("dungeon.doorLocked"));
             return;
         }
-        MoveThrough(_basement, new(150, 780), Orientation.Left);
+        WalkRoom(_dungeon, PrisonLayer.EntryThreshold, () =>
+        {
+            MoveThrough(_basement, BasementLayer.PrisonThreshold, Orientation.Right);
+            WalkRoom(_basement, BasementLayer.PrisonLanding, null);
+        });
     }
 
     private void EnterPrison()
@@ -142,7 +146,11 @@ public partial class Opening
             Say(_party[_active], TextFor("basement.doorLocked"));
             return;
         }
-        MoveThrough(_dungeon, JailPosition(_active), Orientation.Right);
+        WalkRoom(_basement, BasementLayer.PrisonThreshold, () =>
+        {
+            MoveThrough(_dungeon, PrisonLayer.EntryThreshold, Orientation.Front);
+            WalkRoom(_dungeon, PrisonLayer.EntryLanding, null);
+        });
     }
 
     private Tween? _roomMotion;
@@ -397,11 +405,9 @@ public partial class Opening
                 var item = _selectedItem;
                 _selectedItem = null;
                 bool hasKey = item == LoungeState.RustyKey && _loungeState.HasItem(_active, LoungeState.RustyKey);
-                if (_prisonState.UseRustyKey(_active, hasKey))
-                {
-                    RefreshPrison();
-                    Reply("doorUnlocked");
-                }
+                if (hasKey)
+                    ReachProp(target, () => _prisonState.UseRustyKey(_active,
+                        _loungeState.HasItem(_active, LoungeState.RustyKey)), RefreshPrison, Reply, "doorUnlocked");
                 else Reply(item == null ? "selectKey" : "wrongItem");
             }
             else if (verb == "enter")

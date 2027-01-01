@@ -32,7 +32,7 @@ Accord du 24/12/2026. Implémentation extérieure du 29/12, contrôles A–E à 
 | ID · lieu | Déclencheur et condition | Effet et clés | Critères à vérifier |
 |---|---|---|---|
 | EXT-06 · Clôture | Lire le panneau à distance | Se tourner sur place, parler puis reprendre le repos. Conserver le sens à l’aplomb. `sign`, `read`, `sign.warning` | A |
-| EXT-07 · Clôture → jardin | Cliquer sur le passage | Marche puis arrivée du seul jeune en (1590,866). `exit` | B |
+| EXT-07 · Clôture → jardin | Cliquer au bord gauche sous le panneau | Marche puis arrivée du seul jeune en (1590,866). `exit` | B |
 | EXT-08 · Jardin → clôture | Cliquer sur la [sortie à droite](../Resources/Scripts/C/ObjectScripts.c#L314) | Retour près du passage. `yard.back` | B |
 | EXT-09 · Deux lieux | Inventaire puis Échap ou clic extérieur | Sac personnel puis repos. `inventory`, `inventory.title` | C |
 | EXT-10 · Jardin | Retourner le tapis à plat (clic gauche ou roue) | Coin replié, clé révélée. `yard.turn` ; clic gauche ou roue sur la clé pour la prendre. | B–C |
@@ -183,7 +183,7 @@ Accord utilisateur du 24/12/2026 transmis par Bob pour le [lot extérieur élarg
 
 ### EXT-01
 
-**Livraison · déclencheur provisoire dans le hall.** Dans le remake, choisir Monter sur l’escalier du hall programme la livraison après 305 s. À remplacer à l’ouverture du palier. Le [premier passage de l’escalier 12 vers 38](../Resources/Scripts/C/ObjectScripts.c#L2723) lance une seule horloge. À l’échéance, la pièce active doit être différente du [jardin 1](../Resources/Scripts/C/ObjectScripts.c#L30) et de la [chambre 26](../Resources/Scripts/C/ObjectScripts.c#L5837). Ed doit être dans sa chambre. Un jeune resté au jardin pendant que le joueur en dirige un autre ailleurs permet la livraison. Sonnerie et apparition unique du colis au jardin, visible aussi depuis la clôture. Transmettre l’événement à [EXT-04](#ext-04). [Événement différé et réessais](../Resources/Scripts/C/Scripts.c#L4576)
+**Livraison · déclencheur provisoire dans le hall.** Dans le remake, choisir Monter sur l’escalier du hall programme la livraison après 305 s. À remplacer à l’ouverture du palier. Le [premier passage de l’escalier 12 vers 38](../Resources/Scripts/C/ObjectScripts.c#L2723) lance une seule horloge. À l’échéance, la pièce active doit être différente du [jardin 1](../Resources/Scripts/C/ObjectScripts.c#L30) et de la [chambre 26](../Resources/Scripts/C/ObjectScripts.c#L5837). Ed doit être dans sa chambre. Un jeune resté au jardin pendant que le joueur en dirige un autre ailleurs permet la livraison. Sonnerie et apparition unique du colis dans le jardin. Depuis la route, seule la sonnerie est perceptible. Transmettre l’événement à [EXT-04](#ext-04). [Événement différé et réessais](../Resources/Scripts/C/Scripts.c#L4576)
 
 | ID | État préparé · à exécuter | Parcours réel · à exécuter |
 |---|---|---|

@@ -6,10 +6,10 @@ using ManiacMansionReimagined.Characters;
 
 namespace ManiacMansionReimagined.Rooms;
 
-/// <summary>One action clock for the active actor and both views of the same garden.</summary>
+/// <summary>One action clock for the active actor in the garden.</summary>
 internal sealed class YardVisuals
 {
-    private readonly YardLayer _yard, _fence;
+    private readonly YardLayer _yard;
     private Tween? _motion;
     private YardGesture? _gesture;
     private AnimationPlayer? _speaker;
@@ -17,15 +17,14 @@ internal sealed class YardVisuals
     private float _tilt, _restRotation;
     private YardState _state;
 
-    public YardVisuals(RoomView yard, RoomView fence)
+    public YardVisuals(RoomView yard)
     {
         _yard = Mount(yard);
-        _fence = Mount(fence);
     }
 
     private static YardLayer Mount(RoomView room)
     {
-        var layer = new YardLayer { Name = "YardLayer", SelfModulate = room.SelfModulate };
+        var layer = new YardLayer { Name = "YardLayer", UseParentMaterial = true, SelfModulate = room.SelfModulate };
         room.AddChild(layer);
         room.MoveChild(layer, 0);
         void Fit()
@@ -41,14 +40,14 @@ internal sealed class YardVisuals
 
     public void SetVisitDoor(float opening)
     {
-        _yard.VisitDoor = _fence.VisitDoor = opening;
+        _yard.VisitDoor = opening;
         Redraw();
     }
 
     public void Refresh(YardState state)
     {
         _state = state;
-        _yard.State = _fence.State = state;
+        _yard.State = state;
         Redraw();
     }
 
@@ -101,13 +100,13 @@ internal sealed class YardVisuals
                 _ => contact
             };
         }
-        _yard.Before = _fence.Before = _state;
+        _yard.Before = _state;
         Vector2 offset = actor.GetParent<Node2D>().ToLocal(_yard.ToGlobal(Grip(0))) - actor.Position;
         if (YardGesture.Begin(actor, offset) is not { } gesture) return false;
         _gesture = gesture;
-        _yard.Verb = _fence.Verb = verb;
-        _yard.Contact = _fence.Contact = contact;
-        _yard.Target = _fence.Target = target;
+        _yard.Verb = verb;
+        _yard.Contact = contact;
+        _yard.Target = target;
         var motion = _motion = actor.CreateTween();
         void Reach(float weight)
         {
@@ -117,7 +116,7 @@ internal sealed class YardVisuals
         void Follow(float phase)
         {
             if (_motion != motion) return;
-            _yard.Phase = _fence.Phase = phase;
+            _yard.Phase = phase;
             Reach(1);
             Redraw();
         }
@@ -149,15 +148,14 @@ internal sealed class YardVisuals
         _gesture?.End();
         _gesture = null;
         EndLook();
-        _yard.Verb = _fence.Verb = "";
-        _yard.Target = _fence.Target = "";
-        _yard.Phase = _fence.Phase = -1;
+        _yard.Verb = "";
+        _yard.Target = "";
+        _yard.Phase = -1;
         Redraw();
     }
 
     private void Redraw()
     {
         _yard.QueueRedraw();
-        _fence.QueueRedraw();
     }
 }

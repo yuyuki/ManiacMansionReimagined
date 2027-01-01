@@ -84,6 +84,15 @@ func exit_lounge(door, threshold, destination):
 		await process_frame
 	assert(crossed and current_scene.get_node(destination).visible, destination)
 
+func approach_porch():
+	click("Fence", Vector2(125, 915))
+	await create_timer(9).timeout
+	# Walk within the visible lawn before targeting the initially hidden door.
+	click("Yard", Vector2(1040, 800))
+	await create_timer(7).timeout
+	var yard = current_scene.get_node("Yard")
+	assert(yard.visible and Rect2(Vector2.ZERO, current_scene.size).has_point(yard.get_transform() * (yard.get_node("YardLayer").transform * DOOR)))
+
 func intercept(args):
 	change_scene_to_file("res://scenes/rooms/room_10.tscn")
 	await scene_changed
@@ -93,8 +102,7 @@ func intercept(args):
 		await action("Hall", STATUE, "Push")
 	key(KEY_2)
 	await process_frame
-	click("Fence", Vector2(1540, 860))
-	await create_timer(16).timeout
+	await approach_porch()
 	assert(current_scene.has_node("Yard/Party/razor"))
 	await action("Yard", Vector2(919, 536), "Ring")
 	var camera = current_scene.get_node("EdInterior")
@@ -242,8 +250,7 @@ func run():
 	await process_frame
 	key(KEY_ESCAPE)
 	await process_frame
-	click("Fence", Vector2(1540, 860))
-	await create_timer(16).timeout
+	await approach_porch()
 	click("Yard", DOOR)
 	await process_frame
 	assert(current_scene.has_node("Yard/Party/dave"))
@@ -290,8 +297,7 @@ func run():
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(OS.get_environment("TEMP") + "/hall-play.png")
 	key(KEY_2)
-	click("Fence", Vector2(1540, 860))
-	await create_timer(16).timeout
+	await approach_porch()
 	click("Yard", DOOR)
 	await create_timer(16).timeout
 	assert(current_scene.has_node("Hall/Party/" + friend))

@@ -65,6 +65,13 @@ func run():
 	await capture("options")
 	scene.get_node("Options").ClosePanel()
 	await process_frame
+	if "--prison-key" in OS.get_cmdline_user_args():
+		assert(await check_prison_key())
+		scene.queue_free()
+		await process_frame
+		OS.delay_msec(150)
+		quit(0)
+		return
 	click(Vector2(674, 692))
 	await create_timer(1.05).timeout
 	await capture("reach")
@@ -217,6 +224,67 @@ func run():
 	print("OK debug: badge, brick timer, chest, 40 destinations, preview return, cassette, chandelier and rusty key")
 	quit(0)
 
+func check_prison_key():
+	click(Vector2(800, 850), true)
+	wheel.get_node("Teleport").pressed.emit()
+	scene.get_node("Modal/TestList").find_child("Room08", true, false).pressed.emit()
+	await process_frame
+	room = scene.get_node("Basement")
+	var actor = room.get_node("Party/dave")
+	click(Vector2(800, 850))
+	await create_timer(4).timeout
+	await capture("lock")
+	click(Vector2(800, 850), true)
+	wheel.get_node("Chest").pressed.emit()
+	scene.get_node("Modal/TestList").find_child("rusty_key", true, false).pressed.emit()
+	await process_frame
+	var event = InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	scene.get_node("Modal/Bag/Slots/Slot0").gui_input.emit(event)
+	var keyhole = Vector2(44, 386)
+	click(keyhole)
+	var start = actor.position
+	await create_timer(0.5).timeout
+	assert(actor.position.x < start.x and actor.position.x > 300)
+	var approach = create_timer(6)
+	while actor.position.distance_to(Vector2(170, 650)) > 2 and approach.time_left > 0:
+		await process_frame
+	assert(actor.position.distance_to(Vector2(170, 650)) < 2)
+	await create_timer(0.4).timeout
+	var arm = actor.get_child(0).get_node("Skeleton/Hip/Chest/ArmR/ForearmR")
+	var grip = room.get_node("Party").to_local(arm.to_global(Vector2.DOWN * arm.get_length()))
+	await capture("key")
+	assert(grip.distance_to(keyhole) < 10, str(grip))
+	await create_timer(0.32).timeout
+	await capture("swing")
+	await create_timer(0.55).timeout
+	await capture("opened")
+	click(Vector2(65, 390))
+	var crossing = create_timer(2)
+	var last_feet = actor.position
+	while room.visible and crossing.time_left > 0:
+		last_feet = actor.position
+		if last_feet.x <= 145 and last_feet.x > 135:
+			await capture("crossing")
+		await process_frame
+	assert(last_feet.x >= 125 and last_feet.x < 135 and last_feet.y < 618, str(last_feet))
+	assert(actor.position.distance_to(Vector2(1310, 580)) < 10)
+	await capture("threshold")
+	room = scene.get_node("Dungeon")
+	assert(room.visible and room.is_ancestor_of(actor))
+	await create_timer(0.5).timeout
+	assert(actor.position.y > 580 and actor.position.y < 720)
+	await create_timer(2).timeout
+	assert(actor.position.distance_to(Vector2(1310, 720)) < 2, str(actor.position))
+	await capture("landing")
+	click(Vector2(1300, 420))
+	await create_timer(3).timeout
+	assert(scene.has_node("Basement/Party/dave"))
+	assert(actor.position.distance_to(Vector2(170, 650)) < 2)
+	print("OK rusty key: approach, threshold, landing and return")
+	return true
+
 func switch_to(code):
 	var key = InputEventKey.new()
 	key.keycode = code
@@ -246,7 +314,7 @@ func check_cooperation():
 	await create_timer(1).timeout
 	switch_to(KEY_1)
 	click(Vector2(1300, 420))
-	await create_timer(1).timeout
+	await create_timer(2.5).timeout
 	assert(scene.has_node("Basement/Party/dave"))
 	assert(room.get_node("Party").get_child_count() == 1)
 	print("OK brick: solo blocked, teammate escaped")

@@ -422,7 +422,7 @@ public partial class Opening : Control
 	private CharacterView? _walking, _speaker;
 	private double _lineTime;
 
-	private static Vector2 Mark(int slot) => new(570 + slot * 205, 915);
+	private static Vector2 Mark(int slot) => new(900 + slot * 205, 915);
 
 	private static void Place(CharacterView actor, RoomView room, Vector2 feet, Orientation facing)
 	{
@@ -575,6 +575,7 @@ public partial class Opening : Control
 		}
 		if (_stage == OpeningStage.Room)
 		{
+			FollowYard();
 			AdvanceRoomPuzzle(delta);
 			if (_kitchenState.Advance(delta)) RefreshKitchen();
 			if (!_interior.Visible && (_kitchenEd == null || _pursuer != null)) AdvanceCommand();
@@ -582,6 +583,34 @@ public partial class Opening : Control
 			AdvanceEncounters(delta);
 		}
 		UpdateDepth();
+	}
+
+	private bool _yardOverview;
+
+	private void SetYardOverview(bool overview)
+	{
+		_yardOverview = overview;
+		((ShaderMaterial)_yard.Material).SetShaderParameter("use_panorama", !overview);
+		_hover.Hide();
+		FollowYard();
+	}
+
+	// Keep the room in its original local coordinates for paths, props and saves.
+	private void FollowYard()
+	{
+		if (!_yard.Visible) return;
+		if (_yardOverview)
+		{
+			_yard.Scale = Vector2.One;
+			_yard.Position = (Size - _yard.Size) / 2;
+			return;
+		}
+		_yard.Scale = Vector2.One * 2.35f;
+		var feet = _party[_active].Position * _yard.Scale;
+		// Keep a strip of lawn clickable even from the top of the steps.
+		float top = Mathf.Min(Size.Y * .88f - feet.Y, Size.Y - 855 * _yard.Scale.Y);
+		var offset = new Vector2(Size.X * .5f - feet.X, top);
+		_yard.Position = offset.Clamp(Size - _yard.Size * _yard.Scale, Vector2.Zero);
 	}
 
 	private void UpdateDepth()
@@ -640,7 +669,9 @@ public partial class Opening : Control
 
 	private void AdvanceCommand()
 	{
-		if (_arrival == null || _party[_active].IsMoving || _modal.Visible) return;
+		if (_arrival == null || _party[_active].IsMoving) return;
+		// A pending garden gesture can refresh an open inventory or action wheel.
+		if (_modal.Visible && (!_yard.Visible || _exiting || _approachingEd)) return;
 		if (_doorReady?.Invoke() == false) return;
 		_doorReady = null;
 		var arrived = _arrival;
@@ -759,7 +790,7 @@ public partial class Opening : Control
 				!_entrance.Contact(target.Id, verb, _active, edHome: _ed == null, busy: _ed != null)) return;
 			RefreshYard();
 			if (_bag.IsVisibleInTree()) ShowInventory();
-			else if (_wheel.IsVisibleInTree()) ShowContext(_wheelCenter);
+			else if (_wheel.IsVisibleInTree()) ShowContext(_yard.GetTransform() * _wheelPoint);
 			if (verb == "ring") GetNode<AudioStreamPlayer>("Doorbell").Play();
 		}
 		void Finished()
@@ -780,7 +811,7 @@ public partial class Opening : Control
 
 	private void SetupInteractions()
 	{
-		_visuals = new YardVisuals(_yard, _fence);
+		_visuals = new YardVisuals(_yard);
 		RefreshYard();
 		_hover = Caption(this, 0, 29);
 		_hover.Name = "Target";
@@ -812,6 +843,7 @@ public partial class Opening : Control
 			_dungeon.AddChild(_prisonLayer);
 			_dungeon.MoveChild(_prisonLayer, 0);
 			_basementLayer = new BasementLayer { Name = "BasementLayer" };
+			_basement.ClipContents = true;
 			_basement.AddChild(_basementLayer);
 			_basement.MoveChild(_basementLayer, 0);
 			RefreshLounge();
@@ -878,7 +910,7 @@ public partial class Opening : Control
 		{
 			// Outer edges of the front terrace in room_01.png.
 			var map = _yard.Projection();
-			var origin = _yard.Position.X + map.Left;
+			var origin = (Size.X - _yard.Size.X) / 2 + map.Left;
 			panel.OffsetLeft = origin + 210 * map.Scale;
 			panel.OffsetRight = origin + 1444 * map.Scale;
 		}
@@ -921,12 +953,13 @@ public partial class Opening : Control
 		_modal.Show();
 	}
 
-	private Vector2 _wheelCenter;
+	private Vector2 _wheelCenter, _wheelPoint;
 
 	private void ShowContext(Vector2 center)
 	{
 		var room = CurrentRoom;
-		var hit = HitTest(room, center - room.Position, out _);
+		_wheelPoint = room.GetTransform().AffineInverse() * center;
+		var hit = HitTest(room, _wheelPoint, out _);
 		string[] verbs = hit is not { } target ? [] : target.Id == EdProfile.Id
 			? _entrance.Mail.ParcelOwner == _active ? ["talk", "give"] : ["talk"]
 				: room == _hall ? HallChoices(target.Id)
@@ -1007,7 +1040,7 @@ public partial class Opening : Control
 		if (room == _fence)
 		{
 			if (OpeningFence.Sign.HasPoint(point)) return new("sign", OpeningFence.Sign.GetCenter());
-			if (OpeningFence.Gate.HasPoint(point)) return new("exit", point);
+			if (OpeningFence.IsExit(point)) return new("exit", point);
 			return null;
 		}
 		if (!room.Projection().TryMapClick(point.X, point.Y, out var x, out var y)) return null;
@@ -1039,9 +1072,17 @@ public partial class Opening : Control
 					return true;
 				}
 				if (!CanInteract) return false;
+				if (touch.DoubleTap && _yard.Visible && !_playing)
+				{
+					SetYardOverview(!_yardOverview);
+					_touchIndex = touch.Index;
+					_touchConsumed = true;
+					GetViewport().SetInputAsHandled();
+					return true;
+				}
 				var point = MakeCanvasPositionLocal(touch.Position);
 				var room = CurrentRoom;
-				if (!new Rect2(room.Position, room.Size).HasPoint(point)) return false;
+				if (!new Rect2(Vector2.Zero, room.Size).HasPoint(room.GetTransform().AffineInverse() * point)) return false;
 				_touchIndex = touch.Index;
 				_touchOrigin = point;
 				_touchRoom = room;
@@ -1064,7 +1105,7 @@ public partial class Opening : Control
 				_touchRoom = null;
 				_ignoreRelease = true;
 				if (tap && room != null)
-					RoomInput(room, new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = point - room.Position });
+					RoomInput(room, new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = room.GetTransform().AffineInverse() * point });
 			}
 			GetViewport().SetInputAsHandled();
 			return true;
@@ -1099,11 +1140,17 @@ public partial class Opening : Control
 						: room == _library || room == _lounge ? TextFor($"lounge.{hovered.Id}")
 						: room == _dungeon ? TextFor($"dungeon.{hovered.Id}")
 						: room == _basement ? TextFor($"basement.{hovered.Id}") : TextFor($"yard.{hovered.Id}");
-				_hover.Position = (room.Position + point - new Vector2(160, 68)).Clamp(Vector2.Zero, Size - _hover.Size);
+				_hover.Position = (room.GetTransform() * point - new Vector2(160, 68)).Clamp(Vector2.Zero, Size - _hover.Size);
 			}
 			return;
 		}
 		if (input is not InputEventMouseButton { Pressed: true } click) return;
+		if (room == _yard && click.ButtonIndex is MouseButton.WheelDown or MouseButton.WheelUp)
+		{
+			SetYardOverview(click.ButtonIndex == MouseButton.WheelDown);
+			room.AcceptEvent();
+			return;
+		}
 		// The first press may have already switched rooms under the pointer.
 		if (click.DoubleClick)
 		{
@@ -1183,6 +1230,7 @@ public partial class Opening : Control
 	{
 		_exiting = false;
 		bool entering = _fence.Visible;
+		if (_yardOverview) SetYardOverview(false);
 		var room = entering ? _yard : _fence;
 		MoveThrough(room, entering ? OpeningFence.YardFeet : OpeningFence.FenceFeet,
 			entering ? Orientation.Left : Orientation.Right);
@@ -1238,6 +1286,7 @@ public partial class Opening : Control
 		}
 		_yard.Visible = !_fence.Visible && !_hall.Visible && !_kitchen.Visible && !_dungeon.Visible
 			&& !_library.Visible && !_lounge.Visible && !_basement.Visible;
+		FollowYard();
 	}
 
 	private bool Indoors => _hall.Visible || _kitchen.Visible || _dungeon.Visible || _library.Visible || _lounge.Visible || _basement.Visible;

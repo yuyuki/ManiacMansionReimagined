@@ -108,7 +108,7 @@ func run():
 		await process_frame
 		press_key(KEY_3)
 		var garden = scene.get_node("Yard")
-		await cross_gate(scene, fence, garden, Vector2(1540, 860), "Garden" if skip else "Jardin")
+		await cross_gate(scene, fence, garden, Vector2(125, 915), "Garden" if skip else "Jardin")
 		if "--ed" in OS.get_cmdline_user_args():
 			await check_ed(scene, garden, skip)
 		elif "--yard" in OS.get_cmdline_user_args():
@@ -171,7 +171,7 @@ func run():
 	assert(party.get_child_count() == 3)
 	await capture("briefing")
 	if skip:
-		while party.get_child(0).position.x >= 569:
+		while party.get_child(0).position.x >= 899:
 			await process_frame
 		press_key(KEY_ESCAPE)
 	else:
@@ -182,7 +182,7 @@ func run():
 	for slot in range(3):
 		var actor = party.get_child(slot)
 		assert(actor.name == ["dave", "michael", "wendy"][slot])
-		assert(actor.position.is_equal_approx(Vector2(570 + slot * 205, 915)))
+		assert(actor.position.is_equal_approx(Vector2(900 + slot * 205, 915)))
 		assert(actor.get_child(0).get_node("AnimationPlayer").current_animation == "idle_front")
 	await capture("fence")
 	if not await check_overlap(party):
@@ -193,16 +193,16 @@ func run():
 	for slot in range(3):
 		var actor = party.get_child(slot)
 		var x = actor.position.x
-		assert(is_equal_approx(actor.scale.x, fence.ActorScale * minf(fence.size.x / fence.texture.get_width(), fence.size.y / fence.texture.get_height())))
+		assert(is_equal_approx(actor.scale.x, fence.ActorScale * maxf(fence.size.x / fence.texture.get_width(), fence.size.y / fence.texture.get_height())))
 		var player = actor.get_child(0).get_node("AnimationPlayer")
 		assert(is_equal_approx(player.speed_scale, 1.0))
 		press_key(KEY_1 + slot)
-		click(fence, Vector2(1240, 900))
+		click(fence, Vector2(1660, 900))
 		assert(is_equal_approx(player.speed_scale, fence.WalkRate))
 		await create_timer(0.15).timeout
 		assert(actor.position.x > x)
 		if slot < 2:
-			assert(is_equal_approx(party.get_child(slot + 1).position.x, 570.0 + (slot + 1) * 205))
+			assert(is_equal_approx(party.get_child(slot + 1).position.x, 900.0 + (slot + 1) * 205))
 	await capture("walk")
 	var last = party.get_child(2)
 	var target = Vector2(last.position.x - 45, last.position.y)
@@ -211,7 +211,7 @@ func run():
 	assert(last.position.is_equal_approx(target))
 	assert(is_equal_approx(last.get_child(0).get_node("AnimationPlayer").speed_scale, 1.0))
 	var yard = scene.get_node("Yard")
-	var gate = Vector2(1540, 860)
+	var gate = Vector2(125, 915)
 	var back = Vector2(1700, 700)
 	var garden_name = "Garden" if skip else "Jardin"
 	var fence_name = "Fence" if skip else "Clôture"
@@ -220,7 +220,27 @@ func run():
 	assert(yard.visible and not fence.visible and party.get_child_count() == 2)
 	assert(yard.get_node("Party/wendy") == last)
 	assert(last.position.is_equal_approx(Vector2(1590, 866)))
+	assert(is_equal_approx(yard.scale.x, 2.35))
+	assert(is_equal_approx(yard.position.x + yard.size.x * yard.scale.x, scene.size.x))
+	assert(not fence.has_node("YardLayer"))
+	assert(yard.material.get_shader_parameter("panorama").get_size() == Vector2(2172, 724))
+	assert(yard.get_node("YardLayer").use_parent_material)
+	assert(yard.material.get_shader_parameter("use_panorama"))
+	for zoom in [1.0, 2.35]:
+		var tap = InputEventScreenTouch.new()
+		tap.position = yard.get_global_transform_with_canvas() * last.position
+		tap.double_tap = true
+		tap.pressed = true
+		assert(scene.call("HandleRoomTouch", tap))
+		tap.pressed = false
+		assert(scene.call("HandleRoomTouch", tap))
+		assert(is_equal_approx(yard.scale.x, zoom))
+		assert(yard.material.get_shader_parameter("use_panorama") == (zoom > 1))
 	await capture("yard")
+	click(yard, Vector2(1350, 866), MOUSE_BUTTON_WHEEL_DOWN)
+	assert(yard.scale == Vector2.ONE and yard.position == Vector2(40, 0))
+	click(yard, Vector2(1350, 866), MOUSE_BUTTON_WHEEL_UP)
+	assert(is_equal_approx(yard.scale.x, 2.35))
 	if "--menu" in OS.get_cmdline_user_args():
 		await check_menu(scene, skip)
 		return
@@ -253,23 +273,24 @@ func run():
 	var positions = [companions[0].position, companions[1].position]
 	await cross_gate(scene, yard, fence, back, fence_name)
 	assert(party.get_node("wendy") == last and party.get_child_count() == 3)
-	assert(last.position.is_equal_approx(Vector2(1530, 815)))
+	assert(last.position.is_equal_approx(Vector2(125, 915)))
 	assert(yard.get_node("Party").get_child_count() == 0)
-	# The two hotspots overlap here. The second press reaches the newly visible room.
-	var overlap = Vector2(1650, 700)
-	await cross_gate(scene, fence, yard, overlap, garden_name, true)
+	# The second press reaches the newly visible room.
+	await cross_gate(scene, fence, yard, gate, garden_name, true)
 	assert(last.position.is_equal_approx(Vector2(1590, 866)))
-	await cross_gate(scene, yard, fence, overlap, fence_name, true)
-	assert(last.position.is_equal_approx(Vector2(1530, 815)))
+	await cross_gate(scene, yard, fence, back, fence_name, true)
+	assert(last.position.is_equal_approx(Vector2(125, 915)))
 	for i in range(2):
 		assert(companions[i].get_parent() == party and companions[i].position == positions[i])
 	check_active(scene, "Wendy")
+	scene.get_node("Exterior").stop()
 	scene.queue_free()
 	await process_frame
 	if "--credits" in OS.get_cmdline_user_args():
 		await check_credit_skips(packed)
 	if "--pairs" in OS.get_cmdline_user_args():
 		await check_briefings(packed)
+	OS.delay_msec(150) # Allow exterior audio playback to release after the last scene.
 	print("OK opening, translations, sign, inventory, round trips and walking")
 	quit(0)
 
@@ -312,8 +333,8 @@ func check_touch(scene, yard):
 	print("OK touch drag, multitouch, resize, hold, release, tap")
 
 func check_facade(panel, layer):
-	var left = layer.to_global(Vector2(210, 0)).x
-	var right = layer.to_global(Vector2(1444, 0)).x
+	var left = 40 + layer.transform.x.x * 210
+	var right = 40 + layer.transform.x.x * 1444
 	assert(absf(panel.global_position.x - left) < 1)
 	assert(absf(panel.global_position.x + panel.size.x - right) < 1)
 
@@ -685,7 +706,7 @@ func passage(scene, entering):
 	var yard = scene.get_node("Yard")
 	var fence = scene.get_node("Fence")
 	var source = fence if entering else yard
-	var point = Vector2(1540, 860) if entering else yard.get_node("YardLayer").transform * OBJECTS.back
+	var point = Vector2(125, 915) if entering else yard.get_node("YardLayer").transform * OBJECTS.back
 	click(source, point)
 	click(source, point, MOUSE_BUTTON_LEFT, true)
 	var deadline = create_timer(30)
@@ -714,7 +735,7 @@ func check_exterior(scene, lead, english):
 	press_key(exterior_key)
 	var actor = fence.get_node("Party/" + lead)
 	var sign = Vector2(250, 560)
-	for x in [570, 70, 250]:
+	for x in [570, 150, 166]:
 		click(fence, Vector2(x, 915))
 		var deadline = create_timer(15)
 		while not scene.call("ExteriorAtRest") and deadline.time_left > 0:
@@ -723,7 +744,7 @@ func check_exterior(scene, lead, english):
 		var facing = scene.call("LookDirection")
 		click(fence, sign, MOUSE_BUTTON_RIGHT)
 		scene.get_node("Modal/Wheel/Read").pressed.emit()
-		assert(scene.call("LookDirection") == ("Left" if x > 250 else ("Right" if x < 250 else facing)))
+		assert(scene.call("LookDirection") == ("Left" if x > 166 else ("Right" if x < 166 else facing)))
 		await create_timer(12).timeout
 		assert(actor.position == feet and not scene.get_node("Speech").visible)
 		assert(actor.get_child(0).get_node("AnimationPlayer").current_animation.begins_with("idle"))
@@ -976,6 +997,10 @@ func check_yard(scene, yard):
 		if step[1] == "Unlock":
 			assert(wheel.is_visible_in_tree() and wheel.has_node("Close") and not wheel.has_node("Unlock"))
 			press_key(KEY_ESCAPE)
+		var screen_feet = yard.get_transform() * actor.position
+		assert(Rect2(Vector2.ZERO, scene.size).has_point(screen_feet))
+		if step[1] == "Turn":
+			assert(absf(screen_feet.x - scene.size.x / 2) < 1)
 		await capture("yard_" + str(step[2].x))
 		if step[1] == "Take":
 			var bag = scene.get_node("Modal/Bag")
@@ -1005,8 +1030,10 @@ func check_yard(scene, yard):
 			press_key(KEY_ESCAPE)
 	await cross_gate(scene, yard, scene.get_node("Fence"), Vector2(1700, 700),
 		"Fence" if "--skip" in OS.get_cmdline_user_args() else "Clôture")
+	scene.get_node("Exterior").stop()
 	scene.queue_free()
 	await process_frame
+	OS.delay_msec(100)
 	print("OK yard")
 	quit()
 
@@ -1036,8 +1063,10 @@ func check_mailbox(scene, yard):
 			quit(1)
 			return
 		press_key(KEY_ESCAPE)
+	scene.get_node("Exterior").stop()
 	scene.queue_free()
 	await process_frame
+	OS.delay_msec(100)
 	print("OK mailbox and flag")
 	quit()
 
@@ -1324,6 +1353,14 @@ func check_menu(scene, english):
 	assert(game.is_visible_in_tree())
 	assert(game.get_node("save").text == ("Save" if english else "Sauvegarder"))
 	await capture("options")
+	var quit_dialog = panel.get_node("QuitConfirmation")
+	panel.find_child("quit", true, false).pressed.emit()
+	await process_frame
+	assert(quit_dialog.visible)
+	await capture("quit_confirmation")
+	quit_dialog.get_cancel_button().pressed.emit()
+	await process_frame
+	assert(not quit_dialog.visible and panel.is_visible_in_tree())
 	panel.find_child("ai", true, false).button_pressed = true
 	panel.find_child("ai", true, false).pressed.emit()
 	await process_frame
@@ -1419,6 +1456,8 @@ func check_menu(scene, english):
 	var confirmation = options.get_node("DeleteConfirmation")
 	latest.get_node("delete").pressed.emit()
 	assert(confirmation.visible)
+	await process_frame
+	await capture("delete_confirmation")
 	confirmation.get_cancel_button().pressed.emit()
 	await process_frame
 	assert(rows.get_child_count() == 2 and not confirmation.visible)
