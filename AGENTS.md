@@ -8,7 +8,7 @@
 
 Question simple sans modification → réponse directe sauf agent demandé. Évolution sans choix → proposer deux boutons si possible, sinon texte, puis attendre.
 
-- **Bob** — Spock rédige la spec, accord humain explicite avant réalisation.
+- **Bob** — propose un profil de workflow et précise le modèle prévu pour chaque agent avant le premier appel. Spock rédige la spec, accord humain explicite avant réalisation.
 - **Continuer directement** — modèle actuel seul, sans agent ni spec, même pour le visuel.
 
 Respecter le choix sans redemander. Un agent nommé seul reste dans son rôle, sauf délégation obligatoire du visuel par R2D2 à Indy.
@@ -21,7 +21,7 @@ Respecter le choix sans redemander. Un agent nommé seul reste dans son rôle, s
 - Droits minimaux. Extension motivée (outil, portée, durée) après accord explicite. Faire appliquer par une personne autorisée, documenter, retirer à échéance. Refus → signaler le blocage.
 - Transmettre source, périmètre, décisions, fichiers, critères, preuves, risques et questions ouvertes. À la reprise, seulement les changements.
 - Tests préparés par R2D2, exécutés par l’utilisateur, corrections incluses. Compilation locale autorisée.
-- Appel d’Indy, même direct — vérifier l’inventaire et choisir explicitement le dernier Astra compatible. Coût préautorisé pour Indy seul, même inconnu. Aucun Auto ou Fusion. Codex — appel nommé avec `model` et `fork_turns="none"`. Si sélection ou identité invérifiable, suspendre le visuel et signaler la limite.
+- Appel d’Indy, même direct — vérifier l’inventaire et choisir explicitement le dernier Astra compatible. Aucun Auto ou Fusion. Codex — appel nommé avec `model` et `fork_turns="none"`. Si sélection ou identité invérifiable, suspendre le visuel et signaler la limite.
 
 ## Selon la tâche
 

@@ -19,8 +19,8 @@ Indy rejoint les cinq rôles de la [spec initiale](specs/archives/2026-12-18-orc
 
 - **Codex** — nouvelle session à la racine, vérifier les six noms. Demander « Utilise Indy pour corriger le cycle de marche » ou « Utilise R2D2 pour implémenter la spec approuvée … ». L’appelant consulte l’inventaire et passe explicitement le dernier Astra compatible à Indy, avec un contexte neuf. Exemple actuel, `agent_type="Indy"`, `model="gpt-6.3-astra"`, `fork_turns="none"`. Le [TOML Codex](https://learn.chatgpt.com/docs/agent-configuration/subagents) ne fige pas la version, car elle primerait sur le modèle choisi à l’appel.
 - **Copilot dans VS Code** — ouvrir la racine, vérifier les six agents dans `Chat: Open Customizations`. Confirmer les identifiants Astra via les complétions du client. Maintenir la liste ordonnée de la source Indy à chaque changement de catalogue. Si le dernier compatible manque, actualiser la source et régénérer avant usage. [La politique required](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference) restreint le sélecteur mais ne garantit pas les appels imbriqués. Vérifier le modèle effectif à chaque appel.
-- **Limites** — si Astra est absent ou invérifiable, suspendre le visuel. Si la délégation imbriquée échoue, repasser par Bob ou demander le relais de la session parente après accord. Aucun remplacement automatique. La préautorisation couvre le modèle d’Indy uniquement. La génération d’images exige aussi un outil accessible et autorisé. Si indisponible, signaler le blocage.
-- **Bob** — « Utilise Bob pour traiter cette issue ». [Profils et coûts](../.agents/roles/Bob.toml), [livraison F3 sur demande](agents/f3.md). Une invocation individuelle ne déclenche pas le circuit complet.
+- **Limites** — si Astra est absent ou invérifiable, suspendre le visuel. Si la délégation imbriquée échoue, repasser par Bob ou demander le relais de la session parente après accord. Aucun remplacement automatique. La génération d’images exige aussi un outil accessible et autorisé. Si indisponible, signaler le blocage.
+- **Bob** — « Utilise Bob pour traiter cette issue ». Avant le premier appel, Bob propose et justifie un [profil de workflow](../.agents/roles/Bob.toml), indique le modèle prévu pour chaque agent, lui-même compris, puis enchaîne sans demander de validation du profil ou des modèles. [Livraison F3 sur demande](agents/f3.md). Une invocation individuelle ne déclenche pas le circuit complet.
 
 ## Accès
 
@@ -43,7 +43,7 @@ Le workflow de validation humaine existant s’enrichit des rôles et de la repr
 
 ```mermaid
 flowchart TD
-    A[Demande ou issue] --> B[Bob choisit le profil et les agents]
+    A[Demande ou issue] --> B[Bob propose un profil et annonce le modèle de chaque agent]
     B --> C[Spock prépare la spec]
     C --> D{Accord humain ?}
     D -->|À réviser| C
@@ -111,8 +111,8 @@ Ces scénarios reprennent les critères de la spec. Ils sont à réaliser par l�
 | Découverte | Ouvrir la liste ou demander la liste des agents personnalisés | Les six noms apparaissent et pointent vers les fichiers natifs du dépôt |
 | Appel direct et issue | Appeler Spock sur une demande directe puis sur une issue existante | La source est conservée, le plan est écrit dans `docs/specs/`, le développement attend l’accord |
 | Reprise après question | Fournir une demande avec une ambiguïté fonctionnelle, répondre à la question de Spock via Bob | Bob suspend le travail dépendant, retransmet la réponse à Spock, la décision est consignée avant poursuite |
-| Profil court et approfondi | Demander une coquille documentaire, puis une refonte transversale | Doc est sollicité pour la coquille. Bob propose l’analyse approfondie et les modèles adaptés pour la refonte, puis attend les accords nécessaires |
-| Modèle absent | Choisir un identifiant indisponible | Bob signale l’indisponibilité et propose un choix adapté, sans utilisation coûteuse implicite |
+| Profils court et approfondi | Demander une coquille documentaire, puis une refonte transversale | Bob annonce le profil et le modèle de chaque intervenant avant de solliciter Doc pour la coquille ou Spock pour la refonte. La réalisation de la refonte attend l’accord sur la spec |
+| Modèle absent | Choisir un identifiant indisponible | Bob signale l’indisponibilité et demande de choisir parmi les solutions compatibles |
 | Accès refusé | Demander à James de modifier un fichier, puis refuser l’accès demandé | James remet un constat et un diff proposé. Le fichier reste intact. Bob signale le blocage et conserve les permissions |
 | Deux revues | Présenter un défaut bloquant qui subsiste après une correction | James revient une seconde fois, Bob demande un choix humain si le défaut subsiste et le laisse ouvert |
 | Tests en attente | R2D2 écrit les tests, sans communication de résultats par l’utilisateur | Les commandes, prérequis et attendus sont transmis. Le statut reste « à exécuter par l’utilisateur » |
@@ -120,6 +120,6 @@ Ces scénarios reprennent les critères de la spec. Ils sont à réaliser par l�
 | gh stack absent | Dans un environnement dépourvu de la commande stack, demander une mission F3 | Bob constate le blocage et suspend la création des branches |
 | Visuel prévu | Bob reçoit une spec approuvée avec animation | Un seul appel initial à Indy sur le dernier Astra compatible, intégration par R2D2 |
 | Visuel découvert | R2D2 seul découvre une image manquante dans le périmètre approuvé | Il appelle Indy et reprend après réception du fichier |
-| Indy direct | Demander uniquement une image à Indy | Astra confirmé, sans question de coût, ni circuit Bob |
+| Indy direct | Demander uniquement une image à Indy | Indy intervient seul avec le dernier Astra compatible confirmé |
 | Astra indisponible | Seul Auto est proposé | Partie visuelle suspendue, aucun substitut |
 | Mode direct | Demander une animation en mode direct | Aucun agent, aucune spec |
