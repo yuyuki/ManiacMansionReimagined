@@ -29,6 +29,12 @@ internal partial class LoungeLayer : Node2D
             return new("libraryDoor", new(1460, 430), LibraryLanding);
         if (new Rect2(180, 499, 160, 112).HasPoint(point))
             return new("cassettePlayer", new(244, 562), new(355, 730));
+        if (state.RadioOpen && state.TubeInstalled && new Rect2(239, 412, 39, 48).HasPoint(point))
+            return new("tube", new(259, 437), new(350, 652));
+        if (new Rect2(213, 389, 97, 109).HasPoint(point) || state.RadioOpen && new Rect2(197, 410, 16, 54).HasPoint(point))
+            return new("radio", new(277, 469), new(370, 680));
+        if (!state.ChandelierBroken && !state.KeyTaken && new Rect2(802, 228, 52, 52).HasPoint(point))
+            return new("hangingKey", new(828, 254), new(765, 780));
         if (!state.LeftWindowBroken && new Rect2(340, 190, 225, 330).HasPoint(point))
             return new("leftWindow", new(450, 370), new(460, 780));
         if (!state.RightWindowBroken && new Rect2(920, 190, 230, 330).HasPoint(point))
@@ -37,6 +43,8 @@ internal partial class LoungeLayer : Node2D
             return new("chandelier", new(765, 270), new(765, 780));
         if (state.ChandelierBroken && !state.KeyTaken && new Rect2(700, 590, 110, 75).HasPoint(point))
             return new("rustyKey", new(755, 625), new(830, 667));
+        if (state.ChandelierBroken && new Rect2(565, 622, 365, 71).HasPoint(point))
+            return new("debris", new(755, 654), new(840, 729));
         if (new Rect2(530, 390, 430, 250).HasPoint(point))
             return new("couch", new(750, 520), new(760, 785));
         if (new Rect2(1120, 230, 250, 140).HasPoint(point))
@@ -80,6 +88,7 @@ internal partial class LoungeLayer : Node2D
             HallLayer.DrawLeaf(this, background, new(1493, 201), new(1459, 212), new(1459, 626), new(1493, 640), _librarySwing);
         }
         DrawPlayer();
+        LoungeArt.DrawRadio(this, _state.RadioOpen, _state.RadioOn, _state.TubeInstalled);
         if (_state.LeftWindowBroken) DrawBrokenWindow(new(454, 335), _left);
         if (_state.RightWindowBroken) DrawBrokenWindow(new(1036, 335), _right);
         if (_state.ChandelierBroken)

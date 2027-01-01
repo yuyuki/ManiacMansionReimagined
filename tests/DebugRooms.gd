@@ -25,6 +25,35 @@ func capture(id):
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://debug_" + id + ".png")
 
+func select_slot(labels):
+	for slot in scene.get_node("Modal/Bag/Slots").get_children():
+		if slot.accessibility_name in labels:
+			var event = InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = true
+			slot.gui_input.emit(event)
+			return
+	assert(false, str(labels))
+
+func equip_torch():
+	for item in ["batteries", "flashlight"]:
+		click(Vector2(800, 850), true)
+		wheel.get_node("Chest").pressed.emit()
+		scene.get_node("Modal/TestList").find_child(item, true, false).pressed.emit()
+		await process_frame
+		scene.get_node("Modal").hide()
+	click(Vector2(800, 850), true)
+	wheel.get_node("Inventory").pressed.emit()
+	select_slot(["Lampe", "Flashlight"])
+	wheel.get_node("Use").pressed.emit()
+	select_slot(["Vieilles piles", "Old batteries"])
+	click(Vector2(800, 850), true)
+	wheel.get_node("Inventory").pressed.emit()
+	select_slot(["Lampe", "Flashlight"])
+	wheel.get_node("TurnOn").pressed.emit()
+	await process_frame
+	await process_frame
+
 func check_insertion():
 	var deadline = create_timer(12)
 	var nearest = INF
@@ -99,8 +128,10 @@ func run():
 	var list = scene.get_node("Modal/TestList")
 	await capture("chest")
 	var items = list.find_children("*", "Button", true, false).filter(func(b): return b.icon != null)
-	assert(items.size() == 22)
+	assert(items.size() == 24)
 	var item_ids = items.map(func(b): return str(b.name))
+	for id in ["tools", "cassette", "recordedTape", "otherTape"]:
+		assert(item_ids.count(id) == 1, id)
 	for button in items:
 		assert(not button.text.is_empty(), button.name)
 	list.find_child("glowing_key", true, false).pressed.emit()
@@ -129,6 +160,7 @@ func run():
 	await create_timer(5).timeout
 	room = scene.get_node("Library")
 	assert(room.visible)
+	await equip_torch()
 	click(Vector2(495, 480), true)
 	await process_frame
 	wheel.get_node("Push").pressed.emit()
@@ -161,12 +193,7 @@ func run():
 	scene.get_node("Modal").hide()
 	click(Vector2(800, 850), true)
 	wheel.get_node("Inventory").pressed.emit()
-	var slot = scene.get_node("Modal/Bag/Slots/Slot0")
-	assert(slot.accessibility_name.contains("assette"))
-	var event = InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
-	event.pressed = true
-	slot.gui_input.emit(event)
+	select_slot(["Cassette audio", "Audio cassette"])
 	click(Vector2(260, 530))
 	await check_insertion()
 	click(Vector2(260, 530), true)

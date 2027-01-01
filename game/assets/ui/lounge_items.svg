@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128" viewBox="0 0 256 128">
+ <defs>
+  <linearGradient id="glass">
+   <stop stop-color="#33658d"/><stop offset=".23" stop-color="#b6f9ff"/>
+   <stop offset=".43" stop-color="#609bd1"/><stop offset=".84" stop-color="#33547b"/><stop offset="1" stop-color="#73ccff"/>
+  </linearGradient>
+  <linearGradient id="steel" x2="0" y2="1">
+   <stop stop-color="#fcfffa"/><stop offset=".48" stop-color="#a9ccda"/>
+   <stop offset=".53" stop-color="#64759a"/><stop offset="1" stop-color="#adcee4"/>
+  </linearGradient>
+  <linearGradient id="red" x2="0" y2="1">
+   <stop stop-color="#ff9a54"/><stop offset=".35" stop-color="#fe473b"/><stop offset="1" stop-color="#891b39"/>
+  </linearGradient>
+ </defs>
+ <g stroke="#1b1027" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Vacuum tube, shared with the open radio. -->
+  <path fill="#ffca68" d="M43 97h9v20q-4 8-9 0zm16 0h10v23q-5 7-10 0zm17 0h9v20q-4 8-9 0z"/>
+  <path fill="url(#glass)" d="M34 88V39Q34 17 56 13L64 5l8 8q22 4 22 26v49z"/>
+  <path fill="#263353" stroke-width="3" d="M47 86V34h34v52z"/>
+  <path fill="none" stroke="#ffac46" stroke-width="4" d="M55 82V46l18 8-18 8 18 8v12"/>
+  <path fill="url(#steel)" stroke-width="3" d="M44 30h40v9H44zm0 45h40v9H44z"/>
+  <path fill="#32263e" d="M32 84h64v14l-6 7H38l-6-7z"/>
+  <path fill="none" stroke="#b09cb6" stroke-width="3" d="M39 91h30"/>
+  <path fill="none" stroke="#efffff" stroke-width="4" d="M41 64V40q0-13 9-17"/>
+  <!-- Crossed screwdriver and open-ended wrench. -->
+  <g transform="translate(192 64) rotate(-44)">
+   <path fill="url(#steel)" d="M-6 24v-60l-4-10 4-17H6l4 17-4 10v60z"/>
+   <path fill="url(#red)" d="M-15 10h30v10l-4 5 5 12v18q-16 17-32 0V37l5-12-4-5z"/>
+   <path fill="none" stroke="#ffcc71" stroke-width="4" d="M-7 38v14"/>
+  </g>
+  <g transform="translate(192 64) rotate(44)">
+   <path fill="url(#steel)" d="M-11-62v22L0-33l11-7v-22q15 7 14 24-1 14-15 20L13 43a17 17 0 1 1-26 0l3-61q-14-6-15-20-1-17 14-24z"/>
+   <path fill="none" stroke="#f8ffff" stroke-width="4" d="M-4-14v47"/>
+   <circle cx="0" cy="53" r="7" fill="#332341" stroke-width="3"/>
+  </g>
+ </g>
+</svg>

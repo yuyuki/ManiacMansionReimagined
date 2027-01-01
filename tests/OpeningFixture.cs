@@ -71,6 +71,10 @@ public partial class Opening
 
     private string CheckPrisonRules()
     {
+        string interactions = CheckLoungeAndLibrary();
+        if (interactions.Length > 0) return interactions;
+        var reaction = CheckChandelierAfterSwitch();
+        if (reaction.Length > 0) return reaction;
         var wrongTrack = new LoungeState { PanelOpen = true };
         wrongTrack.Restore(wrongTrack.Snapshot() with { TapeTrack = 25 });
         if (!wrongTrack.TakeTape(0) || wrongTrack.InsertTape(0) || !wrongTrack.OpenDrawer()
@@ -114,6 +118,99 @@ public partial class Opening
         if (restoredPrison.OuterOpen || restoredPrison.TopLockOpen || !restoredPrison.BottomLockOpen || restoredPrison.OpenOuter()) return "padlock relock";
         if (restoredPrison.OpenInner() || !restoredPrison.TakeBadge(1) || restoredPrison.TakeBadge(0)
             || restoredPrison.ReadBadge(1) != "badgeRead") return "inner door or badge";
+        return "";
+    }
+
+    private string CheckChandelierAfterSwitch()
+    {
+        Place(_party[0], _lounge, new(760, 790), Animations.Orientation.Front);
+        _loungeState.PanelOpen = true;
+        if (!_loungeState.TakeTape(0) || !_loungeState.OpenDrawer() || !_loungeState.InsertTape(0))
+            return "reaction tape setup";
+        _loungeState.Restore(_loungeState.Snapshot() with { TapeTrack = 25 });
+        if (!_loungeState.TurnOn()) return "reaction playback";
+        AdvanceRoomPuzzle(6.5);
+        Activate(1);
+        if (_lounge.Visible || _speaker != null) return "inactive lounge before reaction";
+        AdvanceRoomPuzzle(.51);
+        if (_speaker != _party[0] || !_speech.Text.Contains(TextFor("lounge.closeCall"))
+            || _glass.Playing || _crash.Playing) return "offscreen chandelier reaction";
+        Silence();
+        AdvanceRoomPuzzle(1);
+        if (_speaker != null) return "repeated offscreen reaction";
+        return "";
+    }
+
+    // Fixture-only setup. Use the same batteries, ownership and expiry as normal play.
+    private bool LightLibraryTorch()
+    {
+        _kitchenState.Contact("flashlight", "take", _active);
+        _kitchenState.Contact("batteries", "take", _active);
+        return _kitchenState.Use("flashlight", "batteries", _active, _team[_active]) == "flashlightReady"
+            && _kitchenState.Contact("flashlight", "turnOn", _active);
+    }
+
+    private void DrainLibraryTorch() => _kitchenState.Advance(60);
+
+    private bool SwitchLibraryTorch(bool on) => _kitchenState.Contact("flashlight", on ? "turnOn" : "turnOff", _active);
+
+    private static string CheckLoungeAndLibrary()
+    {
+        var state = new LoungeState();
+        var original = state.Snapshot();
+        if (state.RadioOpen || state.RadioOn || !state.TubeInstalled || state.LibraryLit(false)
+            || state.PhoneRepaired || state.TurnOn()) return "initial lounge";
+        if (!state.SetRadioPower(true) || !state.OpenRadio() || state.RadioOn
+            || state.TakeTube(0, "dave") || state.TakeTube(1, "jeff")
+            || !state.TakeTube(2, "bernard") || state.TakeTube(2, "bernard")
+            || state.SetRadioPower(true) || state.RadioOpen || state.RadioOn) return "radio interlock";
+        var restored = new LoungeState();
+        restored.Restore(state.Snapshot());
+        if (restored.TubeInstalled || !restored.HasItem(2, LoungeState.Tube) || !restored.OpenRadio()
+            || restored.InstallTube(0, LoungeState.Tube) || restored.InstallTube(2, LoungeState.Cassette)
+            || !restored.InstallTube(2, LoungeState.Tube) || restored.InstallTube(2, LoungeState.Tube)
+            || !restored.SetRadioPower(true) || !restored.SetRadioPower(false)) return "radio restore";
+        if (restored.RepairPhone(1, "bernard", null) != "needTools"
+            || restored.RepairPhone(2, "jeff", LoungeState.Tools) != "needTools") return "phone lacks tools";
+        foreach (var character in new[] { "bernard", "jeff" })
+        {
+            var phone = new LoungeState();
+            phone.Restore(original with { Bags = [[LoungeState.Tools], [LoungeState.Tools], []] });
+            if (phone.RepairPhone(0, "dave", LoungeState.Tools) != "phoneRefused" || phone.PhoneRepaired
+                || !phone.HasItem(0, LoungeState.Tools) || phone.HasItem(1, LoungeState.Tools)) return "unskilled repair";
+            phone.Restore(original with { Bags = [[], [LoungeState.Tools], []] });
+            if (phone.RepairPhone(1, character, LoungeState.Tools) != "phoneRepaired"
+                || phone.RepairPhone(1, character, LoungeState.Tools) != "phoneAlreadyFixed"
+                || !phone.HasItem(1, LoungeState.Tools) || phone.HasItem(0, LoungeState.Tools)) return "phone skills and owner";
+            restored.Restore(phone.Snapshot());
+            if (!restored.PhoneRepaired || !restored.HasItem(1, LoungeState.Tools)) return "phone saved";
+        }
+        state.LeftLampOn = true;
+        state.RightLampOn = true;
+        state.LeftLampOn = false;
+        if (!state.LibraryLit(false)) return "second lamp";
+        restored.Restore(state.Snapshot());
+        restored.RightLampOn = false;
+        if (restored.LibraryLit(false) || !restored.LibraryLit(true) || restored.LeftLampOn)
+            return "temporary light";
+        restored.Restore(original);
+        if (restored.RadioOn || restored.RadioOpen || !restored.TubeInstalled
+            || restored.PhoneRepaired || restored.LibraryLit(false)) return "legacy lounge defaults";
+
+        var tape = new LoungeState { PanelOpen = true };
+        if (!tape.TakeTape(0) || !tape.OpenDrawer() || !tape.InsertTape(0)) return "load test tape";
+        tape.Restore(tape.Snapshot() with { TapeTrack = 25 });
+        if (!tape.TurnOn() || !tape.Advance(4.5) || tape.RightWindowBroken || !tape.TurnOff()
+            || !tape.TurnOn() || tape.Advance(4.5) || !tape.Advance(1.5) || !tape.TurnOff()
+            || tape.Advance(1)) return "partial damage and replay";
+        if (!tape.TurnOn() || tape.Advance(6.99) || !tape.Advance(.02)) return "one reaction at seven seconds";
+        restored.Restore(tape.Snapshot());
+        if (restored.Advance(1)) return "duplicate reaction on restore";
+#if DEBUG
+        restored.GrantTestItem(1, LoungeState.Cassette, 44);
+        if (restored.TapeTrack != 44 || restored.PlayerOn || restored.TapeInserted || restored.TapeAvailable
+            || !restored.HasItem(1, LoungeState.Cassette)) return "debug tape replacement";
+#endif
         return "";
     }
 

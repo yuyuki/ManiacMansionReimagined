@@ -92,12 +92,15 @@ public partial class Opening
         }
         else
         {
-            string[] items = ["key", "parcel", "stamps", "letter", .. KitchenState.WorldItems, "cassette", "rusty_key", "badge", "glowing_key"];
+            string[] items = ["key", "parcel", "stamps", "letter", .. KitchenState.WorldItems, "cassette", "rusty_key", "badge", "glowing_key", "tools"];
             foreach (string item in items)
             {
                 Add(item, item == "cassette" ? TextFor("test.blankTape") : InventoryText("kitchen.item." + item), () => GrantTestItem(item));
                 if (item == "cassette")
-                    Add("recordedTape", TextFor("test.recordedTape"), () => GrantTestItem(item, recorded: true), icon: item);
+                {
+                    Add("recordedTape", TextFor("test.recordedTape"), () => GrantTestItem(item, 25), icon: item);
+                    Add("otherTape", TextFor("test.otherTape"), () => GrantTestItem(item, 44), icon: item);
+                }
             }
         }
         var back = new Button { Text = TextFor("test.back"), CustomMinimumSize = new(0, 48) };
@@ -125,16 +128,17 @@ public partial class Opening
         };
     }
 
-    private void GrantTestItem(string item, bool recorded = false)
+    private void GrantTestItem(string item, int track = 0)
     {
+        if (!_testMode || !OS.IsDebugBuild()) return;
         switch (item)
         {
             case "key": case "parcel": case "stamps": case "letter":
                 _entrance.GrantTestItem(_active, item);
                 RefreshYard();
                 break;
-            case "cassette": case "rusty_key":
-                _loungeState.GrantTestItem(_active, item, recorded);
+            case "cassette": case "rusty_key": case "tools":
+                _loungeState.GrantTestItem(_active, item, track);
                 if (item == "cassette")
                 {
                     GetNode<AudioStreamPlayer>("CassetteCall").Stop();

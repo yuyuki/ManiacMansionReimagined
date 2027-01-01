@@ -10,8 +10,8 @@
 | Clôture (44) | [Panneau et trajet aller-retour](#exterieurs), inventaire, cohérence du jardin derrière les barreaux, [livraison](#ext-01) |
 | Jardin (1) | [Retour, tapis, clé, porte, boîte, fanion, buissons, sonnette et observations](#exterieurs), [livraison](#ext-01), [colis et timbres](#ext-02), [courrier](#ext-03), [Ed](#ext-04), [grille](#ext-05) |
 | Entrée du manoir (10) | [Porte et serrure partagées](#exterieurs), [HAL-01 à 04](#hall), [passage depuis le seuil](../Resources/Scripts/C/ObjectScripts.c#L455) et [retour](../Resources/Scripts/C/ObjectScripts.c#L2428) |
-| Bibliothèque (05) | Panneau mobile et cassette derrière la double porte du salon |
-| Salon (03) | [Cassette, effets temporisés et clé rouillée](#salon-cachot-et-sous-sol), accès depuis le hall |
+| Bibliothèque (05) | [Torche, lampes, avis, téléphone et panneau mobile](#salon-cachot-et-sous-sol) |
+| Salon (03) | [Radio, cassette, effets temporisés et clé rouillée](#salon-cachot-et-sous-sol), accès depuis le hall |
 | Cachot (04) et sous-sol (08) | [Capture, libération, porte partagée et sortie vers le hall](#salon-cachot-et-sous-sol) |
 | Cuisine (07) | [Cuisine jouable](#cuisine), porte du hall, inventaires individuels, [audit et scripts C](decors-interactions.md#piece-07) |
 | Escalier (12) → couloir (38) | [Premier passage et départ de l’horloge](#ext-01) |
@@ -156,7 +156,12 @@ Les pièces 03, 04, 05 et 08 sont reliées dans `Opening` et peuvent aussi être
 
 | Interaction | Parcours et résultat attendu | État des vérifications |
 |---|---|---|
-| SAL-01 · Cassette 05 → 03 | Cassette vierge et silencieuse. Le lecteur lit uniquement le contenu enregistré. En mode test, Coffre → Cassette nuptiale. Vitres à 4 et 5 s, lustre et chute de la clé à 6 s. Éteindre annule les effets en attente. | Règles FR/EN et parcours Godot vérifiés. |
+| BIB-01 · Éclairage | La sortie reste accessible dans le noir. La torche allumée d’un jeune présent suit le pointeur. Chaque lampadaire éclaire son côté. Une cible sombre perd son libellé et ses actions. | [Hall.gd](../tests/Hall.gd) avec `--library`, rendu des quatre états à confirmer. |
+| BIB-02 · Avis et escalier | [Avis 440](../Resources/Scripts/C/ObjectScripts.c#L1366) → Lire et Réparer. La lecture exige de la lumière à l’arrivée. Toute réparation échoue. L’escalier refuse le passage. | Vérifier les deux icônes et les refus en FR/EN. |
+| BIB-03 · Téléphone | Prendre signale la panne. Bernard ou Jeff avec la trousse du coffre répare et conserve les outils. Prendre donne ensuite la tonalité, marcher raccroche. | Contrôler les refus, la reprise après sauvegarde et le son. Appel à Edna reporté. |
+| BIB-04 · Panneau mobile | Éclairer le panneau sous les livres. Pousser l’ouvre, Tirer le ferme. Prendre la cassette unique. | [Hall.gd](../tests/Hall.gd) avec `--panel` à exécuter. |
+| SAL-01 · Cassette 05 → 03 | Cassette vierge et silencieuse. En mode test, la piste 44 joue sans dégâts. La cassette nuptiale déclenche les bris à 4, 5 et 6 s, puis une réaction à 7 s si un jeune reste sous le lustre. Éteindre annule les effets en attente. | Minuterie et changement de jeune à vérifier avec `--prison`. |
+| SAL-03 · Radio | Allumer puis Utiliser donne un bip. Ouvrir coupe le son. Seul Bernard peut retirer le tube. Le réinstaller dans le poste ouvert rétablit le fonctionnement. | Refus, reprise des parasites et propriété unique du tube à confirmer. |
 | SAL-02 · Clé rouillée | La clé du lustre devient accessible après la séquence de la piste 25 et va une fois dans le sac du jeune actif. Elle n’est pas donnée par la piste 44. | Test préparé; acquisition en parcours réel à confirmer. |
 | CCH-01 · Captures | Ed et Edna peuvent envoyer plusieurs jeunes au cachot. Chaque captif garde sa position d’arrivée; sélection et marche sont disponibles, sans déplacer les autres. | Tests de règles et sauvegarde préparés; parcours réel à confirmer. |
 | CCH-02 · Porte 126 ↔ 122 | La clé rouillée déverrouille le passage 04–08 sans être consommée. La brique 446 ouvre les deux côtés pendant trois secondes. Le trajet depuis la brique est trop long : placer un autre jeune au seuil avant de pousser. | [Test Godot](../tests/DebugRooms.gd) : sortie en solo bloquée, équipier passé de 04 à 08. |
@@ -164,12 +169,16 @@ Les pièces 03, 04, 05 et 08 sont reliées dans `Opening` et peuvent aussi être
 | SS-01 · Escalier 08–10 | Depuis le sous-sol, [monter librement](../Resources/Scripts/C/ObjectScripts.c#L1998) et déboucher devant la porte 36 du hall. Elle se referme sauf si un jeune tient la gargouille. Dans l’autre sens, [la porte doit être ouverte](../Resources/Scripts/C/ObjectScripts.c#L2498). | [Sortie sans gargouille](../tests/DebugRooms.gd) et [aller-retour avec gargouille](../tests/Hall.gd). |
 | SAVE-01 · Sauvegarde | Reprendre après acquisition, capture et transition 04↔08 sans perdre ni dupliquer les objets ou états. | Scénarios préparés; sauvegarde/chargement en jeu à confirmer. |
 
-Le statut automatique et visuel reste **à exécuter par l’utilisateur**. Les commandes et sorties attendues sont dans `tests/Opening.md`; R2D2 ne les a pas lancées.
+Contrôles en jeu à exécuter par l’utilisateur. Voir les [commandes 03 et 05](specs/archives/2027-01-01-audit-salon-bibliotheque.md#contrôles-utilisateur-à-exécuter-après-intégration) et le [parcours de test](solution-test.md#6-salon-03-bibliothèque-05-cachot-04-et-sous-sol-08).
 
 ```mermaid
 flowchart LR
     H[Hall 10] <-->|Porte 38 ouverte| L[Salon 03]
-    L <-->|Double porte| Lib[Bibliothèque 05 et cassette]
+    L <-->|Double porte| Lib[Bibliothèque 05]
+    Lib -->|Torche au pointeur| I[Interrupteurs gauche et droit]
+    I -->|Éclairer le panneau| T[Cassette vierge]
+    T -->|Lecture silencieuse| L
+    I -->|Outils de test et Bernard ou Jeff| Tel[Téléphone réparé]
     L -->|Piste 25 : fenêtres, lustre, clé| K[Clé rouillée dans le sac actif]
     E[Ed ou Edna] -->|Capture| C[Cachot 04]
     C <-->|Porte 126 / 122 déverrouillée| B[Sous-sol 08]

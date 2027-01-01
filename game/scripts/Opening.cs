@@ -490,7 +490,7 @@ public partial class Opening : Control
 		_speech.OffsetBottom = -42;
 		_speech.VerticalAlignment = VerticalAlignment.Bottom;
 		_speech.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-		_speech.ZIndex = 64;
+		_speech.ZIndex = 76;
 		_skipBriefing = MakeButton(this, "SkipBriefing", 1610, SkipY, 225, SkipHeight, FinishBriefing);
 		_skipBriefing.Text = TextFor("skip");
 		_cues = new(OpeningBriefing.Sequence(new HashSet<string>(_team)));
@@ -578,6 +578,7 @@ public partial class Opening : Control
 			FollowYard();
 			AdvanceRoomPuzzle(delta);
 			if (_kitchenState.Advance(delta)) RefreshKitchen();
+			if (_library.Visible && _libraryTorchOn != LibraryTorchOn) RefreshLounge();
 			if (!_interior.Visible && (_kitchenEd == null || _pursuer != null)) AdvanceCommand();
 			if (_pursuer == null && _kitchenEd == null) AdvanceEd(delta);
 			AdvanceEncounters(delta);
@@ -657,6 +658,7 @@ public partial class Opening : Control
 
 	private void CancelCommand()
 	{
+		HangUp();
 		_doorReady = null;
 		_arrival = null;
 		_approachingEd = false;
@@ -816,7 +818,7 @@ public partial class Opening : Control
 		_hover = Caption(this, 0, 29);
 		_hover.Name = "Target";
 		_hover.Size = new Vector2(320, 52);
-		_hover.ZIndex = 65;
+		_hover.ZIndex = 77;
 		_hover.Hide();
 		_fence.GuiInput += input => RoomInput(_fence, input);
 		_hall.GuiInput += input => RoomInput(_hall, input);
@@ -848,6 +850,7 @@ public partial class Opening : Control
 			_basement.MoveChild(_basementLayer, 0);
 			RefreshLounge();
 			RefreshPrison();
+			SetupRoomSounds();
 			var call = GetNode<AudioStreamPlayer>("CassetteCall");
 			call.Finished += () => { if (_lounge.Visible && _loungeState.PlayingCall) call.Play(); };
 			GetNode<AudioStreamPlayer>("CassetteOther").Finished += UpdateMansionMusic;
@@ -1046,7 +1049,7 @@ public partial class Opening : Control
 		if (!room.Projection().TryMapClick(point.X, point.Y, out var x, out var y)) return null;
 		yardPoint = new Vector2(x, y);
 			if (room == _dungeon) return PrisonLayer.Hit(yardPoint.Value, _prisonState);
-			if (room == _library) return LibraryLayer.Hit(yardPoint.Value, _loungeState);
+			if (room == _library) return _libraryLayer.Hit(yardPoint.Value);
 			if (room == _lounge) return LoungeLayer.Hit(yardPoint.Value, _loungeState);
 			if (room == _basement) return BasementLayer.Hit(yardPoint.Value, _prisonState);
 		if (room == _hall) return HallLayer.Hit(yardPoint.Value);
@@ -1260,6 +1263,9 @@ public partial class Opening : Control
 		_library.Visible = _library.IsAncestorOf(_party[slot]);
 		_lounge.Visible = _lounge.IsAncestorOf(_party[slot]);
 		_basement.Visible = _basement.IsAncestorOf(_party[slot]);
+		HangUp();
+		RefreshLounge();
+		SyncRadio();
 		if (updateAmbience)
 		{
 			var exterior = GetNode<AudioStreamPlayer>("Exterior");
@@ -1274,7 +1280,8 @@ public partial class Opening : Control
 		var otherTrack = GetNode<AudioStreamPlayer>("CassetteOther");
 		if (_lounge.Visible && _loungeState.PlayerOn)
 		{
-			if (_loungeState.PlayingCall && !call.Playing) call.Play();
+			if (_loungeState.PlayingCall && !call.Playing && call.Stream is { } recording)
+				call.Play((float)(_loungeState.PlaybackSeconds % recording.GetLength()));
 			else if (_loungeState.TapeTrack == 44 && !otherTrack.Playing) otherTrack.Play();
 		}
 		else { call.Stop(); otherTrack.Stop(); }
